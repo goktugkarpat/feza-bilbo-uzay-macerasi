@@ -1,17 +1,42 @@
-#!/bin/sh
-set -eu
-cd -- "$(dirname -- "$0")"
-printf '%s\n' 'Bu oyun GitHub üzerinde kaynak koduyla birlikte herkese açık yayımlanacak.'
-printf '%s' 'Yayımlamak istiyorsan EVET yaz: '
-read -r MARS_YAYIN_ONAYI
-[ "$MARS_YAYIN_ONAYI" = 'EVET' ] || exit 0
-command -v gh >/dev/null || { printf '%s\n' 'Önce GitHub CLI (gh) kurulmalı ve hesabına giriş yapılmalı.'; exit 1; }
-MARS_DEPO='goktugkarpat/feza-bilbo-uzay-macerasi'
-if [ ! -d .git ]; then git init -b main; git config user.email goktugkarpat@users.noreply.github.com; fi
-git add .
-if ! git diff --cached --quiet; then git commit -m 'Feza ve Bilbo’nun Uzay Macerası güncellemesi' -m 'Co-authored-by: Codex <codex@openai.com>' -m 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'; fi
-if ! gh repo view "$MARS_DEPO" >/dev/null 2>&1; then gh repo create "$MARS_DEPO" --public --source=. --remote=origin; fi
-if ! git remote get-url origin >/dev/null 2>&1; then git remote add origin "https://github.com/$MARS_DEPO.git"; fi
-git push -u origin main
-if ! gh api "repos/$MARS_DEPO/pages" >/dev/null 2>&1; then gh api "repos/$MARS_DEPO/pages" -X POST -f 'source[branch]=main' -f 'source[path]=/'; fi
-printf '%s\n' 'Oyun GitHub’a gönderildi. Web yayınının hazırlanması birkaç dakika sürebilir.'
+#!/bin/bash
+# Çift tıkla: bu klasördeki oyunu olduğu gibi GitHub'a gönderir (Dropbox'taki hâli = GitHub'daki hâli).
+# Bütün oyunlarda aynı dosyadır; yalnız aşağıdaki üç satır oyuna göre değişir. Gönderilmeyecek dosyalar .gitignore'da yazar.
+DEPO='goktugkarpat/feza-bilbo-uzay-macerasi'
+AD='Feza ve Bilbo'\''nun Uzay Macerası'
+ON_ADIM=''
+
+cd "$(dirname "$0")" || exit 1
+URL="https://github.com/$DEPO.git"
+dur() { echo "$1"; sleep 5; exit 1; }
+command -v git >/dev/null 2>&1 || dur "git kurulu değil."
+command -v gh >/dev/null 2>&1 || dur "GitHub programı (gh) kurulu değil. Kurup 'gh auth login' ile giriş yapın."
+if [ -n "$ON_ADIM" ]; then
+  eval "$ON_ADIM" || dur "Hazırlık adımı başarısız oldu ($ON_ADIM). Gönderim durdu."
+fi
+[ -d .git ] || git init -q -b main
+git config user.name "goktugkarpat"
+git config user.email "goktugkarpat@users.noreply.github.com"
+if git remote get-url origin >/dev/null 2>&1; then
+  [ "$(git remote get-url origin)" = "$URL" ] || dur "Gönderim durduruldu: bu klasör başka bir depoya bağlı."
+elif gh repo view "$DEPO" >/dev/null 2>&1; then
+  git remote add origin "$URL" && git fetch -q origin && git reset -q origin/main
+fi
+[ "$(git branch --show-current)" = main ] || dur "Bu klasör main dalında değil."
+git add -A
+git update-index --chmod=+x yayinla.command 2>/dev/null
+if git diff --cached --quiet; then
+  echo "Yeni değişiklik yok."
+else
+  git commit -q -m "$AD: güncelleme $(date '+%Y-%m-%d %H:%M')" \
+    -m "$(printf 'Co-authored-by: Codex <codex@openai.com>\nCo-Authored-By: Claude <noreply@anthropic.com>')" \
+    && echo "Değişiklikler kaydedildi."
+fi
+if git remote get-url origin >/dev/null 2>&1; then
+  git push -q -u origin main || dur "Gönderilemedi. İnternet bağlantısını ve 'gh auth login' girişini kontrol edin."
+else
+  gh repo create "$DEPO" --public --source . --remote origin --push || dur "Depo oluşturulamadı. 'gh auth login' girişini kontrol edin."
+fi
+gh api "repos/$DEPO/pages" >/dev/null 2>&1 || gh api -X POST "repos/$DEPO/pages" -f 'source[branch]=main' -f 'source[path]=/' >/dev/null 2>&1
+echo "Tamam! GitHub güncellendi: https://goktugkarpat.github.io/${DEPO#*/}/"
+echo "(Sitenin yenilenmesi birkaç dakika sürebilir.)"
+sleep 4

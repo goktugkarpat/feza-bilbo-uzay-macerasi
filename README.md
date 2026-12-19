@@ -67,4 +67,5 @@ Gözlem balonlarını hazırla; topladıkların son gözlemevini canlandırır.
 
 Bu oyun, Feza'nın babası **Göktuğ Karpat** (@goktugkarpat) ile yapay zekâ yardımcıları **Claude Code** (Anthropic), **Codex** (OpenAI) ve **Antigravity** (Google) birlikte çalışarak yapılmıştır.
 Fikirler, gezegenler ve kararlar ailenindir; kod, 3B sahneler, bilim düzenekleri ve düzenlemeler bu yardımcılarla birlikte yazılmıştır.
+GitHub'daki kayıtlarda bu yardımcılar ortak yazar olarak görünür: [Claude](https://github.com/claude) ve [Codex](https://github.com/codex).
 Oyun yalnızca Feza için, kâr amacı olmadan yapılmış bir aile projesidir.

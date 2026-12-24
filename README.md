@@ -1,7 +1,7 @@
 # Feza ve Bilbo’nun Uzay Macerası 🚀🐾
 
 Astronot Feza ve çikolata Labrador'u Bilbo, Dünya yörüngesindeki üsten beş gezegene uçar.
-Dört–beş yaş için yapılmış, üç boyutlu bir keşif oyunudur. Yazı okumak gerekmez.
+5 yaşındaki Feza için yapılmış, Türkçe seslendirmeli, üç boyutlu bir keşif oyunudur. Yazı okumak gerekmez.
 Gerçek nesnelere dokunarak, onları sürükleyip çevirerek oynanır. Süre baskısı ve ceza yoktur.
 
 **Oyna:** https://goktugkarpat.github.io/feza-bilbo-uzay-macerasi/
@@ -27,11 +27,15 @@ Gözlem balonlarını hazırla; topladıkların son gözlemevini canlandırır.
 ## Nasıl açılır
 
 - **İnternette:** https://goktugkarpat.github.io/feza-bilbo-uzay-macerasi/
-- **iPad'de uygulama gibi:** Safari'de adresi aç → **Paylaş** → **Ana Ekrana Ekle**.
-  İlk açılıştan sonra internetsiz de oynanır.
-- **Bilgisayarda:** `index.html` dosyasını tarayıcıyla aç.
-  Mac'te Python 3 varsa `oyunu-ac.command` yerel sunucuyu açar; oynarken penceresi açık kalsın.
+- **iPad'de uygulama gibi (önerilen):**
+  1. iPad'de **Safari**'yi aç ve yukarıdaki adrese git.
+  2. **Paylaş** düğmesine dokun (kutudan yukarı çıkan ok).
+  3. Listeden **Ana Ekrana Ekle**'yi seç, sonra **Ekle**'ye dokun.
+  4. Ana ekrandaki simgeye dokununca oyun tam ekran, uygulama gibi açılır.
+  5. İlk açılışta internet gerekir; dosyalar indikten sonra **internetsiz de çalışır**.
+- **Bilgisayarda:** klasördeki `index.html` dosyasına çift tıkla. Kurulum gerekmez.
 - **Sessiz açma:** adresin sonuna `?sessiz` ekle.
+- **Yeni sürüm gelince:** internet varken oyunu kapatıp yeniden aç; kendiliğinden güncellenir.
 
 ## Nasıl oynanır
 
@@ -49,9 +53,10 @@ Gözlem balonlarını hazırla; topladıkların son gözlemevini canlandırır.
 - Tamamlanan yolculuğun küçük fotoğrafı, istasyon açık kaldıkça gezegenin yanında görünür.
 - Moladan ses ve yazılı ipuçları açılıp kapatılabilir. Yalnız ses tercihi hatırlanır.
 - iPad'de hedef 60 FPS'dir. Ölçüm göstergesi için adrese `?fps` ekle.
+- **Mac'te yerel sunucu:** Python 3 varsa `oyunu-ac.command` oyunu yerel adresten açar; oynarken penceresi açık kalsın.
 - **GitHub'a göndermek:** klasördeki `yayinla.command` dosyasına çift tıkla.
 
-## Gizlilik ve kaynaklar
+## Kaynaklar
 
 - Aile fotoğrafları oyundaki 3B Feza ve Bilbo modellerinden yapılır; kamera ya da gerçek fotoğraf kullanılmaz.
 - Gezegenler bilimden esinlenen hayalî, güvenli keşif alanlarıdır. Satürn gezisi halkalarda, Neptün gezisi bulut istasyonlarında geçer.

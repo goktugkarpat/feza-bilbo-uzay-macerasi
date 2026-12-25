@@ -86,7 +86,7 @@
     if (i < SON) {
       var a = YER[i], e = yap('df-gez', null, 'canvas'), g = d.gez, b = g[3] * (a === 'saturn' ? 3.300 : 2.7); e.width = e.height = b * oran; e.style.width = e.style.height = b * S + 'px'; koy(e, U[g[0]], g[1], g[2]); gz = { e: e, k: e.getContext('2d'), a: a, f: 0, v: .35, z: 9, r: g[3], b: b }; e._gez = 1; KS.hazirla([a]).then(function () { if (gz && gz.a === a) gezCiz(); });
       koy(madalya(a), U[d.halka[0]], d.halka[1], d.halka[2]); d.c.forEach(function (q, j) { var id = a + '_' + (j + 1), c = KS.olustur(id, { boy: q[3] * S, oran: Math.min(1.6, devicePixelRatio || 1), bulundu: var_(id) && bekleyen.indexOf(id) < 0 }); c.el.className = 'df-c' + (c.bulundu ? '' : ' yok'); c.el._c = c; c.j = j; C.push(c); koy(c.el, U[q[0]], q[1], q[2], q[4]); });
-      var fz = yap('df-ucur', null, 'canvas'), Z = tek ? [0, 690, 215, 120] : yassi ? [1, 330, 74, 132] : [1, 500, 112, 138]; fz.width = fz.height = Z[3] * oran; fz.style.width = fz.style.height = Z[3] * S + 'px'; fz._git = a; koy(fz, U[Z[0]], Z[1], Z[2]); fzCiz(fz); ucur = fz;
+      var fz = yap('df-ucur', null, 'canvas'), Z = tek ? [0, 690, 215, 120] : yassi ? [1, 330, 74, 132] : [1, 500, 112, 138]; if (bosMu()) Z[3] *= 1.3;   /* hiç resim yokken yapılacak tek şey bu roket: iri dursun */ fz.width = fz.height = Z[3] * oran; fz.style.width = fz.style.height = Z[3] * S + 'px'; fz._git = a; koy(fz, U[Z[0]], Z[1], Z[2]); fzCiz(fz); ucur = fz;
     } else roketSayfa(d, U);
     [-1, 1].forEach(function (y) { kose[y].style.display = (y < 0 ? n > 0 : n < SON) ? '' : 'none'; }); if (n !== goster.son) { goster.son = n; sekmeCiz(); }
   }

@@ -1,20 +1,21 @@
-/* Venüs: "Rüzgâr Üfle". Balon kendiliğinden yükselir; parmakla süpürmek görünür rüzgâr yapar: balonu, bulutları, şimşek bulutlarını, sondaları savurur. Sahibi: venus. Boyalar: yer_venus_2.js
+/* Venüs: "Rüzgâr Balonu". Balon kendiliğinden yükselir. TEK HAREKET: parmağını bas, balon hemen o yana gider (arkasından görünür rüzgâr eser); dokunmak da olur. Altın halka = oraya git, mor bulut = kaç.
+   Balonun her yeri sondayı yakalar. Dokunulmazsa balon yavaşlar ve el gösterip bekler. Parmak izi bulutları savurur (süs). Sahibi: venus. Boyalar: yer_venus_2.js
    Birimler: ekran ~15.5 u yüksek. Her şeyin `y`'si dünya yüksekliği; çizerken `kam` düşülür. */
 (function () {
   'use strict';
   const { sin, cos, abs, min, max, PI, hypot, floor } = Math, kis = MV.kis, kar = MV.kar, yum = MV.yum;
   const SPR = 9.6, IRMAK = 40, FOV = 26, BY = 15.5, YUK = 1.64, SEP = 1.38, KY = 3.78;                    // bölüm aralığı, ırmak boyu, görüş, karakter ölçeği
   const DIZI = [
-    ['sonda', 'cark', 'firtina', 'gecit', 'perde', 'yel', 'firtina2', 'gecit'],
+    ['sonda', 'cark', 'gecit', 'dizi', 'firtina', 'perde', 'gecit', 'firtina2'],
     ['sonda', 'firtina', 'gecit', 'kabarcik', 'yel', 'perdeF', 'firtina2', 'gecit'],
     ['sonda', 'gecit', 'yelF', 'kabarcik', 'gecit', 'perdeF', 'yelF', 'firtina2', 'gecit']
-  ], HEDEF = [[1, 9, 12], [1, 8, 10], [1, 6, 9]];
+  ], HEDEF = [[1, 24, 28], [1, 14, 20], [1, 15, 21]];
   const RENK2 = [[1, 1, 1], [1, .92, .62], [.8, 1, .8], [.78, .95, 1], [.95, .82, 1], [1, .85, .9], [1, 1, .75]], SARI = [1, .83, .25], KREM = [1, .95, .8], TURUNCU = [1, .55, .2], BEYAZ = [1, 1, 1], RENK = [[1, .45, .45], [1, .68, .32], [1, .90, .38], [.52, .90, .50], [.40, .85, .95], [.52, .62, 1], [.86, .56, 1]], ALT1 = [1, .95, .84], ALT2 = [1.12, 1.0, .84], ALT3 = [1.12, .84, .80], MAVI = [.75, .93, 1], MOR = [.72, .6, 1], t3 = [1, 1, 1];
   const GOR = {}; // bu oturumda gösterilen dersler
   const gen = () => { const k = SAHNE.kamera, d = k.position.z, h = 2 * d * Math.tan(k.fov * PI / 360); return [h * k.aspect, h]; };
 
   YER.tanim('venus', {
-    renk: { perde: '#d9481c', gok: '#c8541e' }, muzik: 'venus', karakter: ['feza', 'piril'], sure: 72, hedefler: k => { const L = HEDEF[k], b = UZAY.bayrak.zor, z = MV.kis(b != null ? b : KAYIT.yer('venus').zor, -2, 6), c = 1 + z * (z < 0 ? .06 : .015); return L.map((h, i) => i ? Math.round(h * c) : h); },
+    renk: { perde: '#d9481c', gok: '#c8541e' }, muzik: 'venus', karakter: ['feza', 'piril'], sure: 72, hedefler: k => { const L = HEDEF[k], b = UZAY.bayrak.zor, z = MV.kis(b != null ? b : KAYIT.yer('venus').zor, -2, 6), c = 1 + z * (z < 0 ? (k ? .06 : 0) : .015); return L.map((h, i) => i ? Math.round(h * c) : h); },
     async kur(y) {
       if (!window.VENUS2) await MV.betik('src/yer_venus_2.js'); const V = window.VENUS2, d = await V.defterKur(); await MV.nefes();
       const s = y.s = { N: [], P: [], T: [], M: [], as: [], iz: [], don: new THREE.Vector3() }; for (let i = 0; i < 240; i++) s.T.push({ o: 0 }); for (let i = 0; i < 48; i++) s.P.push({ o: 0 });
@@ -25,9 +26,9 @@
     },
     basla(y) {
       const s = y.s, k = y.kademe, r = () => y.rnd(); KAMERA.kur({ fov: FOV, konum: [0, 0, BY / 2 / Math.tan(FOV * PI / 360)], bak: [0, 0, 0], enAz: { en: 13.4, boy: BY } }); [s.W, s.H] = gen();
-      s.HW = min(6.9, s.W / 2 - 2); s.dip = -s.H / 2 + 3.55; s.t = 0; s.kam = 0; s.x = 0; s.y = s.dip; s.vx = 0; s.vy = 0; s.yr = 1.6 + .12 * k; s.par = 0; s.halkaS = 0; s.yat = 0; s.yatV = 0; s.sq = 0; s.sqV = 0; s.don.set(0, 0, 0); s.sal = 0; s.sars = 0; s.salla = 0; s.fuuT = 0; s.nT = 0; s.nN = 0; s.alevT = 1; s.alev = 0; s.poz = ''; s.pozT = 0; s.bilgi = 0; s.kapan = 0; s.son = 0; s.sonT = 0; s.kont = 0; s.ovT = 0; s.sonOlay = 0;
-      s.canY = 1; s.seri = 0; s.bosT = 0; s.inenN = 0; s.uclar = null; s.ders = null; s.dersT = 0; s.borc = 0; s.uZ = s.uN = s.uT = s.kar = s.nis = s.odT = 0; s.hedS = s.hedG = null; s.dersB = -9; s.dv = 1; s.hata = {}; s.yine = {}; s.yineN = 0; s.gosterildi = {}; s.buyu = 0; s.fT = 0; s.N.length = 0; s.M.length = 0; s.as.length = 0; s.iz.length = 0; s.T.forEach(q => q.o = 0); s.P.forEach(q => q.o = 0); s.el = null; s.O = { t: .6, kal: 0 };
-      const D = DIZI[k].slice(); if ((y.tekrar || k) && !['sepet', 'gecit', 'mor', 'yel'].some(a => this.gerek(y, a))) for (let i = 1; i < D.length - 1; i++) { const j = 1 + floor(r() * (D.length - 2)), a = D[i]; D[i] = D[j]; D[j] = a; } // her oyunda başka sıra
+      s.HW = min(6.9, s.W / 2 - 2); s.dip = -s.H / 2 + 3.55; s.t = 0; s.kam = 0; s.x = 0; s.y = s.dip; s.vx = 0; s.vy = 0; s.yr = 1.6 + .12 * k; s.par = 0; s.halkaS = 0; s.hSer = 0; s.yat = 0; s.yatV = 0; s.sq = 0; s.sqV = 0; s.don.set(0, 0, 0); s.sal = 0; s.sars = 0; s.salla = 0; s.fuuT = 0; s.nT = 0; s.nN = 0; s.alevT = 1; s.alev = 0; s.poz = ''; s.pozT = 0; s.bilgi = 0; s.kapan = 0; s.son = 0; s.sonT = 0; s.kont = 0; s.ovT = 0; s.sonOlay = 0;
+      s.canY = 1; s.seri = 0; s.bosT = 0; s.inenN = 0; s.uclar = null; s.ders = null; s.dersT = 0; s.borc = 0; s.uZ = s.uN = s.uT = s.kar = s.nis = s.odT = 0; s.hedS = s.hedG = null; s.dersB = -9; s.dv = 1; s.hata = {}; s.yine = {}; s.yineN = 0; s.gosterildi = {}; s.buyu = 0; s.fT = 0; s.N.length = 0; s.M.length = 0; s.as.length = 0; s.iz.length = 0; s.T.forEach(q => q.o = 0); s.P.forEach(q => q.o = 0); s.el = null; s.O = { t: 0, kal: 0 };
+      const D = DIZI[k].slice(); if ((y.tekrar || k) && !['sepet', 'gecit', 'mor'].some(a => this.gerek(y, a))) for (let i = 1; i < D.length - 1; i++) { const j = 1 + floor(r() * (D.length - 2)), a = D[i]; D[i] = D[j]; D[j] = a; } // her oyunda başka sıra
       D.splice(min(5, D.length - 1), 0, 'can'); s.L = 8 + D.length * SPR; { const q = r() < .5 ? -1 : 1; [38, 50].forEach((h, i) => s.N.push({ tur: 'uyku', x: (i ? -q : q) * s.HW * .72, y: h, vx: 0, vy: 0, b: 6.4, r: 2.6, f: r() * 6, ev: 0, t: 0 })); } { const f = r() * 6; for (let i = 0; i < 9; i++) s.N.push({ tur: 'par', x: sin(f + i * .5) * s.HW * .55, y: s.L - 5 + i * .95, vx: 0, vy: 0, f: i, r: .35, t: 0 }); } s.HB = s.L + IRMAK; let h = 6.2, yan = r() < .5 ? -1 : 1; for (const a of D) { this.bolum(y, a, h, yan); h += SPR + (a === 'can' ? 3 : 0); yan = -yan; }
       { let q = 0, on = -9; s.N.filter(n => n.tur === 'sonda').sort((a, b) => a.y - b.y).forEach((n, i) => { if (!i) { q = n.x < 0 ? 1 : -1; on = n.y; return; } if (n.y - on < [4.4, 4.8, 5.2][k]) { if (!n.deger) { n.sil = 1; return; } n.y = on + 4.4; } on = n.y; n.x = q * s.HW * (.54 + .2 * r()); q = -q; }); s.N = s.N.filter(n => !n.sil); } // sondalar kendiliğinden geçilen orta yolda değil, bir sağda bir solda bekler: nişan alıp gitmek gerekir
       this.irmak(y); for (let i = 0; i < 46; i++) s.M.push({ x: (r() - .5) * s.W, y: (r() - .5) * s.H, vx: 0, vy: 0, b: .07 + r() * .12, h: .4 + r() * .8, a: r() * 6 });
@@ -45,7 +46,7 @@
       if (a === 'perde' || a === 'perdeF') { perde(h + 1.6, .8); sonda(yan * HW * .62, h + 2.4, { gizli: 1 }); sonda(-yan * HW * .75, h + 5.4, { gizli: 0 }); for (let i = 0; i < 4; i++) par(-yan * (1 + i * .9), h + 2.4); if (a === 'perdeF') this.firtina(y, -yan * 1.5, h + 4.6); }
       if (a === 'cark') { N.push({ tur: 'cark', x: yan * HW * .55, y: h + 3, vx: 0, vy: 0, r: 1.5, f: r() * 6, hiz: .6, a: 0, it: 0, verdi: 0 }); if (r() < .7 || !k) N.push({ tur: 'cark', x: -yan * HW * .8, y: h + 6.8, vx: 0, vy: 0, r: 1.5, f: r() * 6, hiz: .6, a: 0, it: 0, verdi: 0, bos: 1 }); bulut(-yan * 5, h + 1, 3.4); dizi(5, -yan * 1, h - 1, yan * 1.8, 1); }
       if (a === 'can') { const T = []; for (let i = 0; i < 7; i++) T.push({ x: (i - 3) * HW * .31, L: 5.6 - i * .42, a: 0, v: 0, cal: 0, par: 0, s: 0 }); N.push({ tur: 'can', x: 0, y: h + 11, ust: h + 14, vx: 0, vy: 0, r: 0, gec: 1, T, n: 0, bit: 0, sure: 0 }); return; }
-      if (a === 'gecit') { const gx = -yan * HW * (.30 + .28 * r()), ar = [3.1, 3.05, 2.95][k]; N.push({ tur: 'gec', x: gx, x0: gx, y: h + 5.4, ar, sal: k > 1 ? .9 : k ? .35 : 0, vx: 0, vy: 0, r: 0, f: r() * 6 }); dizi(4, gx, h + 3.4, 0, 0); sonda(-Math.sign(gx) * HW * .5, h + 2.2); sonda(gx, h + 9.4, { deger: 2 }); if (k) sonda(Math.sign(gx) * HW * .55, h + .4); return; }
+      if (a === 'gecit') { const gx = -yan * HW * (.30 + .28 * r()), ar = [3.7, 3.4, 3.1][k]; N.push({ tur: 'gec', x: gx, x0: gx, y: h + 5.4, ar, sal: k > 1 ? .9 : k ? .35 : 0, vx: 0, vy: 0, r: 0, f: r() * 6 }); dizi(4, gx, h + 3.4, 0, 0); sonda(-Math.sign(gx) * HW * .5, h + 2.2); sonda(gx, h + 9.4, { deger: 2 }); if (k) sonda(Math.sign(gx) * HW * .55, h + .4); return; }
       if (a === 'dizi') { dizi(9, 0, h - 1, yan * HW * .66, 0); sonda(yan * HW * .4, h + 8.3); bulut(yan * 5.6, h + 1.4, 3.8); bulut(-yan * 5.4, h + 5.6, 4); }
       if (a === 'firtina') { this.firtina(y, yan * .8, h + 3); sonda(yan * 2.6, h + 5.8); bulut(-yan * 5.4, h + 1, 3.6); dizi(4, -yan * 3.4, h + 1.5, .6, 0); }
       if (a === 'firtina2') { this.firtina(y, yan * HW * .52, h + 1.6); this.firtina(y, -yan * HW * .42, h + 5.6); sonda(yan * HW * .72, h + 3.6); sonda(-yan * HW * .74, h + 8); dizi(5, -yan * 2, h, yan * 1.6, 0); }
@@ -60,26 +61,20 @@
     /* ---------- rüzgâr ---------- */
     parmak(y, o) {
       const s = y.s, k = s.W / MV.en, px = (o.x - MV.en / 2) * k, py = (MV.boy / 2 - o.y) * k;
-      if (o.tur === 'bas') { s.px = px; s.py = py; s.birik = 0; s.iz.length = 0; s.iz.push([px, py, 1]); s.basili = 1; s.yol = 0; }
-      else if (o.tur === 'surukle' && s.basili) { this.uf(y, s.px, s.py, px, py, hypot(o.vx, o.vy) * k); s.px = px; s.py = py; }
+      if (!isFinite(px + py)) return; if (o.tur === 'bas') { s.px = px; s.py = py; s.birik = 0; s.iz.length = 0; s.iz.push([px, py, 1]); s.basili = 1; s.yol = 0; s.hx = px; s.tutT = 0; s.bosT = 0; s.sqV += 2; }
+      else if (o.tur === 'surukle' && s.basili) { this.uf(y, s.px, s.py, px, py, hypot(o.vx, o.vy) * k); s.px = px; s.py = py; s.hx = px; }
       else if (o.tur === 'birak') s.basili = 0;
-      else if (o.tur === 'dokun') this.pufla(y, px, py);
+      else if (o.tur === 'dokun') { s.hx = px; s.tutT = 1.1; this.pufla(y, px, py); }   // dokunuş: balon yine oraya gider
     },
     uf(y, x0, y0, x1, y1, hiz) { // parmağın bir parça yolu → rüzgâr
       const s = y.s, dx = x1 - x0, dy = y1 - y0, L = hypot(dx, dy); if (L < .001) return; const ux = dx / L, uy = dy / L, v = kis(hiz || 8, 6, 15);
-      s.yol = (s.yol || 0) + L; const c = s.dip + (s.y - s.kam - s.dip) + 2.2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, m = hypot(mx - s.x, (my - c) * .75), yk = kar(.98, .14, yum(2.4, 6.2, m)) * (s.son === 1 ? 1.25 : 1) * this.sonum(s, dx, 1 - yum(3, 6, m)); // balon çok söz dinler: yakında güçlü, uzaktan üfleyince ancak kıpırdar: nereye üflediği önemli
-      s.bosT = 0; s.vx += dx * yk; s.vy += dy * yk * .62; s.sqV += min(1.2, abs(dx)) * 2.2 * yk; s.yatV -= dx * .16 * yk; s.salla += L * .1;
+      s.yol = (s.yol || 0) + L; s.bosT = 0; s.salla += L * .1;
       const S = s.iz, e = S[S.length - 1]; if (!e || hypot(e[0] - x1, e[1] - y1) > .16) { const m = e ? min(6, Math.ceil(hypot(e[0] - x1, e[1] - y1) / .32)) : 1; for (let i = 1; i <= m; i++) S.push(e ? [kar(e[0], x1, i / m), kar(e[1], y1, i / m), 1] : [x1, y1, 1]); while (S.length > 40) S.shift(); }
-      s.birik = (s.birik || 0) + L; while (s.birik > .62) { s.birik -= .62; const p = s.P.find(q => q.o <= 0) || s.P[0]; p.o = 1; p.t = 0; p.om = .62; p.x = x1; p.y = y1 + s.kam; p.vx = ux * v; p.vy = uy * v; p.r = 2.5; p.no = s.pno = (s.pno || 0) + 1; p.g = p.no % 3 === 0 ? 1 : 0; p.by = 2.2 + (p.no * .37 % 1) * 1.3 + v * .05; p.yan = p.no % 2 ? 1 : -1; p.ky = (p.no * .61 % 1 - .5) * 1.7; }
+      s.birik = (s.birik || 0) + L; while (s.birik > .62) { s.birik -= .62; const p = s.P.find(q => q.o <= 0) || s.P[0]; p.o = 1; p.t = 0; p.sus = 0; p.om = .62; p.x = x1; p.y = y1 + s.kam; p.vx = ux * v; p.vy = uy * v; p.r = 2.5; p.no = s.pno = (s.pno || 0) + 1; p.g = p.no % 3 === 0 ? 1 : 0; p.by = 2.2 + (p.no * .37 % 1) * 1.3 + v * .05; p.yan = p.no % 2 ? 1 : -1; p.ky = (p.no * .61 % 1 - .5) * 1.7; }
       if (s.fuuT <= 0 && s.yol > .5) { y.cal('fuu', { guc: kis(.35 + v / 18, .4, 1), hiz: kis(.75 + v / 22, .8, 1.45) }); s.fuuT = .19; }
     },
-    sonum(s, dx, ya) { // karşılıklı gelişigüzel üflemeler birbirini söndürür; kararlı yön tam güçte
-      const e = Math.exp(-(s.t - (s.uZ || 0)) / 1.1); s.uZ = s.t; s.uN = (s.uN || 0) * e + dx; s.uT = (s.uT || 0) * e + abs(dx); s.kar = (1 - yum(.2, .7, abs(s.uN) / (s.uT || 1))) * yum(2.5, 5, s.uT); const h = s.hedG || s.hedS; if (h) { const d = h.x - s.x; if (abs(d) > .5) s.nis = kis((s.nis || 0) + ya * (dx * d > 0 ? abs(dx) / 3.6 : -abs(dx) / (.9 + .7 * (1 - s.kar))), 0, 1); if (dx * d > 0 && ya > .4 && s.kar < .2 && s.uT > .8) s.nis = max(s.nis, .6); s.nis = min(s.nis, 1.15 - s.kar); } return 1 - .6 * s.kar; },
     pufla(y, x, yy) { // dokununca dışa doğru pof
-      const s = y.s; for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .3, p = s.P.find(q => q.o <= 0) || s.P[0]; p.o = 1; p.t = 0; p.om = .45; p.x = x + cos(a) * .7; p.y = yy + s.kam + sin(a) * .7; p.vx = cos(a) * 8; p.vy = sin(a) * 8; p.r = 1.9; p.g = i % 2; p.by = 1.7; p.yan = 1; p.ky = 0; p.no = i; }
-      const c = s.y - s.kam + 2.6, dx = x - s.x, dy = yy - c, m = hypot(dx, dy) || 1, uz = m > 2.6, yon = uz ? 1 : -1, g = uz ? min(4.4, 1.8 + m * .42) : 3; s.bosT = 0; // uzağa dokun: rüzgâr balonu oraya götürür; yakına dokun: iter
-      s.vx += (abs(dx) < .3 ? 0 : dx / m) * g * yon; s.vy += dy / m * g * .55 * yon; s.sqV += 4; s.yatV -= dx / m * yon * .8;
-      if (uz) for (let i = 0; i < 5; i++) { const p = s.P.find(q => q.o <= 0) || s.P[0], q = (i - 2) * .55; p.o = 1; p.t = 0; p.om = .6; p.x = s.x + dx / m * 1.6 - dy / m * q; p.y = c + s.kam + dy / m * 1.6 + dx / m * q; p.vx = dx / m * 10; p.vy = dy / m * 10; p.r = 1.6; p.g = 1; p.by = 2.6 - abs(i - 2) * .4; p.yan = i % 2 ? 1 : -1; p.ky = 0; p.no = i; }
+      const s = y.s; s.bosT = 0; for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .3, p = s.P.find(q => q.o <= 0) || s.P[0]; p.o = 1; p.t = 0; p.sus = 0; p.om = .45; p.x = x + cos(a) * .7; p.y = yy + s.kam + sin(a) * .7; p.vx = cos(a) * 8; p.vy = sin(a) * 8; p.r = 1.9; p.g = i % 2; p.by = 1.7; p.yan = 1; p.ky = 0; p.no = i; }
       this.toz(s, 'halka', x, yy + s.kam, 0, 0, .45, .8, 4.4, BEYAZ, 0); this.toz(s, 'halka', x, yy + s.kam, 0, 0, .6, .4, 3, MAVI, 0); this.sac(s, 'pof', 8, x, yy + s.kam, 4.5, .55, 1.1, BEYAZ, 0); y.cal('fuu', { guc: .7, hiz: 1.3 });
     },
     /* ---------- parçacık ---------- */
@@ -89,7 +84,8 @@
     /* ---------- olaylar ---------- */
     tak(y, uc) { const s = y.s, i = s.as.length; s.as.push({ x: [-.95, .95, -.35, .35, -.68, .68, 0, -1.1, 1.1, -.5, .5, .15, -.85, .85, -.2, .6][i % 16], L: .55 + (i % 3) * .42 + floor(i / 6) * .5, a: 0, v: (y.rnd() - .5) * 3, uc: uc === undefined ? 1 : uc, dx: 0, dy: 0, f: y.rnd() * 6, par: 0 }); return s.as[i]; },
     yakala(y, n) {
-      const s = y.s; n.sil = 1; s.hata.kubbe = 0; const a = this.tak(y, 1); a.dx = n.x; a.dy = n.y - s.kam; s.sqV += 3.2; s.don.set(n.x, n.y - s.kam, 1); s.seri++; y.say(n.deger || 1, s.don.clone()); y.basari(); if (n.deger) { this.fisek(s, n.x, n.y, 2); y.cal('yildiz'); } if (s.seri > 2) { s.balon.u.uIsi.value = 1; if (window.SES && SES.nota) SES.nota(min(12, s.seri + 2)); this.sac(s, 'yildiz', min(8, s.seri), n.x, n.y, 7, .8, .6, RENK[s.seri % 7], 0); } s.sonOlay = s.t; this.sac(s, 'isilti', 9, n.x, n.y, 5, .6, .55, SARI, .6); this.toz(s, 'halka', n.x, n.y, 0, 0, .4, .5, 3.2, SARI, .5); this.toz(s, 'parlama', n.x, n.y, 0, 0, .35, 4.6, 2, SARI, .8);
+      const s = y.s; n.sil = 1; s.hata.kubbe = 0; const a = this.tak(y, 1); a.dx = n.x; a.dy = n.y - s.kam; s.sqV += 3.2; s.don.set(n.x, n.y - s.kam, 1); s.seri++; y.say(n.deger || 1, s.don.clone());   // ilk kademe: arka arkaya yakalayan daha çok kazanır
+      y.basari(); if (n.deger) { this.fisek(s, n.x, n.y, 2); y.cal('yildiz'); } if (s.seri > 2) { s.balon.u.uIsi.value = 1; if (window.SES && SES.nota) SES.nota(min(12, s.seri + 2)); this.sac(s, 'yildiz', min(8, s.seri), n.x, n.y, 7, .8, .6, RENK[s.seri % 7], 0); } s.sonOlay = s.t; this.sac(s, 'isilti', 9, n.x, n.y, 5, .6, .55, SARI, .6); this.toz(s, 'halka', n.x, n.y, 0, 0, .4, .5, 3.2, SARI, .5); this.toz(s, 'parlama', n.x, n.y, 0, 0, .35, 4.6, 2, SARI, .8);
       this.toz(s, 'parasut', n.x, n.y + .9, (n.x > s.x ? 1 : -1) * 1.6, 1.5, 1.2, 1.5, 1.1, BEYAZ, 0, 0, 1.2); const f = y.k.feza, p = y.k.piril, sag = n.x > s.x; this.hareket(y, sag ? 'piril' : 'feza', 'balon_uzan', .8, { ayak: sag ? 'L' : 'R' }); if (f) f.duygu('mutlu'); if (p) p.duygu('mutlu'); y.cal('ding', { hiz: 1 + min(.5, s.as.length * .035) });
       if (s.as.length === 6 && s.ovT <= 0) { y.soyle('ovgu2'); s.ovT = 99; }
     },
@@ -97,7 +93,7 @@
     carp(y, n) {
       const s = y.s; n.simsek = .32; n.sx = s.x; n.sy = s.y + 5.6; s.balon.u.uFlas.value = .8; s.sars = 1; s.vy += 3.4; s.vx += (s.x >= n.x ? 1 : -1) * 3; s.yatV += (s.x >= n.x ? -1 : 1) * 2.4; s.sqV -= 9; s.koru = 2.2; KAMERA.it(4); y.cal('simsek', { guc: .7 }); y.cal('boing'); y.tokezle(); s.sonOlay = s.t;
       ['feza', 'piril'].forEach(a => { this.hareket(y, a, 'carp', 1.2, {}); y.k[a] && y.k[a].duygu('saskin'); }); s.uzgun = 1.4; this.yanlis(y, 'mor'); this.neden(s, (s.x + n.x) / 2, (s.y + 4.6 + n.y) / 2); this.sac(s, 'pof', 7, s.x, s.y + 4, 4, .7, 1, BEYAZ, 0);
-      this.sac2(y, 1);
+      this.sac2(y, 2);
     },
     /* bedel: birkaç sonda ipinden kopar; hızlı davranan sepetle geri alır */
     sac2(y, n, X, Y) { const s = y.s; s.seri = 0; for (let i = 0; i < n; i++) { const a = s.as.length && y.sayac > 0 && s.as.pop(); if (!a) return; y.say(-1); const d = i ? -1 : 1; s.N.push({ tur: 'sonda', x: X === undefined ? s.x + a.x : X, y: Y === undefined ? s.y - .6 : Y, vx: d * (s.x > 0 ? -1 : 1) * (4.6 + y.rnd() * 1.6), vy: 11, f: i * 2, r: .75, acik: 0, t: 0, dus: 1.3 }); y.cal('hop'); } },
@@ -105,7 +101,7 @@
     gec(y, n, dt) {
       const s = y.s; n.x = n.x0 + sin(s.t * .9 + n.f) * n.sal; if (s.son) return; for (const [oy, R] of [[5.6, 1.85], [1, 1.6]]) { if (abs(s.y + oy - n.y) > 2.2) continue; const d = s.x - n.x, ta = abs(d) - (n.ar - R); if (ta <= 0) continue; const e = d < 0 ? 1 : -1; s.vx += e * (7 + ta * 16) * dt; if (s.vx * e < 0) s.vx *= .8;
         if (ta > .22 && !(n.vur > s.t)) { n.vur = s.t + 2.4; s.sars = 1; this.yanlis(y, 'gecit'); this.neden(s, s.x - e * R, s.y + oy); s.vx += e * 2.6; s.vy = -1.2; s.sqV -= 8; s.yatV += e * 3; KAMERA.it(3); y.cal('boing', { hiz: .8 }); y.tokezle(); s.sonOlay = s.t; ['feza', 'piril'].forEach(a => { this.hareket(y, a, 'carp', 1.1, {}); y.k[a] && y.k[a].duygu('saskin'); }); s.uzgun = 1.3; this.sac(s, 'duman', 7, s.x - e * 1.8, s.y + oy, 4, .8, 1, BEYAZ, 0); this.sac2(y, 1, s.x - e * R * .6, s.y + oy); } }
-      if (!n.ok && s.y > n.y) { n.ok = 1; if (!(n.vur > 0)) { s.hata.gecit = 0; s.seri++; y.basari(); y.cal('yildiz', { guc: .6 }); this.fisek(s, n.x - n.ar, n.y, 1); this.fisek(s, n.x + n.ar, n.y, 4); this.sevinKisa(y); s.sonOlay = s.t; } }
+      if (!n.ok && s.y > n.y) { n.ok = 1; if (!(n.vur > 0)) { s.hata.gecit = 0; s.seri++; y.say(1, s.don.set(n.x, n.y - s.kam, 1).clone()); y.basari(); y.cal('yildiz', { guc: .6 }); this.fisek(s, n.x - n.ar, n.y, 1); this.fisek(s, n.x + n.ar, n.y, 4); this.sevinKisa(y); s.sonOlay = s.t; } }
     },
     odul(y, x, yy) { const s = y.s; if (s.bosT > 4 || s.t - (s.odT || 0) < 7) return; s.odT = s.t; y.basari(); y.cal('basari', { guc: .5 }); this.fisek(s, x, yy, s.par); this.sevinKisa(y); }, // küçük başarı: yolu açmak, yıldız dizisi toplamak
     dagil(y, n) { const s = y.s; n.sil = 1; this.odul(y, n.x, n.y); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + n.f; this.toz(s, 'pof', n.x + cos(a) * n.b * .25, n.y + sin(a) * n.b * .14, n.vx * .55 + cos(a) * 2.4, n.vy * .4 + sin(a) * 1.8, .75 + (i % 3) * .15, n.b * .40, n.b * .10, BEYAZ, 0, 0, 1.5); } y.cal('kar', { guc: .6, hiz: 1.1 + (n.f % 1) * .4 }); s.sonOlay = s.t; },
@@ -119,14 +115,14 @@
       s.hizli = MV.yak(s.hizli || 0, s.son === 1 ? 1 : 0, s.son === 1 ? 1.6 : 2.4, dt); if (s.son === 2) this.kapanis(y, dt);
       this.dersAdim(y, dt);
       if (!s.son && !s.ders && y.evre === 'oyun' && s.t - s.sonOlay > 4 && s.inenN < 1 && s.bosT < 2 && s.y < s.L - 4) { s.inenN++; s.sonOlay = s.t; this.inen(y, (s.x > 0 ? -1 : 1) * s.HW * .75, 1.7); }
-      /* nişan yardımı: altın halkalı sıradaki sondaya doğru üfledikçe balon oraya süzülür (önce kubbenin yanından, sonra sepete) */
-      { let a = null; for (const n of N) if (n.tur === 'sonda' && n.gor && !n.sil && !n.dus && n.y > s.y + (abs(n.x - s.x) > 3 ? .6 : -.6) && n.y < s.y + 11 && (!a || n.y < a.y)) a = n; if (a !== s.hedS) { s.hedS = a; s.nis *= .6; } s.nis *= Math.exp(-(s.bosT < 3 ? .12 : .8) * dt); s.hedG = null; for (const n of N) if (n.tur === 'gec' && n.gor && n.y > s.y - 1.4 && n.y < s.y + 11.5 && (!a || n.y < s.y + 8.8 || a.y > n.y - 6.5)) s.hedG = n; const G = s.hedG; if ((a || G) && s.son < 1 && s.nis > .2) { const u = a ? a.y - s.y : 0, hx = G ? G.x : u > 3 ? a.x - (a.x >= s.x ? 1 : -1) * 3 : a.x; s.vx += (kis((hx - s.x) * 1.7, -6, 6) - s.vx) * 4.5 * s.nis * dt; } }
+      /* sıradaki altın halka: sonda ve geçit. Parmak yakınını gösterirse balon tam oraya süzülür */
+      { let a = null; for (const n of N) if (n.tur === 'sonda' && n.gor && !n.sil && !n.dus && n.y > s.y - .6 && n.y < s.y + 11 && (!a || n.y < a.y)) a = n; s.hedS = a; s.hedG = null; for (const n of N) if (n.tur === 'gec' && n.gor && n.y > s.y - 1.4 && n.y < s.y + 9) s.hedG = n; }
+      s.tutT = (s.tutT || 0) - dt; const tut = (s.basili || s.tutT > 0 || s.el) && s.son < 2; if (tut) { if (s.basili) s.bosT = 0; let h = kis(s.hx || 0, -s.HW, s.HW); const a = s.ders ? { x: s.ders.hx === undefined ? s.ders.n.x : s.ders.hx } : s.hedG || s.hedS; if (a && abs(a.x - h) < 2.3) h = kar(h, a.x, s.hedG ? .8 : .6); const v = kis((h - s.x) * 4.2, -9, 9); s.vx += (v - s.vx) * (1 - Math.exp(-13 * dt)); s.esT = (s.esT || 0) - dt; if (abs(s.vx) > 1.2 && s.esT <= 0) { s.esT = .07; this.esinti(s, Math.sign(s.vx)); } if (abs(v) > 5 && s.fuuT <= 0) { s.fuuT = .45; y.cal('fuu', { guc: .5, hiz: 1.1 }); } }
       /* balon */
-      let yavas = 1, yel = 0; for (const n of N) { if (n.tur === 'bulut' && !n.sil && abs(n.x - s.x) < n.r + 1.1 && n.y > s.y + 2.6 && n.y < s.y + 7.4) yavas = .45; if (n.tur === 'yel' && s.y + 3 > n.y && s.y + 1 < n.ust) yel = n.yon; }
-      const ta = s.son === 2 ? 1.9 * max(0, 1 - s.sonT / 3.2) : kar(s.yr * yavas * (s.canY || 1), 5, s.hizli) * s.dv * (!s.ders && s.borc > 0 ? 1.16 : 1); s.borc = max(0, (s.borc || 0) + (s.ders ? .93 : s.t > 5 ? -.16 : 0) * dt); if (s.ders) { s.vy *= Math.exp(-5 * dt); yel *= .4; } s.vx += yel * ([2.6, 3.6, 4.4][y.kademe] - 1 * y.yardim) * dt; s.vx *= Math.exp(-1.25 * dt); s.vy *= Math.exp(-1.7 * dt); s.vx = kis(s.vx, -8.5, 8.5); s.vy = kis(s.vy, -ta * .72, 4.2);
-      s.bosT = (s.bosT || 0) + dt; if (s.bosT > 1.2 && s.son < 2) { const e = min(1, (s.bosT - 1.2) * 1.2); s.vx -= kis(s.x * .75, -2.6, 2.6) * e * dt; } // itilmeyince hafif esinti ortaya getirir
-      const kn = abs(s.x) - s.HW * .7; if (kn > 0) s.vx -= Math.sign(s.x) * min(kn, 2) * 2.2 * dt;
-      const tas = abs(s.x) - s.HW; if (tas > 0) s.vx -= Math.sign(s.x) * (tas * 26 + max(0, Math.sign(s.x) * s.vx) * 5) * dt; if (s.son === 2) s.vx -= s.x * 1.6 * dt; if (s.son === 1) { let L = null; for (const n of N) if (n.tur === 'halka' && !n.gecti && (!L || n.y < L.y)) L = n; if (L) s.vx += kis(L.x - s.x, -2, 2) * (.55 + y.yardim) * dt; }
+      let yavas = 1, yel = 0; for (const n of N) { if (n.tur === 'bulut' && !n.sil && abs(n.x - s.x) < n.r + 1.1 && n.y > s.y + 2.6 && n.y < s.y + 7.4) yavas = .6; if (n.tur === 'yel' && s.y + 3 > n.y && s.y + 1 < n.ust) yel = n.yon; }
+      const ta = s.son === 2 ? 1.9 * max(0, 1 - s.sonT / 3.2) : kar(s.yr * yavas * (s.canY || 1), 5, s.hizli) * s.dv * (s.bosT > 7 && s.son < 1 && s.hedS ? .12 : 1) * (!s.ders && s.borc > 0 ? 1.16 : 1); s.borc = max(0, (s.borc || 0) + (s.ders ? .93 : s.t > 5 ? -.16 : 0) * dt); if (s.ders) { s.vy *= Math.exp(-5 * dt); yel *= .4; } s.vx += yel * [2, 5, 9][y.kademe] * dt; if (!tut) s.vx *= Math.exp(-3 * dt); s.vy *= Math.exp(-1.7 * dt); s.vx = kis(s.vx, -9, 9); s.vy = kis(s.vy, -ta * .72, 4.2);
+      s.bosT = (s.bosT || 0) + dt; if (s.bosT > 5 && s.son < 1 || s.ders) y.t -= dt; if (s.bosT > 4 && s.son < 2) s.vx -= kis(s.x * .75, -2.6, 2.6) * dt; // uzun süre dokunulmazsa hafif esinti ortaya getirir; süre beklerken durur
+      const tas = abs(s.x) - s.HW; if (tas > 0) s.vx -= Math.sign(s.x) * (tas * 26 + max(0, Math.sign(s.x) * s.vx) * 5) * dt; if (s.son === 2) s.vx -= s.x * 1.6 * dt; if (s.son === 1) { let L = null; for (const n of N) if (n.tur === 'halka' && !n.gecti && (!L || n.y < L.y)) L = n; if (L && s.bosT < 3) s.vx += kis(L.x - s.x, -2, 2) * (.55 + y.yardim) * dt; }
       s.x += (s.vx + sin(s.t * .9) * .14) * dt; s.gercek = MV.yak(s.gercek === undefined ? ta : s.gercek, ta, 2.6, dt); s.y += (s.gercek + s.vy) * dt; const hedK = s.y - s.dip - kis(s.vy * .25, -.6, 1); s.kam += (hedK - s.kam) * (1 - Math.exp(-3.2 * dt)); s.kam = max(0, s.kam);
       s.yatV += (-s.vx * .042 - s.yat) * 34 * dt; s.yatV *= Math.exp(-3.4 * dt); s.yat = kis(s.yat + s.yatV * dt, -.42, .42); s.sqV += -s.sq * 120 * dt; s.sqV *= Math.exp(-5.5 * dt); s.sq = kis(s.sq + s.sqV * dt, -.32, .32);
       if (y.evre !== 'goster' && !y.bitmis) y.ilerle(s.y / HB);
@@ -136,10 +132,10 @@
       /* nesneler */
       const ust = s.kam + s.H / 2 + 3.2, alt = s.kam - s.H / 2 - 3; let buYel = false;
       for (let i = N.length - 1; i >= 0; i--) {
-        const n = N[i]; if (n.sil || (n.y < alt && !n.gec && n.tur !== 'kab') || (n.ust && n.ust < alt)) { if (n.tur === 'sonda' && !n.sil) { s.kacti = (s.kacti || 0) + 1; if (++s.arka2 > 2) s.arka2 = 0; } N[i] = N[N.length - 1]; N.pop(); continue; }
+        const n = N[i]; if (n.sil || (n.y < alt && !n.gec && n.tur !== 'kab') || (n.ust && n.ust < alt)) { if (n.tur === 'sonda' && !n.sil) { s.kacti = (s.kacti || 0) + 1; s.seri = 0; if (++s.arka2 > 2) s.arka2 = 0; } N[i] = N[N.length - 1]; N.pop(); continue; }
         n.gor = n.y < ust; if (!n.gor) continue; if (n.tur === 'yel') { if (s.y + 4 > n.y) buYel = true; if (!n.ses && s.y + 3 > n.y) { n.ses = 1; y.cal('fuu', { guc: .8, hiz: .6 }); } continue; } if (n.tur === 'halka') { this.halka(y, n); continue; } if (n.tur === 'can') { this.can(y, n, dt); continue; } if (n.tur === 'gec') { this.gec(y, n, dt); continue; }
-        let g = 0, ax = 0, ay = 0; const kt = n.tur === 'fir' ? .55 : n.tur === 'sonda' ? 1.15 : n.tur === 'cark' || n.tur === 'uyku' ? 0 : n.tur === 'par' ? .5 : 1.25;
-        for (const p of s.P) if (p.o > 0) { const dx = n.x - p.x, dy = n.y - p.y, m = p.r + n.r * .8, d2 = dx * dx + dy * dy; if (d2 < m * m) { const w = (1 - Math.sqrt(d2) / m) * (1 - p.t / p.om * .5); ax += p.vx * w; ay += p.vy * w; g += hypot(p.vx, p.vy) * w; } }
+        let g = 0, ax = 0, ay = 0; const kt = n.tur === 'fir' ? .55 : n.tur === 'sonda' ? 0 : n.tur === 'cark' || n.tur === 'uyku' ? 0 : n.tur === 'par' ? .5 : 1.25;
+        for (const p of s.P) if (p.o > 0 && !p.sus) { const dx = n.x - p.x, dy = n.y - p.y, m = p.r + n.r * .8, d2 = dx * dx + dy * dy; if (d2 < m * m) { const w = (1 - Math.sqrt(d2) / m) * (1 - p.t / p.om * .5); ax += p.vx * w; ay += p.vy * w; g += hypot(p.vx, p.vy) * w; } }
         g *= dt; if (kt && !(n.uc)) { n.vx += ax * kt * dt * 1.5; n.vy += ay * kt * dt * 1.5; const so = Math.exp(-(n.tur === 'sonda' ? 1.5 : 1.1) * dt); n.vx *= so; n.vy *= so; const h = hypot(n.vx, n.vy), M = n.tur === 'sonda' ? 7 : 9; if (h > M) { n.vx *= M / h; n.vy *= M / h; } n.x += n.vx * dt; n.y += n.vy * dt; }
         n.it = (n.it || 0) + g; this[n.tur](y, n, dt, g);
       }
@@ -152,29 +148,27 @@
     },
     bulut(y, n, dt, g) {
       const s = y.s; n.sq = MV.yak(n.sq, kis(g * 9, 0, .35), 10, dt); if (g > .02) n.sasT = .7; n.sasT = (n.sasT || 0) - dt;
-      if (abs(n.x - s.x) < n.r + 1.2 && n.y > s.y + 2.6 && n.y < s.y + 7.4) { n.it += dt * .9; n.sq = max(n.sq, .12); n.y += s.gercek * dt * .5; n.vx += (n.x >= s.x ? 1 : -1) * 1.4 * dt; if (s.kopT <= 0) { s.kopT = .5; this.toz(s, 'pof', s.x + (y.rnd() - .5) * 2.4, s.y + 6, (y.rnd() - .5) * 3, 1, .6, .9, .3, BEYAZ, 0, 0, 1); } }
+      if (abs(n.x - s.x) < n.r + 1.2 && n.y > s.y + 2.6 && n.y < s.y + 7.4) { n.it += dt * 1.8; n.sq = max(n.sq, .12); n.y += s.gercek * dt * .5; n.vx += (n.x >= s.x ? 1 : -1) * 1.4 * dt; if (s.kopT <= 0) { s.kopT = .5; this.toz(s, 'pof', s.x + (y.rnd() - .5) * 2.4, s.y + 6, (y.rnd() - .5) * 3, 1, .6, .9, .3, BEYAZ, 0, 0, 1); } }
       if (n.it > 2.5 - y.yardim) this.dagil(y, n);
     },
     fir(y, n, dt, g) { // şimşekli bulut: şişer (.8 sn), çakar. Üflenince başı döner, yeterince üflenince güler ve beyazlar
       const s = y.s, E = (6.5 + 1.6 * y.kademe) * (1 - .4 * y.yardim); n.sq = MV.yak(n.sq, kis(g * 9, 0, .3), 10, dt); n.simsek = max(0, (n.simsek || 0) - dt); if (n.mut) { n.mut += dt; n.vy += .5 * dt; return; }
-      if (!n.yuk && !n.sers && s.t > 10) for (const o of s.N) if (o.tur === 'sonda' && !o.dus && !o.sil && !o.sabit && !(o.kac > s.t) && o.gor) { const dx = n.x - o.x, dy = n.y - .9 - o.y, m = hypot(dx, dy) || 1; if (m < 1.1) { n.yuk = o; o.sil = 1; y.cal('hop', { hiz: .7 }); n.sq = .3; s.sonOlay = s.t; break; } else if (m < 3) { o.vx += dx / m * 5 * dt; o.vy += dy / m * 5 * dt; } } // sondayı kapar: üfleyip geri aldırmak gerekir
-      if (s.ders && s.ders.n === n) { n.it += g * 2; n.sis = 0; } if (g > .02) { n.sers = .9; n.sis = max(0, n.sis - dt * 2.5); } n.sers = max(0, (n.sers || 0) - dt); n.x += sin(s.t * .8 + n.f) * .35 * dt; if (!n.sers) { const c = n.y > s.y - 1 && s.son < 1 ? kis(s.x - n.x, -2, 2) * (.42 + .10 * y.kademe - .3 * y.yardim) * s.dv : 0; n.vx += (c - n.vx * .25) * dt; } { const dx = n.x - s.x, dy = n.y - s.y; if (abs(dx) < 3.9 && dy < 4.3 && dy > -3.2) { n.vx += (dx < 0 ? -1 : 1) * 15 * dt; n.vy -= 2 * dt; } } // balonu merak edip peşinden süzülür: üflemek gerekir
+      if (s.ders && s.ders.n === n) { n.it += g * 2; n.sis = 0; } if (g > .02) { n.sers = .9; n.sis = max(0, n.sis - dt * 2.5); } n.sers = max(0, (n.sers || 0) - dt); n.x += sin(s.t * .8 + n.f) * .35 * dt; if (!n.sers) { const c = n.y > s.y - 1 && s.son < 1 ? kis(s.x - n.x, -2, 2) * [0, .14, .26][y.kademe] * s.dv : 0; n.vx += (c - n.vx * .25) * dt; } { const dx = n.x - s.x, dy = n.y - s.y; if (abs(dx) < 3.9 && dy < 4.3 && dy > -3.2) { n.vx += (dx < 0 ? -1 : 1) * 15 * dt; n.vy -= 2 * dt; } }
       if (n.it > E) { n.mut = .001; s.hata.mor = 0; if (n.yuk) { s.N.push({ tur: 'sonda', x: n.x, y: n.y - .8, vx: (s.x > n.x ? 1 : -1) * 2.2, vy: 5, f: 0, r: .75, acik: 0, t: 0, dus: .6, kac: s.t + 4, deger: n.yuk.deger }); n.yuk = null; } this.sac(s, 'pof', 8, n.x, n.y, 4.5, .8, 1.3, MOR, 0); this.sac(s, 'yildiz', 3, n.x, n.y, 4, .8, .6, BEYAZ, 0); y.cal('gulme', { hiz: 1.25 }); y.basari(); s.sonOlay = s.t; for (let i = 0; i < 4; i++) s.N.push({ tur: 'par', x: n.x + (i - 1.5) * .7, y: n.y, vx: 0, vy: 0, f: i, r: .35, t: 0, uc: .001 + i * .0001, bekle: .25 + i * .12 }); return; }
-      const dx = s.x - n.x, dy = s.y + 3.6 - n.y, yakin = hypot(dx, dy * .8); n.bek -= dt; if (yakin < 3.35 && n.bek <= 0 && !n.sers && !s.ders && s.son < 2) { if (!n.sis) y.cal('su', { guc: .4, hiz: .5 }); n.sis += dt / (.85 + .35 * y.yardim); if (n.sis >= 1) { n.sis = 0; n.bek = 2.6; n.vx += (n.x >= s.x ? 1 : -1) * 4.5; n.vy += 1.5; if (s.koru <= 0) this.carp(y, n); } } else n.sis = max(0, n.sis - dt);
+      const dx = s.x - n.x, dy = s.y + 3.6 - n.y, yakin = hypot(dx, dy * .8); n.bek -= dt; if (yakin < 3.35 && n.bek <= 0 && !n.sers && !s.ders && s.son < 2) { if (!n.sis) y.cal('su', { guc: .4, hiz: .5 }); n.sis += dt / (1.1 + .35 * y.yardim); if (n.sis >= 1) { n.sis = 0; n.bek = 2.6; n.vx += (n.x >= s.x ? 1 : -1) * 4.5; n.vy += 1.5; if (s.koru <= 0) this.carp(y, n); } } else n.sis = max(0, n.sis - dt);
     },
     sonda(y, n, dt) {
       const s = y.s; n.t += dt; if (n.dus) { n.dus -= dt; n.vy -= 9 * dt; if (n.dus <= 0) { n.dus = 0; n.vy = 0; } } else if (!n.sabit) n.y -= (n.gizli ? .05 : n.hz || .34) * dt * s.dv; n.acik = MV.yak(n.acik, n.dus ? 0 : 1, 4, dt); n.x += sin(s.t * 1.3 + n.f) * .35 * dt; if (abs(n.x) > s.HW + .8) n.vx -= Math.sign(n.x) * 9 * dt;
-      if (n.dus) return; const ogren = s.ders && s.ders.n === n && s.ders.k === 'sepet', dx = s.x - n.x, dy = kis(n.y, s.y - .5, s.y + 2.1) - n.y, m = hypot(dx, dy) || 1, kr = (s.kar || 0) * Math.exp(-(s.t - (s.uZ || 0)) / .8), R = ogren ? 2.1 : 1.6 + 1.05 * max(n === s.hedS ? s.nis : .3, kr < .2 && s.bosT < 5 ? .65 : 0) - .4 * kr; /* sağa sola çırpınınca sepet savrulur, zor yakalar */ if (m < R) return this.yakala(y, n); // SEPETLE yakalanır; balonun kubbesine değen sonda seker
-      const kx = n.x - s.x, ky = n.y - s.y - 5.5, km = hypot(kx, ky); if (!ogren && km < 2.5) { const e = kx < 0 ? -1 : 1; n.x += e * (2.5 - km) * .5; const iy = n === s.hedS && s.nis > .5; /* nişan alana kubbeden sepete kayar, ötekinde seker */ n.vx = iy ? s.vx + e * .8 : e * max(abs(n.vx), 2.2 + .3 * y.kademe); n.vy = iy ? -1.6 : max(n.vy, .6); if (!(n.sek > s.t)) { if (!n.sek) this.yanlis(y, 'kubbe'); n.sek = s.t + .5; this.neden(s, (n.x + s.x) / 2 + (n.x - s.x) * .3, n.y - ky * .35); s.sqV += 3; y.cal('hop', { hiz: 1.3 }); this.toz(s, 'halka', n.x, n.y, 0, 0, .3, .5, 1.6, BEYAZ, 0); } }
-      const mk = ogren ? 1.2 : 1.15 + .7 * y.yardim - .1 * min(5, s.seri) - .15 * y.kademe; if (m < R + mk && (ogren || kr < .4 && s.bosT < 4 && (s.vx * dx > 0 || abs(dx) < .5))) { /* mıknatıs yalnız sondaya doğru üfleyene yardım eder */ n.vx += dx / m * 9 * dt; n.vy += dy / m * 9 * dt; }
+      if (n.dus) return; const dx = s.x - n.x, dy = kis(n.y, s.y - .5, s.y + 7) - n.y, m = hypot(dx, dy) || 1, R = (n.y > s.y + 3.4 ? 2.5 : 1.9) + .4 * y.yardim; if (m < R) { this.yakala(y, n); return; }   // sepet de kubbe de yakalar
+      if (m < R + [1.3, .9, .6][y.kademe] && s.bosT < 1.5) { n.x += dx / m * 4 * dt; n.y += dy / m * 4 * dt; }
     },
     par(y, n, dt) {
       const s = y.s; n.t += dt; if (n.uc) { n.bekle = (n.bekle || 0) - dt; if (n.bekle > 0) { n.y += 2.4 * dt; return; } n.uc += dt * 2.6; const a = min(1, n.uc), hx = s.x, hy = s.y + 1.4; n.x += (hx - n.x) * a * a * .35; n.y += (hy - n.y) * a * a * .35 + s.gercek * dt; if (hypot(hx - n.x, hy - n.y) < .7 || n.uc > 1.4) { n.sil = 1; s.par++; if (s.par % 5 === 0) this.odul(y, n.x, n.y); this.nota(y); this.toz(s, 'isilti', n.x, n.y, 0, 0, .3, 1.1, .2, SARI, .7); s.balon.u.uIsi.value = min(1, s.balon.u.uIsi.value + .25); } return; }
       const dx = s.x - n.x, dy = kis(n.y, s.y - .2, s.y + 6.5) - n.y; if (hypot(dx, dy) < 2.05) { n.uc = .001; s.sonOlay = s.t; }
     },
     cark(y, n, dt, g) {
-      const s = y.s; n.hiz += g * 7; n.hiz = min(n.hiz, 30); n.hiz = MV.yak(n.hiz, .7, n.verdi ? .5 : 1.1, dt); n.a -= n.hiz * dt; if (n.hiz > 6 && (n.ct = (n.ct || 0) - dt) <= 0) { n.ct = .09; this.toz(s, 'isilti', n.x + cos(n.a) * 1.5, n.y + sin(n.a) * 1.5, cos(n.a + 1.6) * 3, sin(n.a + 1.6) * 3, .4, .5, .1, SARI, .6); y.cal('tik', { guc: .3, hiz: .8 + n.hiz / 25 }); }
-      if (!n.verdi && n.hiz > 9.5) { n.verdi = 1; y.basari(); y.cal('patla', { guc: .5, hiz: 1.3 }); s.sonOlay = s.t; this.sac(s, 'isilti', 12, n.x, n.y, 7, .7, .7, SARI, .5); for (let i = 0; i < 5; i++) s.N.push({ tur: 'par', x: n.x + cos(i * 1.26) * .9, y: n.y + sin(i * 1.26) * .9, vx: 0, vy: 0, f: i, r: .35, t: 0, uc: .001, bekle: .3 + i * .12 }); if (!n.bos) s.N.push({ tur: 'sonda', x: n.x, y: n.y, vx: (s.x > n.x ? 1 : -1) * 2.4, vy: 7, f: 0, r: .75, acik: 0, t: 0, dus: .8 }); }
+      const s = y.s; if (hypot(n.x - s.x, kis(n.y, s.y, s.y + 6) - n.y) < 3.1 && s.bosT < 3) n.hiz += 34 * dt; n.hiz += g * 3; n.hiz = min(n.hiz, 30); n.hiz = MV.yak(n.hiz, .7, n.verdi ? .5 : 1.1, dt); n.a -= n.hiz * dt; if (n.hiz > 6 && (n.ct = (n.ct || 0) - dt) <= 0) { n.ct = .09; this.toz(s, 'isilti', n.x + cos(n.a) * 1.5, n.y + sin(n.a) * 1.5, cos(n.a + 1.6) * 3, sin(n.a + 1.6) * 3, .4, .5, .1, SARI, .6); y.cal('tik', { guc: .3, hiz: .8 + n.hiz / 25 }); }
+      if (!n.verdi && n.hiz > 9.5) { n.verdi = 1; y.basari(); y.cal('patla', { guc: .5, hiz: 1.3 }); s.sonOlay = s.t; this.sac(s, 'isilti', 12, n.x, n.y, 7, .7, .7, SARI, .5); for (let i = 0; i < 5; i++) s.N.push({ tur: 'par', x: n.x + cos(i * 1.26) * .9, y: n.y + sin(i * 1.26) * .9, vx: 0, vy: 0, f: i, r: .35, t: 0, uc: .001, bekle: .3 + i * .12 }); if (!n.bos) s.N.push({ tur: 'sonda', x: n.x, y: n.y, vx: 0, vy: 7, f: 0, r: .75, acik: 0, t: 0, dus: .7 }); }
     },
     kab(y, n, dt) { // yanardağdan gelen sıcak kabarcık: balonu alttan hoplatır
       const s = y.s; if (!n.dogdu) { if (s.y + 4 < n.y) return; n.bek -= dt; if (n.bek > 0) { n.y = s.kam - s.H / 2 - 1.5; return; } n.dogdu = 1; n.y = s.kam - s.H / 2 - 1.2; y.cal('su', { guc: .35, hiz: 1.3 }); } n.y += (s.gercek + 2.6) * dt; n.x += sin(s.t * 2 + n.f) * .5 * dt; if (n.y > s.kam + s.H / 2 + 1.5) { n.sil = 1; return; }
@@ -203,7 +197,8 @@
     fisek(s, x, yy, i) { const c = RENK[((i % 7) + 7) % 7]; this.toz(s, 'parlama', x, yy, 0, 0, .5, 3, 8, c, .9); this.sac(s, 'isilti', 14, x, yy, 13, 1.1, 1.1, c, .55, 3); this.sac(s, 'yildiz', 6, x, yy, 8, 1.3, .9, BEYAZ, 0, 3); },
     sevinKisa(y) { this.hareket(y, 'feza', 'balon_uzan', .8, { ayak: 'R' }); this.hareket(y, 'piril', 'balon_uzan', .8, { ayak: 'L' }); },
     halka(y, n) {
-      const s = y.s; if (n.gecti) { n.gecti += ZAMAN.dt; return; } if (s.y + 3.8 < n.y) return; if (abs(s.x - n.x) < 2.25) { n.gecti = .001; s.sonOlay = s.t; s.halkaS++; if (s.halkaS % 2) y.basari(); if (window.SES && SES.nota) { SES.nota(4 + s.halkaS); SES.nota(6 + s.halkaS); } y.cal('yildiz', { guc: .5, hiz: .9 + s.halkaS * .05 }); this.sac(s, 'isilti', 14, n.x, n.y, 9, .7, .8, SARI, .6); this.toz(s, 'halka', n.x, n.y, 0, 5, .45, 3, 7, SARI, .4); s.sqV += 6; s.vy += .8; s.balon.u.uIsi.value = 1; if (s.halkaS === 4) this.hareket(y, 'feza', 'balon_uzan', .8, { ayak: 'R' }); } else if (s.y > n.y) n.gecti = -999;
+      const s = y.s; if (n.gecti) { n.gecti += ZAMAN.dt; return; } if (s.y + 3.8 < n.y) return; if (s.y - 1 > n.y && !n.kac) { n.kac = 1; s.hSer = 0; } if (abs(s.x - n.x) < (y.kademe ? 2.25 : 1.9)) { n.gecti = .001; s.sonOlay = s.t; s.halkaS++; s.hSer = min(3, (s.hSer || 0) + 1); if (!y.kademe && s.hSer > 1) y.say(s.hSer - 1, s.don.set(n.x, n.y - s.kam, 1).clone());   // art arda halka: her biri daha değerli
+      y.say(1, s.don.set(n.x, n.y - s.kam, 1).clone()); if (s.halkaS % 2) y.basari(); if (window.SES && SES.nota) { SES.nota(4 + s.halkaS); SES.nota(6 + s.halkaS); } y.cal('yildiz', { guc: .5, hiz: .9 + s.halkaS * .05 }); this.sac(s, 'isilti', 14, n.x, n.y, 9, .7, .8, SARI, .6); this.toz(s, 'halka', n.x, n.y, 0, 5, .45, 3, 7, SARI, .4); s.sqV += 6; s.vy += .8; s.balon.u.uIsi.value = 1; if (s.halkaS === 4) this.hareket(y, 'feza', 'balon_uzan', .8, { ayak: 'R' }); } else if (s.y > n.y) n.gecti = -999;
     },
     sevin(y) { const f = y.k.feza, p = y.k.piril; if (f) { f.anim('el_salla'); f.duygu('mutlu'); } if (p) { p.anim('sevin1'); p.duygu('mutlu'); } y.s.fezaT = y.s.pirilT = 99; },
     kapanis(y, dt) { // bulutların üstü: kurtarılan sondalar tek tek parlar, sonra tören
@@ -281,63 +276,50 @@
     },
     /* ---------- dersler: her kural ilk gelişinde dünya yavaşlar, el doğrusunu gösterir, hedef yanıp söner; bedeli yok ---------- */
     gerek(y, k) { const a = 'venus_' + k, S = window.SES_ANLATICI, K = KAYIT.oku(), g = GOR[k] || 0, c = S && S[a] ? max(g, K.soz && K.soz[a] || 0) : max(g, KAYIT.yer('venus').oyun || 0); return c < 2; },
-    yanlis(y, k) { const s = y.s; s.hata[k] = (s.hata[k] || 0) + 1; if (s.hata[k] >= 2 && s.yineN < 2) { s.hata[k] = 0; s.yine[k] = 1; } },
+    yanlis(y, k) { const s = y.s; s.hata[k] = (s.hata[k] || 0) + 1; if (s.hata[k] >= 2 && s.yineN < 3) { s.hata[k] = 0; s.yine[k] = 1; } },
     neden(s, x, yy) { this.toz(s, 'parlama', x, yy, 0, 0, .5, 4.4, 2, TURUNCU, 1); this.toz(s, 'halka', x, yy, 0, 0, .5, .8, 3.4, TURUNCU, .3); this.sac(s, 'isilti', 7, x, yy, 6, .5, .6, TURUNCU, .5); },
     dersAc(y, k, n, ara) {
-      const s = y.s, yn = s.yine[k] && s.dersT < 12; if (s.ders || y.evre !== 'oyun' || s.son || s.basili && k === 'sepet' && s.t < 1 || !yn && (k !== 'sepet' && !s.gosterildi.sepet && this.gerek(y, 'sepet') || s.gosterildi[k] || s.dersT > 9.6 || s.t - s.dersB < ara || !this.gerek(y, k))) return;
-      if (yn) { s.yine[k] = 0; s.yineN++; } else GOR[k] = (GOR[k] || 0) + 1; s.gosterildi[k] = 1; s.ders = { k, n, t: 0, el: 0, bos: 9, max: yn ? 2.6 : min(5, max(2.4, 12 - s.dersT)), e: n.x >= s.x ? 1 : -1 }; if (k === 'kubbe' && abs(s.x - s.ders.e * 3.6) > s.HW) s.ders.e *= -1; // kenardaysa öbür yanı göster
-      const A = window.ANLATICI; if (A && A.dikkat) { const o = { yine: !!yn, ders: 4 }; if (!A.dikkat('venus_' + k, o) && (k === 'mor' || k === 'kapti')) A.dikkat('venus', o); } y.cal('su', { guc: .35, hiz: 1.4 });
+      const s = y.s, yn = s.yine[k]; if (s.ders || y.evre !== 'oyun' || s.son || !yn && (s.gosterildi[k] || s.t - s.dersB < ara || !this.gerek(y, k))) return;
+      if (yn) { s.yine[k] = 0; s.yineN++; } else GOR[k] = (GOR[k] || 0) + 1; s.gosterildi[k] = 1; s.ders = { k, n, t: 0, el: 0, bos: 9, e: n.x >= s.x ? 1 : -1 }; if (k === 'mor' && abs(n.x - s.ders.e * 5.2) > s.HW) s.ders.e *= -1; // kenardaysa öbür yanı göster
+      const A = window.ANLATICI; if (A && A.dikkat) A.dikkat('venus_' + k, { yine: !!yn, ders: 4 }); y.cal('su', { guc: .35, hiz: 1.4 });
     },
     dersAdim(y, dt) {
-      const s = y.s, D = s.ders; s.dv = MV.yak(s.dv, D ? .07 : 1, D ? 7 : 3, dt);
-      if (!D) { if (s.son || y.evre !== 'oyun') return; for (const n of s.N) { if (!n.gor || n.sil) continue; const u = n.y - s.y, d = abs(n.x - s.x); if (n.tur === 'sonda' && !n.dus && !n.sabit) { if (u < 4.6 && u > .2 && d > 2 && d < 7.5 && !s.N.some(b => b.tur === 'bulut' && b.gor && !b.sil && abs(b.x - s.x) < 3.5 && b.y > s.y + 2 && b.y < s.y + 10.5)) this.dersAc(y, 'sepet', n, 3); else if (u > 8.1 && u < 9.6 && d < 1.7 && s.gosterildi.sepet | !this.gerek(y, 'sepet')) this.dersAc(y, 'kubbe', n, 8); } else if (n.tur === 'fir' && !n.mut) { if (n.yuk && u > -1 && u < 8.5) this.dersAc(y, 'kapti', n, 3); else if (u > 1 && u < 7.6 && d < 7) this.dersAc(y, 'mor', n, 5); } else if (n.tur === 'bulut' && u > 6 && u < 9.4 && d < 2) this.dersAc(y, 'bulut', n, 6); else if (n.tur === 'gec' && u > 8.3 && u < 10.3) this.dersAc(y, 'gecit', n, 2); else if (n.tur === 'cark' && !n.verdi && !n.bos && u > 0 && u < 7.5) this.dersAc(y, 'cark', n, 6); else if (n.tur === 'yel' && s.y + 2 > n.y && s.y + 1 < n.ust - 3) this.dersAc(y, 'yel', n, 3); if (s.ders) return; } return; }
-      D.t += dt; s.dersT += dt; s.sonOlay = s.t; const n = D.n, k = D.k, d = n.x - s.x, c = s.y - s.kam + 4, u = n.y - s.kam; let ok = false, yol = null;
-      if (k === 'sepet') { ok = n.sil; n.y += (s.y + 1 - n.y) * 2.5 * dt; n.vy *= .9; yol = [s.x - D.e, c, s.x + d * .85, c - .6]; }
-      if (k === 'kubbe') { ok = abs(d) > 2.4; yol = [s.x + D.e * .8, c, s.x - D.e * 3.2, c]; if (ok) n.hz = 2.6; }
-      if (k === 'gecit') { ok = abs(d) < n.ar - 1.95 && D.t > .9; const q = kis(d, -4.5, 4.5); yol = abs(d) < .8 ? null : [s.x - q * .3, c, s.x + q, c]; }
-      if (k === 'mor' || k === 'kapti') { ok = n.mut || n.sil || k === 'kapti' && !n.yuk; yol = [n.x - D.e * 2.6, u, n.x + D.e * 2.6, u + .3]; }
-      if (k === 'bulut') { if (n.sasT > 0) D.uf = (D.uf || 0) + dt; ok = D.uf > .8; yol = [n.x - D.e * 2.4, u, n.x + D.e * 3, u + .2]; }
-      if (k === 'cark') { ok = n.verdi; yol = [n.x - 2.5, u + .5, n.x + 2.5, u + .5]; }
-      if (k === 'yel') { ok = s.vx * n.yon < -1.4 && D.t > .5; yol = [s.x + n.yon * 1.2, c, s.x - n.yon * 3.4, c]; }
-      if (ok || D.t > D.max || n.sil) { s.ders = null; s.dersB = s.t; y.elBitir(); const A = window.ANLATICI; if (A && A.dersBitti) A.dersBitti(); if (ok) { y.cal('basari', { guc: .7 }); s.balon.u.uIsi.value = 1; this.toz(s, 'halka', s.x, s.y + 6, 0, 0, .6, 5, 11, SARI, .4); this.sac(s, 'yildiz', 9, s.x, s.y + 6.5, 9, .9, .8, SARI, .3); this.sevinKisa(y); } return; }
-      D.bos = s.basili ? 0 : D.bos + dt; if (yol && D.bos > 1 && D.t > D.el) { D.el = D.t + 1.45; y.el([new THREE.Vector3(yol[0], yol[1], 0), new THREE.Vector3((yol[0] + yol[2]) / 2, (yol[1] + yol[3]) / 2 + .3, 0), new THREE.Vector3(yol[2], yol[3], 0)], { tur: 'surukle', sure: 1.4 }); }
+      const s = y.s, D = s.ders; s.dv = MV.yak(s.dv, D ? .04 : 1, D ? 9 : 3, dt);
+      if (!D) { if (s.son || y.evre !== 'oyun') return; for (const n of s.N) { if (!n.gor || n.sil) continue; const u = n.y - s.y, d = abs(n.x - s.x); if (n.tur === 'sonda' && !n.dus && !n.sabit) { if (s.bosT > 6 && u > 0 && u < 8 && d > 2) s.yine.sepet = 1; if (u < 5.6 && u > .2 && d > 2.2 || s.bosT > 6 && u > 0 && u < 8 && d > 2) this.dersAc(y, 'sepet', n, 0); } else if (n.tur === 'fir' && !n.mut) { if (u > 5 && u < 9 && d < 3.4) this.dersAc(y, 'mor', n, 3); } else if (n.tur === 'gec' && u > 7 && u < 10.3) this.dersAc(y, 'gecit', n, 2); if (s.ders) return; } return; }
+      D.t += dt; s.dersT += dt; s.sonOlay = s.t; const n = D.n, k = D.k, d = n.x - s.x, c = s.y - s.kam - 1.1; let ok = false;
+      D.bas = (D.bas || 0) + (s.basili || s.tutT > 0 ? dt : 0); const bag = D.bas > 2.2;   // parmak ekranda ama yanlış yerde: 2,2 sn sonra hedef balona gelir, ders en geç 3,8 sn'de biter
+      if (bag) { const e = 1 - Math.exp(-3.5 * dt); if (k === 'sepet') n.x += (s.x - n.x) * e; else if (k === 'gecit') { n.x0 += (s.x - n.x0) * e; } else n.x += D.e * 6 * dt; }
+      if (k === 'sepet') { ok = n.sil; n.y += (s.y + 2.2 - n.y) * 2.5 * dt; n.vy *= .9; D.hx = n.x; }
+      if (k === 'gecit') { ok = abs(d) < n.ar - 1.95 && D.t > .7; D.hx = n.x; }
+      if (k === 'mor') { ok = abs(d) > 4.4 || n.mut; D.hx = n.x - D.e * 5.2; }
+      if (ok || n.sil && k !== 'sepet' || D.bas > 3.8 || k === 'mor' && D.t > 6 && s.bosT < 4) { s.ders = null; s.dersB = s.t; y.elBitir(); const A = window.ANLATICI; if (A && A.dersBitti) A.dersBitti(); if (ok) { y.cal('basari', { guc: .7 }); s.balon.u.uIsi.value = 1; this.toz(s, 'halka', s.x, s.y + 6, 0, 0, .6, 5, 11, SARI, .4); this.sac(s, 'yildiz', 9, s.x, s.y + 6.5, 9, .9, .8, SARI, .3); this.sevinKisa(y); } return; }
+      D.bos = s.basili ? 0 : D.bos + dt; if (D.bos > .3 && !D.elV) { D.elV = 1; this.elYol(y, () => [[s.x, c], [D.hx, c]]); } if (s.basili) D.elV = 0;   // el balonun altından hedefe kayar; çocuk yapana dek yinelenir
     },
+    elYol(y, f, tur) { const s = y.s, k = MV.en / s.W, L = []; if (window.ARAYUZ && ARAYUZ.el) ARAYUZ.el(() => { const P = f(); L.length = P.length; P.forEach((p, i) => { L[i] = L[i] || [0, 0]; L[i][0] = MV.en / 2 + p[0] * k; L[i][1] = MV.boy / 2 - p[1] * k; }); return L; }, { tur: tur || 'surukle', sure: tur ? 30 : 1.4 }); y.elSon = null; },
+    esinti(s, d) { const i = s.pno = (s.pno || 0) + 1, p = s.P.find(q => q.o <= 0) || s.P[0]; p.o = 1; p.t = 0; p.sus = 1; p.om = .5; p.x = s.x - d * 2.2; p.y = s.y + 1 + (i * .618 % 1) * 6; p.vx = d * 11; p.vy = 0; p.r = 1; p.g = 1; p.no = i; p.by = 2.4 + (i * .37 % 1) * 1.4; p.yan = i % 2 ? 1 : -1; p.ky = 0; },   // balonu iten rüzgâr: arkasında kıvrımlar
     /* ortak işaretler: altın halka = git/üfle · turuncu nabız = dikkat · pembe kalp = dost */
     isaretler(y) {
       const s = y.s, B = s.on, K = s.kam, T = s.t, D = s.ders, X = s.x, Y = s.bal.position.y; if (s.son) return; const nb = .5 + .5 * sin(T * 8);
       const altin = (x, yy, z, b, g) => { B.koy('parlama', x, yy, z, b * 1.5, 0, 0, .55 * g * nb, 1, SARI); B.koy('halka', x, yy, z, b * (1 + .07 * nb), 0, 0, g * (.45 + .55 * nb), .3, SARI); if (g > .8) B.koy('halka', x, yy, z, b * (1.45 - .4 * (T * 1.4 % 1)), 0, 0, (T * 1.4 % 1) * .7, .3, SARI); }, kor = (x, yy, z, b, g) => { const tt = sin(T * 38) * .05; B.koy('parlama', x + tt, yy, z, b * 1.35, 0, 0, .7 * g * (.4 + .6 * nb), 1, TURUNCU); B.koy('halka', x + tt, yy, z, b * (1 + .05 * nb), 0, 0, g * (.4 + .6 * nb), .3, TURUNCU); };
-      let S = null; for (const n of s.N) { if (!n.gor || n.sil) continue; const u = n.y - s.y, d = n.x - X, bu = D && D.n === n; if (n.tur === 'sonda' && !n.dus) { if (u > -.6 && u < 4 && abs(d) < 6.5) S = n; if (u > 5 && u < 11 && abs(d) < 2.6) { const e = Math.atan2(d, u - 5.5), g = bu ? 1 : .75; for (let i = -3; i <= 3; i++) { const a = e + i * .24; B.koy('nokta', X + sin(a) * 3.1, Y + 5.5 + cos(a) * 3.1, 3, .42 + .16 * nb, 0, 0, g * (.45 + .55 * nb), .3, TURUNCU); } if (bu) altin(X - D.e * 3.6, Y + 2, -1, 3.2, 1); } }
+      for (const n of s.N) { if (!n.gor || n.sil) continue; const u = n.y - s.y, d = n.x - X, bu = D && D.n === n; if (n.tur === 'sonda') { if (bu) altin(n.x, n.y - K, 2, 3.4, 1); }
         else if (n.tur === 'gec' && !n.ok && u < 11.5) { const v = n.y - K; altin(n.x, v, 2, 3.4, bu ? 1 : .6); [-1, 1].forEach(e => B.koy('parlama', n.x + e * (n.ar + .5), v, 3, 4, 5, 0, (bu ? 1 : .6) * (.35 + .65 * nb), 1, TURUNCU)); }
-        else if (n.tur === 'fir' && !n.mut) { if (bu) altin(n.x, n.y - K, 2, 6, 1); else if (hypot(d, u - 3.6) < 5.5) kor(n.x, n.y - K, 2, 5.6, .7); }
+        else if (n.tur === 'fir' && !n.mut) { if (bu) { kor(n.x, n.y - K, 2, 6, 1); altin(D.hx, Y + 2.4, -1, 4, 1); } else if (hypot(d, u - 3.6) < 7) kor(n.x, n.y - K, 2, 5.6, .7); }
         else if (n.tur === 'cark' && !n.verdi) altin(n.x, n.y - K, 2, 4, bu ? 1 : .5);
-        else if (n.tur === 'bulut' && bu) altin(n.x, n.y - K, 2, 5, 1);
         else if (n.tur === 'kab' && n.dogdu) B.koy('kalp', n.x, n.y - K, 3, n.r * (.95 + .12 * nb), 0, 0, 1);
-        else if (n.tur === 'yel' && bu) altin(X - n.yon * 4.2, Y + 2.6, -1, 3.4, 1); }
-      { const a = s.hedS; if (a && !a.sil && !D) altin(a.x, a.y - K, 2, 2.9, .6); } // sıradaki sonda önceden belli
-      if (S) altin(X, Y + .9, -1, 5.4, D && D.k === 'sepet' ? 1 : .55); if (D && D.k === 'sepet') altin(D.n.x, D.n.y - K, 2, 2.6, 1);
+      }
+      { const a = s.hedS; if (a && !a.sil && !D) altin(a.x, a.y - K, 2, 3.2, .85); } // sıradaki sonda önceden belli
     },
     /* ---------- gösterme: hayalet el balonu ilk sondaya doğru süpürür ---------- */
-    goster(y) { const s = y.s, h = s.N.filter(n => n.tur === 'sonda').sort((a, b) => a.y - b.y)[0], d = h && h.x < 0 ? -1 : 1, c = s.y - s.kam + 3; s.el = { t: 0, d, c, x0: -d * 3.4, x1: d * 2.6 }; y.el([new THREE.Vector3(-d * 3.4, c, 0), new THREE.Vector3(0, c + .5, 0), new THREE.Vector3(d * 2.6, c + .2, 0)], { tur: 'surukle', sure: 1.3 }); if (y.ilk) y.soyle('venus_yap'); },
-    gosterBitti(y) { const s = y.s; if (s.el) { s.el = null; s.basili = 0; } },
-    gosterAdim(y, dt) { const s = y.s, e = s.el, g = dt / (y.gosterHiz || .45), o = e.t; e.t += g; const P = t => { const k = kis((t % 1.8 - .25) / .9, 0, 1), q = k * k * (3 - 2 * k); return [kar(e.x0, e.x1, q), e.c + sin(q * PI) * .5]; }; if (e.t % 1.8 < o % 1.8) { s.iz.length = 0; return; } const a = P(o), b = P(e.t); if (abs(a[0] - b[0]) > 1e-4) { const v = s.vx; this.uf(y, a[0], a[1], b[0], b[1], 8); s.vx = v + (s.vx - v) * .7; } },
+    goster(y) { const s = y.s; y.gosterHiz = 1; s.el = { t: 0, n: s.N.filter(n => n.tur === 'sonda').sort((a, b) => a.y - b.y)[0] }; s.hx = 0; this.elYol(y, () => [[s.hx, s.y - s.kam - 1.1]], 'tut'); if (y.ilk) y.soyle('venus_yap'); },   // el basılı durur, balon elin altında bir o yana bir bu yana gider
+    gosterBitti(y) { const s = y.s; s.el = null; s.hx = s.x; y.elBitir(); s.bosT = 5; },
+    gosterAdim(y, dt) { const s = y.s, e = s.el; e.t += dt; const d = e.n && e.n.x < 0 ? -1 : 1, A = s.HW * .62; s.hx = d * (e.t < 1.7 ? A * yum(.4, 1.3, e.t) : A * (1 - 2 * yum(1.9, 3.1, e.t))); },
     /* ---------- oto oynayıcı ---------- */
     oto(y, dt, kip) {
-      const s = y.s, O = s.O, iyi = kip === 'iyi', r = Math.random, k = MV.en / s.W, bas = (t, x, yy) => GIRDI.sanal(t, MV.en / 2 + x * k, MV.boy / 2 - yy * k); O.rs = O.rs || MV.rasgele(floor(y.rnd() * 1e6)); const R = O.rs; if (s.son > 1) { if (O.h) { bas('birak', O.h[2], O.h[3]); O.h = null; } return; }
-      if (O.h) { O.g += dt; const t = min(1, O.g / O.s), h = O.h; bas(t < 1 ? 'surukle' : 'birak', kar(h[0], h[2], t), kar(h[1], h[3], t)); if (t >= 1) { O.h = null; O.t = iyi ? .2 : .35 + R() * .75; if (!iyi && R() < .10) O.t += 1.8; } return; }
-      O.t -= dt; if (O.t > 0) return; const c = s.y - s.kam + 2.6; let h = null, G = null, F = null, S = null, P = null, C = null, L = null; const yanlis = !iyi && R() < .25;
-      for (const n of s.N) { if (!n.gor || n.sil) continue; const u = n.y - s.y; if (n.tur === 'gec' && u > -1.4 && u < (iyi ? 11 : 9)) G = n; if (n.tur === 'fir' && !n.mut && u > 0 && u < 7 && abs(n.x - s.x) < 4.2 && (!F || n.y < F.y)) F = n; if (n.tur === 'sonda' && !n.dus && !n.gizli && u > -1.4 && (!S || n.y < S.y)) S = n; if (n.tur === 'cark' && !n.verdi && u > -.5 && u < 9.5 && !C) C = n; if (n.tur === 'bulut' && u > 2 && u < 7.5 && abs(n.x - s.x) < 2.6 && (!P || n.y < P.y)) P = n; if (n.tur === 'halka' && !n.gecti && (!L || n.y < L.y)) L = n; if (n.gizli && (!P || abs(P.y - n.y) > 3)) n.gizli = 0; }
-      if (iyi && s.hedS && !s.hedS.sil) S = s.hedS; // usta altın halkayı izler
-      if (yanlis) { const a = R() * 6.28, x = (R() - .5) * s.W * .7, yy = (R() - .5) * s.H * .6; h = [x, yy, x + cos(a) * 3.5, yy + sin(a) * 3]; }
-      else if (s.son === 1) { const T = L || S; if (T && abs(T.x - s.x - s.vx * .5) > .7) { const m = kis((T.x - s.x) - s.vx * .7, -4.5, 4.5); h = [s.x - m * .4, c, s.x + m * .7, c]; } }
-      else if (G && abs(G.x - s.x - s.vx * .6) > (iyi ? .6 : .9)) { const m = kis((G.x - s.x) - s.vx * .7, -4.5, 4.5); h = [s.x - m * .45, c, s.x + m * .55, c]; }
-      else if (iyi && P && S && S.y - s.y > 1.5) { const u = P.y - s.kam, g = S.x > s.x ? 1 : -1; h = [P.x - g * 2.4, u, P.x + g * 3, u]; } // usta önündeki bulutu sondadan yana süpürür
-      else if (S && S.y - s.y < (iyi ? 6 : 5) && (iyi || R() < .8) && !(iyi && F && !F.sers && hypot(F.x - s.x, F.y - s.y - 3.6) < 4)) { const yuk = S.y - s.y > 3, yan = S.x >= s.x ? 1 : -1, hx = yuk && s.t > 3 ? S.x - yan * 2.6 : S.x, m = (hx - s.x) - s.vx * .6; if (abs(m) > (yuk ? 1.1 : .7)) { const q = kis(m * (iyi ? 1 : .7 + R() * .6), -5, 5); h = [s.x - q * .45, c + R() - .5, s.x + q * .55, c]; } }
-      else if (F) { const g = F.x >= s.x ? 1 : -1, u = F.y - s.kam + (iyi ? .8 : 0); h = [F.x - g * 2.2, u, F.x + g * 3, u + .3]; }
-      else if (P && (iyi ? s.nis < .5 : R() < .75)) { const u = P.y - s.kam + .4, g = iyi && S ? (S.x > s.x ? 1 : -1) : R() < .5 ? 1 : -1; h = [P.x - g * 2.4, u, P.x + g * 3, u + (R() - .5)]; }
-      else if (C && (iyi ? s.nis < .5 : R() < .6)) { const u = C.y - s.kam; h = [C.x - 2.4, u + .6, C.x + 2.4, u + .3]; }
-      if (!h && !yanlis && s.son !== 1 && S && (iyi || S.y - s.y < 7.5)) { const yuk = S.y - s.y > 3, yan = S.x >= s.x ? 1 : -1, hx = yuk && s.t > 3 ? S.x - yan * 2.6 : S.x, m = (hx - s.x) - s.vx * .6; if (abs(m) > (yuk ? 1.1 : .7)) { const q = kis(m * (iyi ? 1 : .7 + R() * .6), -5, 5); h = [s.x - q * .45, c + R() - .5, s.x + q * .55, c]; } }
-      if (iyi && h && !G && S && s.nis > .4 && (h[2] - h[0]) * (S.x - s.x) < 0) h = null; // usta, balon sondaya süzülürken ters üflemez
-      if (!h) { O.t = iyi ? .1 : .4; return; } if (!iyi) { h[1] += (R() - .5) * 1.6; h[3] += (R() - .5) * 1.6; } O.h = h; O.g = 0; O.s = iyi ? .3 : .32 + R() * .3; bas('bas', h[0], h[1]);
+      const s = y.s, O = s.O, iyi = kip === 'iyi', k = MV.en / s.W; O.rs = O.rs || MV.rasgele(floor(y.rnd() * 1e6)); const R = O.rs, h = s.son > 1 ? null : this.usta(y); if (h === null) { if (O.b) { O.b = 0; GIRDI.sanal('birak', O.x, MV.boy * .75); } return; }
+      O.t -= dt; if (O.t <= 0 || O.h === undefined) { O.t = iyi ? .1 : .6; O.h = !iyi && R() < .3 ? (R() - .5) * 2 * s.HW : h; } O.x = MV.en / 2 + O.h * k; GIRDI.sanal(O.b ? 'surukle' : 'bas', O.x, MV.boy * .75); O.b = 1;
+    },
+    usta(y) { // usta oyuncunun gideceği yer (u)
+      const s = y.s; let L = null, F = null; for (const n of s.N) { if (n.sil || !n.gor) continue; if (n.tur === 'halka' && !n.gecti && (!L || n.y < L.y)) L = n; if (n.tur === 'fir' && !n.mut && n.y > s.y - 1 && n.y < s.y + 9 && (!F || n.y < F.y)) F = n; } if (s.son === 1) return L ? L.x : s.x; if (s.ders) return s.ders.hx === undefined ? s.ders.n.x : s.ders.hx; if (s.hedG && s.hedG.y < s.y + 8) return s.hedG.x; let h = s.hedS ? s.hedS.x : s.x; if (F && abs(F.x - h) < 4 && !(s.hedS && s.hedS.y < F.y - 5)) h = F.x + (h >= F.x ? 1 : -1) * 4.2; return kis(h, -s.HW, s.HW);
     },
     bitir(y) { y.s.iz.length = 0; y.s.kur.ag.visible = false; y.s.basili = 0; },
     bosalt(y) { const s = y.s; if (!s) return; [s.t1, s.t2, s.t3].forEach(t => t && t.dispose()); if (window.VENUS2) VENUS2.birak(); },

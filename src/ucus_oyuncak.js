@@ -5,7 +5,7 @@
   var PI = Math.PI, V3 = THREE.Vector3, S = function () { return MV.rnd(); }, kap = null, C = new THREE.Color(), M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), P3 = new V3(), O3 = new V3(), E3 = new THREE.Euler(), YOK = new THREE.Matrix4().makeScale(0, 0, 0);
   function cal(ad, o) { if (window.SES && SES.cal) SES.cal(ad, o || {}); }
   function nota(i, o) { if (window.SES && SES.nota) SES.nota(i, o); else cal('ding', { nota: i }); }
-  function soyle(a, o) { if (window.ANLATICI && ANLATICI.soyle) ANLATICI.soyle(a, o || {}); }
+  function soyle(a, o) { return !!(window.ANLATICI && ANLATICI.soyle && ANLATICI.soyle(a, o || {})); }
 
   /* ---------- parçacıklar: tek çizim ---------- */
   var N = 900, tp, tv, tr, tb, ta, tl, ti = 0, tg, tm;
@@ -174,7 +174,7 @@
     else { K.vx = MV.yak(K.vx, d * 9.5, 1, dt); K.y += K.vy * dt; }
     K.x += K.vx * dt; kG.visible = true; kG.position.set(K.x, K.y, .4); kC.rotation.z -= dt * 2 * d; kC.rotation.x += dt; if (S() < dt * 30) toz(S() < .4 ? 1 : 0, K.x + (S() - .5) * 1.4, K.y + (S() - .5) * 1.6, .3, K.vx * .4 + 5, (S() - .5) * 2, .5 + S() * .5, S() < .5 ? '#c8f6ff' : '#ffe2a0', .9, { sur: .4, don: 3 });
     var ux = R.x - K.x, uy = R.y - K.y;
-    if (!bin && !K.bindi && K.t > .3 && R.serbest && (Math.hypot(ux, uy) < 2.5 || (ux > 0 && ux < 9 && Math.abs(uy - ux * ux * .01) < 1.5))) { K.bin = 3.3; K.bindi = true; K.vy = 0; R.binek = K; R.duygu('mutlu', 4); R.tepki('hop'); R.pilot = null; R.nabiz = 1; if (window.ARAYUZ && ARAYUZ.elBitir) ARAYUZ.elBitir(); cal('yildiz'); cal('fuu'); OLAY.emit('kuyruklu', { evre: 'bin' }); soyle([S() < .5 ? 'kuyruklu_1' : 'kuyruklu_2'], { oncelik: 1 }); patla(K.x, K.y, 18, ['#bdf4ff', '#ffffff', '#8fb8ff'], 10, 1); }
+    if (!bin && !K.bindi && K.t > .3 && R.serbest && !R.yakin && !(R.pilot && R.pilot.d) && ( /* gezegene inmek üzereyken kuyruklu yıldız kapıp götürmez */ Math.hypot(ux, uy) < 2.5 || (ux > 0 && ux < 9 && Math.abs(uy - ux * ux * .01) < 1.5))) { K.bin = 3.3; K.bindi = true; K.vy = 0; R.binek = K; R.duygu('mutlu', 4); R.tepki('hop'); R.pilot = null; R.nabiz = 1; if (window.ARAYUZ && ARAYUZ.elBitir) ARAYUZ.elBitir(); cal('yildiz'); cal('fuu'); OLAY.emit('kuyruklu', { evre: 'bin' }); soyle([S() < .5 ? 'kuyruklu_1' : 'kuyruklu_2'], { oncelik: 1 }); patla(K.x, K.y, 18, ['#bdf4ff', '#ffffff', '#8fb8ff'], 10, 1); }
     if (!K.bin && (Math.abs(K.x - G.x) > G.en * .5 + 24 || Math.abs(K.y) > 24)) { K.var = false; K.bekle = 25 + S() * 15; OLAY.emit('kuyruklu', { evre: 'git' }); }
   }
 

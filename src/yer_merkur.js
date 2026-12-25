@@ -1,4 +1,6 @@
 /* MERKÜR – "Güneşten Hop!"  Dev Güneş ufuktan yükselir, gün doğumu çizgisi kovalar; Feza minik gezegenin üstünde bize doğru hop hop kaçar. Sahibi: merkur.
+   TEK HAREKET: dokun, Feza dokunduğun yana doğru bir sıra ileri zıplar (en çok 2 sütun yana). Taşların yanından kendisi dolanır. Dokunulmazsa Güneş bekler, el gösterir.
+   Kaya ve köprü Feza'yı bekler: yol açıkken ağırlaşır, kapalıyken hızlanır; erken dokunuş akılda tutulur, yol açılınca zıplar. İki kez KAYA GEZİSİ: Feza yuvarlanan kayanın üstünde koşar, parmak neredeyse oraya gider.
    Kamera hiç kıpırdamaz: gezegen (tambur T) döner. Konum dili: (x, y, s) → s yol boyu (satır·H), y zeminden yükseklik; kon()/mat() tambura çevirir.
    Satır türleri: b düz · t taş engel · k yuvarlanan kaya yolu · y yarık + kayan köprü · i ışık şeridi (k2+) */
 (function () {
@@ -108,12 +110,13 @@
   }
 
   /* ================================================================== BÖLÜM ================================================================== */
+  const KZ = 38, KV = 2.3, YAVAS = [.15, .25, .4], HIZLI = [1.7, 1.5, 1.3], TUTAR = [1.8, 1.3, .8];   // gezi satırı, hızı (satır/sn); yol açık/kapalıyken engel hızı; erken dokunuş kaç sn akılda
   const AYAR = [
-    { n: 60, v0: .76, v1: 1.18, top: 36, hedef: [27, 47], pay: 52, dal: 3, uyari: 3.6, dok: 2, kaya: [1.05, 1.7], kopru: [.45, .85], uzun: 2.9 },
-    { n: 61, v0: .84, v1: 1.28, top: 38, hedef: [25, 54], pay: 56, dal: 4, uyari: 2.6, dok: 2, kaya: [1.2, 1.95], kopru: [.6, 1.05], uzun: 2.6, isin: 1 },
-    { n: 62, v0: .90, v1: 1.32, top: 42, hedef: [27, 59], pay: 64, dal: 5, uyari: 2.2, dok: 2, kaya: [1.35, 2.25], kopru: [.7, 1.2], uzun: 2.4, isin: 1, cift: 1 }];
+    { n: 52, v0: .76, v1: 1.18, top: 36, hedef: [38, 70], pay: 52, dal: 0, uyari: 3.6, dok: 2, kaya: [1.05, 1.7], kopru: [.45, .85], uzun: 2.9 },
+    { n: 53, v0: .84, v1: 1.28, top: 38, hedef: [38, 72], pay: 56, dal: 0, uyari: 2.6, dok: 2, kaya: [1.2, 1.95], kopru: [.6, 1.05], uzun: 2.6, isin: 1 },
+    { n: 54, v0: .90, v1: 1.32, top: 42, hedef: [34, 74], pay: 64, dal: 0, uyari: 2.2, dok: 2, kaya: [1.35, 2.25], kopru: [.7, 1.2], uzun: 2.4, isin: 1, cift: 1 }];
   function bolum(y) {
-    const A = AYAR[y.kademe] || AYAR[0], rn = y.rnd || MV.rnd, n = A.n + 0, L = [], K = [], zor = kis(y.zor || 0, -2, 6), hz = 1 + .045 * zor; let c = 3, r = 0, son = '', sinyal = 0;
+    const A = AYAR[y.kademe] || AYAR[0], rn = y.rnd || MV.rnd, L = [], K = [], zor = kis(y.zor || 0, -2, 6), hz = 1 + .045 * zor; let n = A.n, c = 3, r = 0, son = '', sinyal = 0, kzN = 0; const n0 = n;
     const ek = o => { o.r = L.length; L.push(o); return o; }, tas = (yolK, adet) => { const T = []; for (let i = 0; i < 20 && T.length < adet; i++) { const k = Math.floor(rn() * SUT); if (yolK.indexOf(k) < 0 && T.indexOf(k) < 0) T.push(k); } return T; };
     const yurut = e => { let k = 0; if (rn() < .62) k = (rn() < .5 ? -1 : 1) * (rn() < .3 && e > .3 ? 2 : 1); c = kis(c + k, 1, 5); if (rn() < .12) c = kis(c + (c < 3 ? 1 : -1), 0, 6); return c; };
     let dalN = 0; const kr = (rr, kk, d) => K.push({ r: rr, x: sx(kk), k: kk, al: false, t: 0, d: d || (L[rr] && L[rr].t === 'k' && rr > 13 && rn() < .5 ? 3 : 1) });
@@ -122,7 +125,9 @@
     const kopS = (e, yon) => ek({ t: 'y', v: kar(A.kopru[0], A.kopru[1], e) * H * hz * yon, a: 2, f: rn() * 14, u: A.uzun * (1 - .1 * e) * H / 2, bat: 0 });
     while (L.length < n) {
       const i = L.length, e = i / n; let z = rn(), t = i < 10 ? 'k' : i < 17 ? 't' : i < 21 ? 'y' : z < .30 ? 'k' : z < .52 ? 'y' : z < .70 ? 'kk' : z < .82 ? 't' : A.isin && sinyal ? (z < .93 ? 'i' : 'yy') : (z < .93 ? 'yy' : 'tt');
-      if (t === son && i > 20) t = t === 'k' ? 'y' : 'k'; if (i >= 26 && dalN < A.dal && i >= 26 + dalN * (n - 28) / A.dal) { t = 'dal'; dalN++; } else if (A.isin && i > 35 && !sinyal) { t = 'i'; sinyal = 1; } son = t; const y0 = rn() < .5 ? -1 : 1;
+      if (t === son && i > 20) t = t === 'k' ? 'y' : 'k'; if (i >= 26 && dalN < A.dal && i >= 26 + dalN * (n - 28) / A.dal) { t = 'dal'; dalN++; } else if (A.isin && i > 35 && !sinyal) { t = 'i'; sinyal = 1; } if (kzN < 2 && i >= (kzN ? n0 * .72 + KZ : n0 * .40)) { // kaya gezisi: yıldız kolları gibi kıvrılan kristal yolu
+        kzN++; n += KZ; const f = rn() * 6, w = kzN > 1 ? .30 : .24; for (let q = 0; q < KZ; q++) { const o = ek({ t: 'b', kz: kzN }), k = 3 + Math.round(2.5 * sin(q * w + f)); if (q > 2 && q % 3 === 0 && q < KZ - 2) kr(o.r, k, q % 9 === 0 ? 3 : 1); if (q > 5 && q % 4 === 2) o.T = [0, 1, 2, 3, 4, 5, 6].filter(m => rn() < .4 && abs(m - k) > (rn() < .4 ? 0 : 1)); } c = 3; son = 'kiz'; ek({ t: 'b' }); ek({ t: 'b' }); continue; }
+      son = t; const y0 = rn() < .5 ? -1 : 1;
       if (t === 'k') { kayaS(e); if (rn() < .6) kr(i, yurut(e)); }
       else if (t === 'kk') { kayaS(e, y0); if (A.cift) { ek({ t: 'k', v: L[i].v * -1.15, a: 2, f: rn() * 18, b: .62, dur: 0 }); kr(i, yurut(e)); } else { ek({ t: 'b' }); kr(i + 1, yurut(e)); kayaS(e, -y0); } }
       else if (t === 'dal') { c = kis(c + y0, 1, 5); const T = [c - 1, c + 1 > 5 ? 0 : c + 2, c > 2 ? 0 : 6].filter((k, j, a) => k >= 0 && k <= 6 && k !== c && a.indexOf(k) === j); ek({ t: 't', T, dal: 1 }); ek({ t: 'b', G: T }); kr(i + 1, T[Math.floor(rn() * T.length)], 3); }
@@ -133,9 +138,10 @@
       const ara = e < .5 ? 2 : rn() < .5 ? 1 : 2; for (let k = 0; k < ara; k++) { ek({ t: 'b', T: null }); if (k === 0 && rn() < .72) kr(L.length - 1, yurut(e)); }
     }
     while (L.length < n + 1) ek({ t: 'b' }); const fin = L.length; c = 3; for (let i = 0; i < 10; i++) { const o = ek(i === 3 || i === 6 ? { t: 't', T: i === 3 ? [0, 1, 5, 6] : [0, 1, 2, 6] } : { t: 'b' }); if (i > 0 && i % 2 === 0) c = i === 4 ? 2 : i === 6 ? 4 : i === 8 ? 3 : 4; if (i > 0) kr(o.r, c); } const N = L.length - 1; for (let i = 0; i < 3; i++) ek({ t: 'b' });
-    [.17, .40, .66, .84].forEach(o => { for (let i = Math.round(fin * o); i < fin - 8; i++) if (L[i].t === 'b' && L[i].p === undefined && !L[i].G && !K.some(k => k.r === i) && L[i - 1].t !== 'y' && !L.slice(i, i + 6).some(r => r.dal)) { const e = K.filter(k => k.r < i).pop(); L[i].p = kis((e ? e.k : 3) + (rn() < .5 ? -1 : 1), 1, 5); break; } });
-    for (let g = 0; K.length > A.top && g < 99; g++) { const i = 3 + Math.floor(rn() * (K.length - 13)); if (K[i].d < 3) K.splice(i, 1); } for (let i = 5; K.length < A.top && i < fin; i++) if (L[i].t === 'b' && !L[i].G && L[i].p === undefined && !K.some(k => k.r === i)) { const e = K.filter(k => k.r < i).pop(); K.push({ r: i, x: sx(e.k), k: e.k, al: false, t: 0, d: 1 }); K.sort((a, b) => a.r - b.r); }
-    { let v = K.reduce((a, k) => a + k.d, 0); const W = K.filter(k => k.r > 13 && k.r < fin && k.kop === undefined && !L[k.r].G); W.sort((a, b) => (L[b.r].t === 'k' ? 1 : 0) - (L[a.r].t === 'k' ? 1 : 0)); for (const k of W) if (v < A.pay - 1 && k.d === 1) { k.d = 3; v += 2; } for (const k of W.reverse()) if (v > A.pay && k.d === 3) { k.d = 1; v -= 2; } }
+    const kzK = K.filter(k => L[k.r].kz), TOP = A.top + kzK.length, PAY = A.pay + kzK.reduce((a, k) => a + k.d, 0);
+    [.17, .40, .66, .84].forEach(o => { for (let i = Math.round(fin * o); i < fin - 8; i++) if (L[i].t === 'b' && L[i].p === undefined && !L[i].G && !L[i].kz && !K.some(k => k.r === i) && L[i - 1].t !== 'y' && !L.slice(i, i + 6).some(r => r.dal)) { const e = K.filter(k => k.r < i).pop(); L[i].p = kis((e ? e.k : 3) + (rn() < .5 ? -1 : 1), 1, 5); break; } });
+    for (let g = 0; K.length > TOP && g < 99; g++) { const i = 3 + Math.floor(rn() * (K.length - 13)); if (K[i].d < 3 && !L[K[i].r].kz) K.splice(i, 1); } for (let i = 5; K.length < TOP && i < fin; i++) if (L[i].t === 'b' && !L[i].kz && !L[i].G && L[i].p === undefined && !K.some(k => k.r === i)) { const e = K.filter(k => k.r < i).pop(); K.push({ r: i, x: sx(e.k), k: e.k, al: false, t: 0, d: 1 }); K.sort((a, b) => a.r - b.r); }
+    { let v = K.reduce((a, k) => a + k.d, 0); const W = K.filter(k => k.r > 13 && k.r < fin && k.kop === undefined && !L[k.r].G && !L[k.r].kz); W.sort((a, b) => (L[b.r].t === 'k' ? 1 : 0) - (L[a.r].t === 'k' ? 1 : 0)); for (const k of W) if (v < PAY - 1 && k.d === 1) { k.d = 3; v += 2; } for (const k of W.reverse()) if (v > PAY && k.d === 3) { k.d = 1; v -= 2; } }
     return { L, K, N, fin, A, hz, ks: N * H + KR + 1.0, toplam: K.reduce((a, k) => a + (k.d || 1), 0) };
   }
 
@@ -191,7 +197,7 @@
   function basla(y) {
     B = bolum(y); zeminKur(); G.kA = 0; kamera(y); U.uKrS.value = B.ks; const F = G.F, b = G.B;
     Object.assign(G, { d: 'bekle', dt: 0, r: 0, x: 0, t: 0, ciz: -3.6, cv: 0, kristal: 0, sira: null, dokunma: 1.2, bos: 0, kopru: null, son: { r: 0, x: 0 }, tok: 0, buyuk: false, bitti: false, seri: 0, seriT: 9, sCam: 0, gokHiz: 0, kirp: 2, bilgi: 0, elT: 0, elKez: 0, sutunOgr: false, isYaz: 0, balonR: -1, balonAl: false, otoT: .4, otoH: null, donus: 0, kutla: 0, gunes: 0, ucus: [] });
-    G.balonR = Math.round(B.fin * .56); while (B.L[G.balonR].t !== 'b' || B.L[G.balonR].G || B.L[G.balonR].p !== undefined) G.balonR++; G.balonX = (y.rnd ? y.rnd() : .3) < .5 ? sx(1) : sx(5); G.bl = null; G.gosterdi = 0; G.enR = 0; G.sicakN = 0; G.kirildi = 0; G.B.son = 0; { const q = window.KAYIT && KAYIT.yer ? KAYIT.yer('merkur') : {}; G.ogren = !((q.oyun || 0) >= 2); G.ogrenK = G.ogren || !(q.yildiz && q.yildiz[y.kademe]); } G.ders = null; G.dersOldu = {}; G.hataN = {}; G.yine = {}; G.hatir = 0; G.neden = null; G.altinS = 0; G.saka = null; G.kT = 0; G.temiz = 0; G.temizK = 0; G.tempo = 1; G.girdiN = 0; G.bosN = 0; G.uyku = 0; G.geri = undefined; G.dal = null; G.dalN = 0; G.dalS = 0; U.uDal.value.set(-99, 0); G.gidik = 0; G.sicN = 0; G.elYan = 0; G.bekletme = 0;
+    G.balonR = Math.round(B.fin * .56); while (B.L[G.balonR].t !== 'b' || B.L[G.balonR].G || B.L[G.balonR].kz || B.L[G.balonR].p !== undefined) G.balonR++; G.balonX = (y.rnd ? y.rnd() : .3) < .5 ? sx(1) : sx(5); G.bl = null; G.gosterdi = 0; G.enR = 0; G.sicakN = 0; G.kirildi = 0; G.B.son = 0; { const q = window.KAYIT && KAYIT.yer ? KAYIT.yer('merkur') : {}; G.ogren = !((q.oyun || 0) >= 2); G.ogrenK = G.ogren || !(q.yildiz && q.yildiz[y.kademe]); } G.ders = null; G.dersOldu = {}; G.hataN = {}; G.yine = {}; G.hatir = 0; G.neden = null; G.altinS = 0; G.saka = null; G.kT = 0; G.temiz = 0; G.temizK = 0; G.tempo = 1; G.girdiN = 0; G.bosN = 0; G.uyku = 0; G.geri = undefined; G.dal = null; G.dalN = 0; G.dalS = 0; G.bosta = 0; G.tutT = 0; G.bekH = null; G.kz = null; G.kzB = {}; U.uDal.value.set(-99, 0); G.gidik = 0; G.sicN = 0; G.elYan = 0; G.bekletme = 0;
     Object.assign(F, { x: 0, y: 0, s: 0, ez: 0, ev: 0, yon: 0, takla: 0 }); Object.assign(b, { x: sx(3), y: 0, s: 2.2 * H, ez: 0, ev: 0, h: null, r: 2, hedef: -1, yon: 0 }); anim(F, 'merkur_yay'); anim(b, 'dur'); duygu(F, 'mutlu'); U.uIsin.value.forEach(v => v.set(0, 0, -99, 0));
     if (MV.q.has('buyuk')) { G.r = B.fin - 5; while (B.L[G.r].t !== 'b') G.r--; F.s = G.r * H; G.sCam = F.s; G.ciz = G.r - 3; b.r = G.r + 2; b.s = b.r * H; G.son = { r: G.r, x: 0 }; B.K.forEach(k => { if (k.r < G.r) { k.al = true; k.t = 9; if (G.kristal < 13) G.kristal++; } }); }
     ciz(y, 0);
@@ -207,25 +213,36 @@
   function isinDurum(r, t) { const p = mod(t + r.f, 3.0), k = Math.floor((t + r.f) / 3.0) + r.say; r.x = sx(1 + Math.floor(hs(k, r.r) * 4.99)); return p < 1.0 ? .3 * yum(0, .2, p) : p < 2.05 ? 1 : 0; }  // 1 sn uyarı, 1 sn ışık, 1 sn boş
 
   /* ---------- hop ---------- */
-  function hop(y, dr, dk) {
+  function hop(y, dr, dk, zorla) {
     G.girdiN++; G.uyku = 0;
     if (G.d !== 'bekle') { if (/hop|firla|sersem|sicak|super/.test(G.d) && !G.bitti) G.sira = [dr, dk, .32]; return false; }
     const r = G.r + dr, L = B.L[r]; if (r < 0 || r > B.N || (dr < 0 && r < G.ciz + 1.1)) return tak(y, dr, dk);
     let x = G.x + dk * H; if (dr || !G.kopru) if (L.t !== 'y') x = sx(kis(Math.round(x / H) + 3, 0, SUT - 1)); if (dk && abs(x - G.x) < .2) return tak(y, dr, dk); if (abs(x) > 5.4 && L.t !== 'y') x = sx(x > 0 ? 6 : 0);
     if (L.T && L.T.some(k => abs(sx(k) - x) < .75)) { if (dr > 0 && !dk && y.yardim > .6) { const k = [1, -1].find(q => { const c = Math.round(x / H) + 3 + q; return c >= 0 && c < SUT && L.T.indexOf(c) < 0; }); if (k) return hop(y, 1, k); } return tak(y, dr, dk); }
-    G.d = 'hop'; G.dt = 0; G.h = { r0: G.r, x0: G.x, r1: r, x1: x, sure: dr && dk ? .20 : .18, b: 1.05 + .2 * abs(dr) }; G.kopru = null; G.bos = 0; const F = G.F; F.yon = dk ? dk * 1.15 : dr < 0 ? PI : 0; F.ez = .16; F.ev = 2; anim(F, 'merkur_hop', { don: dk }); duygu(F, 'mutlu');
+    if (dr > 0 && !zorla && /k|y|i/.test(L.t) && !acik(y, r, x)) { G.bekH = { dk, t: TUTAR[y.kademe] }; return true; } G.bekH = null;
+    G.d = 'hop'; G.dt = 0; G.h = { r0: G.r, x0: G.x, r1: r, x1: x, sure: abs(dk) > 1 ? .24 : dk ? .20 : .18, b: 1.05 + .2 * abs(dr) }; G.kopru = null; G.bos = 0; const F = G.F; F.yon = dk ? Math.sign(dk) * 1.15 : dr < 0 ? PI : 0; F.ez = .16; F.ev = 2; anim(F, 'merkur_hop', { don: Math.sign(dk) }); duygu(F, 'mutlu');
     G.seri = G.seriT < .75 ? min(G.seri + 1, 12) : 0; G.seriT = 0; cal(y, 'hop', { hiz: 1 + G.seri * .035, guc: .75 }); efe('toz', G.x, .05, G.r * H + .2, { renk: G.r - G.ciz < 1.2 ? '#ffc070' : '#c9bdf0', n: 5, boy: .28, hiz: 1.6 }); return true;
   }
   function tak(y, dr, dk) { G.d = 'tak'; G.dt = 0; G.tk = [dr, dk]; G.F.yon = dk * 1.1; anim(G.F, 'merkur_hop', { don: dk }); cal(y, 'boing', { guc: .5, hiz: 1.25 }); return true; }
   function kondu(y) {
     const h = G.h, r = h.r1, L = B.L[r], F = G.F; G.x = h.x1; G.r = r; F.ez = -.30; F.ev = -1.5;
-    if (L.t === 'y') { let iyi = null, en = 9; for (let i = 0; i < L.a; i++) { const d = abs(kopX(L, i, zam(L)) - G.x); if (d < en) { en = d; iyi = i; } } if (en < L.u + .32 + .5 * y.yardim) { const px = kopX(L, iyi, zam(L)); G.x = kis(G.x, px - L.u + .35, px + L.u - .35); G.kopru = { L, i: iyi, o: G.x - px }; L.bat = 1; } else return dus(y); }
+    if (L.t === 'y') { let iyi = null, en = 9; for (let i = 0; i < L.a; i++) { const d = abs(kopX(L, i, zam(L)) - G.x); if (d < en) { en = d; iyi = i; } } if (en < L.u + [.75, .5, .32][y.kademe] + .5 * y.yardim) { const px = kopX(L, iyi, zam(L)); G.x = kis(G.x, px - L.u + .35, px + L.u - .35); G.kopru = { L, i: iyi, o: G.x - px }; L.bat = 1; } else return dus(y); }
     else { G.son.r = r; G.son.x = G.x; const q = B.L[r - 1] && TUR[B.L[r - 1].t]; if (q && G.d === 'hop' && !G.ders) G.hataN[q] = 0; }
     if (r === B.N && !G.bitti) return dalis(y);
+    if (L.kz && !G.kzB[L.kz]) return gezi(y, L.kz);
     if (L.p !== undefined && abs(sx(L.p) - G.x) < .8 && !G.bitti) return firlat(y);
     G.d = 'bekle'; G.dt = 0; anim(F, 'merkur_yay'); F.yon = 0; efe('toz', G.x, .05, r * H, { renk: '#d8cff5', n: 4, boy: .22, hiz: 1.2 });
     topla(y); if (r > (G.enR || 0)) { G.enR = r; G.temiz++; if (G.temizK > 5) efe('kivilcim', G.x, .3, r * H, { renk: '#ffd23a', n: 5, boy: .26, hiz: 2 }); if (r % 6 === 0 && y.basari) y.basari(); }
     if (G.sira) { const s = G.sira; G.sira = null; hop(y, s[0], s[1]); }
+  }
+  /* kaya gezisi: Feza yuvarlanan kayanın üstünde koşar; parmak neredeyse oraya gider, önüne çıkan taşlar un ufak olur */
+  function gezi(y, no) { const F = G.F; G.kzB[no] = 1; let e = G.r; while (B.L[e].kz === no) e++; G.d = 'gezi'; G.dt = 0; G.sira = null; G.kopru = null; G.dokunma = 1; G.kz = { son: e, v: 0, x: F.x, bx: 0, elT: .5, y0: 0 }; G.bosta = 0; F.yon = 0; anim(F, 'kos'); duygu(F, 'mutlu'); cal(y, 'feza_sevin'); cal(y, 'boing'); if (G.B.k) cal(y, 'bilbo_hav', { gecik: .4 }); efe('halka', F.x, .2, F.s, { renk: '#ffd23a', boy: 2 }); }
+  function geziAdim(y, dt) {
+    const q = G.kz, F = G.F; if (window.GIRDI && GIRDI.p && GIRDI.p.basili) G.bosta = 0; q.v = yak(q.v, G.bosta > 2.6 ? 0 : KV, G.bosta > 2.6 ? 4 : 2.5, dt); F.s += q.v * H * dt; const x0 = F.x; F.x = yak(F.x, q.x, 8, dt); q.bx = yak(q.bx, F.x, 14, dt); F.y = 1.78 * yum(0, .3, G.dt) + 1.2 * sin(PI * kis(G.dt / .4, 0, 1)) + .07 * abs(sin(G.t * 13)); F.yon = kis((F.x - x0) / max(dt, .001) * .16, -.9, .9); G.x = F.x; G.dokunma = 1;
+    const r = Math.floor(F.s / H + .25); while (G.r < min(r, q.son)) { G.r++; const L = B.L[G.r]; topla(y); if (L.T) L.T = L.T.filter(k => { if (abs(sx(k) - F.x) > 1.25) return true; efe('patla', sx(k), .7, G.r * H, { renk: '#cdbff2', n: 16, boy: .42, hiz: 6 }); efe('toz', sx(k), .3, G.r * H, { renk: '#d8cff5', n: 8, boy: .4, hiz: 3 }); cal(y, 'patla', { guc: .45, hiz: 1.3 }); if (window.KAMERA && KAMERA.it) KAMERA.it(1.5); return false; }); if (G.r % 9 === 0 && y.basari) y.basari(); }
+    if ((q.toz = (q.toz || 0) - dt) < 0 && q.v > .5) { q.toz = .12; efe('toz', F.x, .1, F.s - .8, { renk: '#d8cff5', n: 2, boy: .35, hiz: 1.4 }); }
+    if (!y.oto && G.bosta > .8 && (q.elT -= dt) < 0) { q.elT = 1.7; const k = B.K.find(k => !k.al && k.r > G.r + 1), a = elYer(v3, F.x, .3, F.s + H * .8), b = elYer(v3, k ? k.x : 0, .3, F.s + H * .8); if (window.ARAYUZ && ARAYUZ.el) ARAYUZ.el([a, b], { tur: 'surukle', sure: 1.2, tekrar: 1 }); y.elSon = null; }
+    if (G.r >= q.son) { efe('patla', q.bx, 1, F.s, { renk: '#ffc48a', n: 26, boy: .5, hiz: 7 }); efe('kivilcim', q.bx, 1.4, F.s, { renk: '#ffd23a', n: 18, boy: .4, hiz: 5 }); cal(y, 'patla', { guc: .6 }); cal(y, 'basari', { guc: .6 }); G.d = 'hop'; G.dt = 0; G.kz = null; G.bosta = 0; G.h = { r0: F.s / H, x0: F.x, r1: q.son + 1, x1: sx(kis(Math.round(F.x / H) + 3, 0, 6)), sure: .55, b: 1.5, y0: 1.78 }; anim(F, 'takla', { uzay: true }); }
   }
   function topla(y) { if (!G.girdiN) return; for (const k of B.K) if (!k.al && k.r === G.r && abs(k.x - G.x) < .85 + .75 * y.yardim) { k.al = true; k.t = 0; const dg = k.d || 1; G.kristal += dg; G.kT = 0; G.temizK++; dunya(v4, k.x, 1.0, k.r * H); if (y.say) y.say(dg, v4.clone()); efe('kivilcim', k.x, .9, k.r * H, { renk: k.d > 2 ? '#ffd23a' : '#c8fbff', n: k.d > 2 ? 20 : 12, boy: k.d > 2 ? .42 : .3, hiz: 4 }); if (k.d > 2) cal(y, 'yildiz', { guc: .6 }); if (G.B.k && G.B.hedef === k.r) anim(G.B, 'sevin1'); }
     if (!G.balonAl && G.r === G.balonR && abs(G.balonX - G.x) < 1.0) { G.balonAl = true; if (y.kesifAl) y.kesifAl(); efe('patla', G.balonX, 1.4, G.r * H, { renk: '#ffd23a', n: 16, boy: .4, hiz: 5 }); } }
@@ -240,7 +257,7 @@
     const c = kis(Math.round(G.x / H) + 3, 0, 6); let k = 0; for (let r = G.r + 1; r < G.r + 5 && k < n; r++) { const L = B.L[r]; if (!L || r > B.N || !/b|t/.test(L.t) || L.p !== undefined) continue; for (const q of [2, -2, 1, -1, 3, -3]) { const e = c + q; if (k >= n || e < 0 || e > 6 || (L.T && L.T.indexOf(e) >= 0) || B.K.some(z => !z.al && z.r === r && abs(z.x - sx(e)) < .6)) continue; B.K.push({ r, x: sx(e), k: e, al: false, t: 0, d: 1, dus: 1, omur: 8 }); k++; break; } } B.K.sort((a, b) => a.r - b.r);
     efe('kivilcim', G.x, 1.4, G.r * H, { renk: '#c8fbff', n: 14, boy: .4, hiz: 6 });
   }
-  function tokez(y) { G.tok++; G.temiz = 0; G.temizK = 0; if (!G.ders) sacil(y); G.seri = 0; G.sira = null; if (y.tokezle) y.tokezle(); }
+  function tokez(y) { G.tok++; G.bekH = null; G.temiz = 0; G.temizK = 0; if (!G.ders) sacil(y); G.seri = 0; G.sira = null; if (y.tokezle) y.tokezle(); }
   function dus(y) { hatali(y, 'kopru', G.x, G.r * H + .1); const L = B.L[G.r]; if (L.v) { L.dk = (L.dk || 0) + 1; if (L.dk > 1) { const L1 = L.u * 2 * L.a + 5, f = L.f + L.v * zam(L); L.u = min(L.u + .35, 3.2); L.f = f; L.v *= .8; L.z = 0; } } G.d = 'dus'; G.dt = 0; anim(G.F, 'havada', { vy: -1 }); duygu(G.F, 'saskin'); cal(y, 'fuu', { hiz: .8 }); tokez(y); }
   function carp(y, L, bx) { hatali(y, 'kaya', bx, G.r * H); G.d = 'sersem'; G.dt = 0; G.F.yon = 0; G.kopru = null; const yn = Math.sign(L.v) || 1; const c = kis(Math.round(G.x / H) + 3 + yn, 0, 6); G.carpX = [G.x, sx(c)]; L.dur = 1.1; L.geri = .35; anim(G.F, 'carp', { cabuk: 1.5 }); duygu(G.F, 'saskin'); G.F.ez = -.35; cal(y, 'carp'); G.dokunma = 2.0; efe('patla', (G.x + bx) / 2, .9, G.r * H + .4, { renk: '#fff0b0', n: 10, boy: .34, hiz: 4 }); if (window.KAMERA && KAMERA.it) KAMERA.it(3); tokez(y); }
   function sicak(y, n) { // popo yandı: çığlık atıp ileri fırlar
@@ -248,18 +265,24 @@
   }
   function dalis(y) { G.d = 'dalis'; G.dt = 0; G.bitti = true; const F = G.F; F.yon = 0; anim(F, 'merkur_dal'); duygu(F, 'mutlu'); G.h = { x0: G.x, s0: G.r * H, s1: B.ks + .3, sure: 1.35 }; cal(y, 'firlat', { hiz: 1.3, guc: .7 }); ZAMAN.yavas && ZAMAN.yavas(.5, .55); if (y.ilerle) y.ilerle(1); }
 
+  const acik = (y, r, x) => guvenli(y, r, x, 0) && guvenli(y, r, x, .18) && guvenli(y, r, x, .3);   // hem şimdi hem inince boş
+  const h0 = r => B.L[r] && /k|y|i/.test(B.L[r].t) ? r : -1;
   function guncelle(y, dt) {
-    const F = G.F; if (y.evre === 'goster' && !G.gosterdi && y.gosterT > 1.0) { G.gosterdi = 1; hop(y, 1, 0); } G.t += dt; G.dt += dt; G.dokunma -= dt; G.seriT += dt; G.bos += dt; if (G.sira && (G.sira[2] -= dt) < 0 && G.d === 'bekle') G.sira = null; kamera(y);
-    const L0 = max(0, G.r - 8), L1 = min(B.L.length - 1, G.r + 9); for (let i = L0; i <= L1; i++) { const r = B.L[i]; zam(r); if (r.dur > 0) { r.dur -= dt; if (r.geri > 0) { r.geri -= dt; r.z -= dt * .8 * Math.max(0, r.geri / .35); } } else r.z += dt * (G.ders ? (r.t === 'y' ? .85 : .5) : G.tempo); if (r.bat) r.bat = max(0, r.bat - dt * 3); }
+    const F = G.F; if (y.evre === 'goster' && !G.gosterdi && y.gosterT > .42 + 1.3 * G.gosterdi && G.gosterdi < 3 && G.d === 'bekle') { G.gosterdi++; hop(y, 1, oner().dk); G.elG = 0; } if (y.evre === 'goster' && G.gosterdi && G.gosterdi < 3 && !G.elG && y.gosterT > .85 + 1.3 * (G.gosterdi - 1)) { G.elG = 1; elDokun(y); } G.t += dt; G.dt += dt; if ((G.bosta += dt) > 5 && !G.bitti) y.t -= dt; G.dokunma -= dt; G.seriT += dt; G.bos += dt; if (G.sira && (G.sira[2] -= dt) < 0 && G.d === 'bekle') G.sira = null; kamera(y);
+    const hr = G.d === 'hop' ? h0(G.h.r1) : G.d === 'bekle' ? h0(G.r + 1) : -1, hc = hr < 0 ? 1 : G.d === 'hop' || acik(y, hr, G.bekH ? G.x + G.bekH.dk * H : oner().x) ? YAVAS[y.kademe] : HIZLI[y.kademe]; G.hr = hr; G.hc = hc;   // önündeki engel Feza'yı bekler
+    const L0 = max(0, G.r - 8), L1 = min(B.L.length - 1, G.r + 9); for (let i = L0; i <= L1; i++) { const r = B.L[i]; zam(r); if (r.dur > 0) { r.dur -= dt; if (r.geri > 0) { r.geri -= dt; r.z -= dt * .8 * Math.max(0, r.geri / .35); } } else r.z += dt * (G.ders ? (r.t === 'y' ? .85 : .5) : G.tempo) * (i === hr ? hc : i === G.r && /k|y|i/.test(r.t) ? .35 + .2 * y.kademe : 1); if (r.bat) r.bat = max(0, r.bat - dt * 3); }
     G.tempo = yak(G.tempo, 1 + .30 * kis((G.temiz - 6) / 16, 0, 1) - .15 * (y.yardim || 0), .8, dt);
     /* gün çizgisi: hep 2-4 satır arkada; çok geride kalırsa koşar, zorlanan çocuğu bekler */
-    const sF = F.s / H, ara = sF - G.ciz, yol = kis(G.r / B.N, 0, 1), A = B.A; let v = kar(A.v0, A.v1, yol) * B.hz * (1 - .28 * (y.yardim || 0)); if (ara > 3.6) v *= 1 + (ara - 3.6) * .9; if (ara < 1.7) v *= .72; if (G.buyuk && !G.bitti) { v *= 1.25; if (ara < 1.25) v = min(v, .15); } if (/sersem|dus|firla/.test(G.d)) v *= ara < 1.6 ? 0 : .45; if (G.t < 2.2 && !G.enR) v *= .35; if (G.uyku > 0) G.uyku -= dt; if (G.bekletme > 0 || G.uyku > 0 || G.ders) v = 0; else if (G.dal) v = ara < 1.9 ? 0 : v * .35; if (G.geri !== undefined) { G.ciz = max(G.geri, G.ciz - 6 * dt); if (G.ciz <= G.geri + .01) G.geri = undefined; }
+    const sF = F.s / H, ara = sF - G.ciz, yol = kis(G.r / B.N, 0, 1), A = B.A; let v = kar(A.v0, A.v1, yol) * B.hz * (1 - .28 * (y.yardim || 0)); if (ara > 3.6) v *= 1 + (ara - 3.6) * .9; if (ara < 2) v *= [.4, .5, .6][y.kademe]; if (G.bekH) v *= .3; if (G.buyuk && !G.bitti) { v *= 1.25; if (ara < 1.25) v = min(v, .15); } if (/sersem|dus|firla/.test(G.d)) v *= ara < 1.6 ? 0 : .45; if (G.t < 2.2 && !G.enR) v *= .35; if (G.bosta > 3.5) v = ara > 2.6 ? min(v, .5) : 0; if (G.uyku > 0) G.uyku -= dt; if (G.bekletme > 0 || G.uyku > 0 || G.ders) v = 0; else if (G.dal) v = ara < 1.9 ? 0 : v * .35; if (G.geri !== undefined) { G.ciz = max(G.geri, G.ciz - 6 * dt); if (G.ciz <= G.geri + .01) G.geri = undefined; }
     if (G.bitti) v = G.dt < 1.2 && G.d === 'dalis' ? 1.2 : G.ciz * H < B.ks + KR + 9 ? 5.2 : 0; G.cv = yak(G.cv, v, 4, dt); G.ciz += G.cv * dt;
+    if (G.bekH && G.d === 'bekle') { const q = G.bekH; q.t -= dt; G.bekH = null; hop(y, 1, q.dk, q.t <= 0); if (G.bekH) G.bekH.t = q.t; }
+    { const p = window.GIRDI && GIRDI.p; if (p && p.basili && !y.oto && !G.kz && G.d === 'bekle' && !G.bekH && y.evre !== 'goster') { if ((G.tutT = (G.tutT || 0) + dt) > .75) parmak(y, { tur: 'bas', x: p.x, y: p.y, tut: 1 }); } }   // parmak basılı durursa Feza o yana zıplamayı sürdürür
     /* Feza */
     const h = G.h;
     if (G.d === 'bekle') { if (G.kopru) { const k = G.kopru; G.x = kopX(k.L, k.i, zam(k.L)) + k.o; if (abs(G.x) > 6.6) { dus(y); } } F.x = G.x; F.s = G.r * H; F.y = G.kopru ? .06 * sin(G.t * 2.4 + G.kopru.i) - .16 * G.kopru.L.bat : 0;
       if (F.k) { if (ara < 1.7) duygu(F, 'saskin'); else if (G.bos > .9) duygu(F, 'normal'); } if (G.bos > 1.3 && !G.bitti && F.k && !G.ders) { F.yon = (G.bos % 2.6) < 1.5 ? 0 : 2.3; } else F.yon = 0; }
-    else if (G.d === 'hop') { const p = min(1, G.dt / h.sure); F.x = kar(h.x0, h.x1, p); F.s = kar(h.r0, h.r1, p) * H; F.y = 4 * p * (1 - p) * h.b; if (p >= 1) { F.y = 0; kondu(y); } }
+    else if (G.d === 'hop') { const p = min(1, G.dt / h.sure); F.x = kar(h.x0, h.x1, p); F.s = kar(h.r0, h.r1, p) * H; F.y = 4 * p * (1 - p) * h.b + (h.y0 || 0) * (1 - p); if (p >= 1) { F.y = 0; kondu(y); } }
+    else if (G.d === 'gezi') geziAdim(y, dt);
     else if (G.d === 'tak') { const p = min(1, G.dt / .2), q = sin(PI * p); F.x = G.x + G.tk[1] * .35 * q; F.s = (G.r + G.tk[0] * .28 * q) * H; F.y = .55 * q; if (p >= 1) { G.d = 'bekle'; F.ez = -.2; anim(F, 'merkur_yay'); if (G.sira) { const s = G.sira; G.sira = null; hop(y, s[0], s[1]); } } }
     else if (G.d === 'dus') { const p = G.dt / .42; F.y = -3.1 * p * p; F.x = G.x; F.s = G.r * H; F.takla = p * 2.2; if (p >= 1) { G.d = 'firla'; G.dt = 0; const g = G.son; if (g.r < G.ciz + 1.4) G.ciz = g.r - 1.6; cal(y, 'boing', { hiz: .9 }); cal(y, 'fuu', { hiz: 1.3 }); efe('toz', G.x, -1.4, G.r * H, { renk: '#e9deff', n: 16, boy: .6, hiz: 5 }); G.h = { x0: G.x, s0: G.r * H, x1: g.x, s1: g.r * H, sure: .72 }; anim(F, 'saskin', { uzay: true }); } }
     else if (G.d === 'firla') { const p = min(1, G.dt / h.sure); F.x = kar(h.x0, h.x1, p); F.s = kar(h.s0, h.s1, p); F.y = -3.1 * (1 - p) + 4 * p * (1 - p) * 4.2; F.takla = 2.2 + (2 * PI - 2.2) * yum(0, .9, p); if (p >= 1) { F.takla = 0; F.y = 0; G.x = h.x1; G.r = G.son.r; F.ez = -.34; F.ev = -2; G.d = 'bekle'; G.dokunma = .8; anim(F, 'merkur_yay'); cal(y, 'hop', { hiz: .8 }); efe('toz', G.x, .05, G.r * H, { renk: '#d8cff5', n: 8, boy: .3, hiz: 2 }); } }
@@ -279,7 +302,7 @@
     if (G.kopru && G.d === 'bekle') topla(y);
     /* tehlikeler */
     if (G.d === 'bekle' || (G.d === 'hop' && G.dt > h.sure * .6)) { const r = G.d === 'hop' ? h.r1 : G.r, L = B.L[r];
-      if (L.t === 'k' && G.dokunma < 0) for (let i = 0; i < L.a; i++) { const bx = kayaX(L, i, zam(L)); if (abs(bx - F.x) < L.b + .30 - .15 * (y.yardim || 0)) { if (G.d === 'hop') { G.x = h.x1; G.r = r; } G.son.r = G.r; G.son.x = G.x; carp(y, L, bx); break; } }
+      if (L.t === 'k' && G.dokunma < 0) for (let i = 0; i < L.a; i++) { const bx = kayaX(L, i, zam(L)); if (abs(bx - F.x) < L.b + [.12, .22, .30][y.kademe] - .15 * (y.yardim || 0)) { if (G.d === 'hop') { G.x = h.x1; G.r = r; } G.son.r = G.r; G.son.x = G.x; carp(y, L, bx); break; } }
       if (L.t === 'i' && G.d === 'bekle' && G.dokunma < 0) { const k = isinDurum(L, zam(L)); if (k === 1 && abs(L.x - G.x) < L.w - .15) { hatali(y, 'isin', L.x, G.r * H); sicak(y, 1); } } }
     if (G.d === 'bekle' && !G.bitti && F.s / H - G.ciz < .35 && G.dokunma < .6) sicak(y, 1);
     if (!G.bitti && !G.buyuk && G.r >= B.fin - 1) { G.buyuk = true; if (y.buyukAn) y.buyukAn(); if (y.soyle) y.soyle('merkur_3'); }
@@ -296,12 +319,9 @@
     if (!D) { if (G.d !== 'bekle' || G.bitti || G.uyku > 0) return; const L = B.L[G.r + 1], ad = G.dal && !G.dal.ev ? 'dal' : L && TUR[L.t]; if (!ad || G.dersOldu[ad]) return; const yn = G.yine[ad];
       if (!yn && !(ad === 'isin' ? G.ogrenK : G.ogren)) { G.dersOldu[ad] = 1; soz(SOZ[ad]); return; }
       G.yine[ad] = 0; D = G.ders = { ad, r: ad === 'dal' ? G.dal.r : G.r + 1, t: 0, el: 0, uygun: false }; soz(SOZ[ad], yn ? { yine: true, ders: 6 } : { ders: 6 }); G.sira = null; }
-    D.t += dt; D.el -= dt; if (D.t > (D.ad === 'dal' ? 9 : 6.5) || G.bitti) return dersBit(y);
+    D.t += dt; D.el -= dt; if (D.t > 6.5 && G.bosta < 3 || G.bitti) return dersBit(y);
     if (G.d !== 'bekle') return; if (D.ad !== 'dal' && G.r > D.r) return gecti(y, D.ad);
-    const A = elYer(v3, G.x, .4, G.r * H), kay = f => { const b = elYer(v3, G.x + f * H * 1.9, .4, G.r * H); y.el([A, b], { tur: 'surukle', sure: 1.0 }); D.el = 1.5; }, dok = () => { y.el([[A[0] + 70, A[1] + 110]], { tur: 'dokun', sure: .8 }); D.el = 1.1; };
-    if (D.ad !== 'dal') { D.uygun = G.r === D.r || guvenli(y, G.r + 1, G.x, .3); if (y.el && !y.oto && D.uygun && D.el < 0) dok(); return; }
-    if (y.oto || !y.el || D.el > 0 && D.gr === G.r && D.gx === G.x) return; D.gr = G.r; D.gx = G.x; const L = B.L[G.r], c = Math.round(G.x / H) + 3; if (golgede(G.r, G.x)) { if (y.elBitir) y.elBitir(); D.el = 9; return; }
-    if (L.G) { const e = L.G.slice().sort((a, b) => abs(a - c) - abs(b - c))[0]; return kay(e > c ? 1 : -1); } if (G.r === D.r) return dok(); const T = B.L[D.r].T; if (T.indexOf(c) < 0) return dok(); kay(c < 6 && T.indexOf(c + 1) < 0 ? 1 : -1);
+    D.uygun = G.r === D.r || guvenli(y, G.r + 1, oner().x, .3); if (!y.oto && D.uygun && D.el < 0) { D.el = 1.1; elDokun(y); } else if (!D.uygun && y.elBitir) y.elBitir();
   }
   /* Güneş dalgası: Güneş şişer (uyarı), sonra ışık yeri süpürür. Gölge taşının önündeki koyu kareye giren korunur */
   const golgede = (r, x) => { const L = B.L[r]; return !!(L && L.G && L.G.some(k => abs(sx(k) - x) < .85)); };
@@ -313,7 +333,7 @@
   }
   /* bir kez, ~45. sn: Bilbo dev kayanın üstünde koşar, ardından kristal dökülür */
   function saka(y, dt) {
-    let q = G.saka; if (!q) { if (G.ders || G.dal || G.d !== 'bekle' || G.buyuk || G.bitti || (G.t < 45 && G.r < B.N * .56)) return; let r = G.r + 3; while (r < B.fin - 3 && (B.L[r].t !== 'b' || B.L[r].p !== undefined || r === G.balonR)) r++; if (r >= B.fin - 3 || r > G.r + 6) return; const yn = G.x > 0 ? 1 : -1; q = G.saka = { r, yn, x: -9.5 * yn, t: 0, n: 0, var: true }; G.B.h = null; if (G.B.k) anim(G.B, 'kos'); cal(y, 'bilbo_hav'); cal(y, 'gulme', { guc: .6, gecik: .5 }); }
+    let q = G.saka; if (!q) { if (G.ders || G.dal || G.d !== 'bekle' || G.buyuk || G.bitti || (G.t < 45 && G.r < B.N * .56)) return; let r = G.r + 3; while (r < B.fin - 3 && (B.L[r].t !== 'b' || B.L[r].p !== undefined || B.L[r].kz || r === G.balonR)) r++; if (r >= B.fin - 3 || r > G.r + 6) return; const yn = G.x > 0 ? 1 : -1; q = G.saka = { r, yn, x: -9.5 * yn, t: 0, n: 0, var: true }; G.B.h = null; if (G.B.k) anim(G.B, 'kos'); cal(y, 'bilbo_hav'); cal(y, 'gulme', { guc: .6, gecik: .5 }); }
     if (!q.var) return; q.t += dt; q.x += q.yn * 5.0 * dt; const b = G.B; b.x = q.x + .12 * sin(q.t * 9); b.s = q.r * H; b.y = yer(q.x, b.s) + 1.82 + .1 * abs(sin(q.t * 11)); b.yon = -q.yn * 1.0;
     const c = [1, 3, 5][q.yn > 0 ? q.n : 2 - q.n]; if (q.n < 3 && (q.x - sx(c)) * q.yn > .9) { q.n++; if (!B.K.some(k => !k.al && k.r === q.r && abs(k.x - sx(c)) < .5)) { B.K.push({ r: q.r, x: sx(c), k: c, al: false, t: 0, dus: 1, d: 1 }); B.K.sort((a, b) => a.r - b.r); } cal(y, 'buz', { hiz: 1 + .15 * q.n }); efe('kivilcim', sx(c), 1.2, q.r * H, { renk: '#c8fbff', n: 10, boy: .3, hiz: 3 }); }
     if (abs(q.x) > 9.5 && q.x * q.yn > 0 || G.bitti) { q.var = false; b.y = 0; b.r = -1; b.h = { x0: kis(b.x, -7, 7), s0: b.s, y0: 1.8, x1: q.yn * 3, s1: (b.r = min(G.r + 3, B.N)) * H, p: 0, sure: .5, b: 1.6 }; anim(b, 'merkur_hop'); }
@@ -330,9 +350,14 @@
   }
   /* ilk kristallerde parmak izi: düz hop, sonra yana kaydırma */
   function elYer(v, x, yy, s) { dunya(v, x, yy, s); const p = v.project(SAHNE.kamera); return [(p.x + 1) / 2 * MV.en, (1 - p.y) / 2 * MV.boy]; }
-  function ogret(y, dt) { if (y.oto || !y.el || G.bitti || G.ders) return; G.elT -= dt;
-    if (!G.altinS && G.r > 13 && !G.dal && B.K.some(k => k.d > 2 && !k.al && k.r > G.r && k.r < G.r + 4)) { G.altinS = 1; soz('merkur_altin'); }
-    if (G.bekletme > 0) { G.bekletme -= dt; if (G.sutunOgr) G.bekletme = 0; } if (!G.elYan && !G.sutunOgr && G.d === 'bekle' && y.evre === 'oyun' && G.r >= 2) { const k = B.K.find(k => !k.al && k.r >= G.r && k.r <= G.r + 2), f = k ? Math.round((k.x - G.x) / H) : 0; if (f) { G.elYan = 1; G.elT = 3.4; G.bekletme = 2.6; y.el([elYer(v3, G.x, .4, G.r * H), elYer(v3, G.x + Math.sign(f) * H * 1.9, .4, G.r * H)], { tur: 'surukle', sure: 1.1 }); return; } } if (G.bos < 1.6 || G.elT > 0 || G.elKez > 6 || G.d !== 'bekle') return; const k = B.K.find(k => !k.al && k.r >= G.r), fark = k && k.r - G.r <= 2 ? Math.round((k.x - G.x) / H) : 0, a = elYer(v3, G.x, .4, G.r * H); G.elKez++; G.elT = 2.6; if (fark && !G.sutunOgr) { const b = elYer(v3, G.x + Math.sign(fark) * H * 1.8, .4, G.r * H); y.el([a, b], { tur: 'surukle', sure: 1.1 }); } else { const b = [a[0] + 70, a[1] + 110]; y.el([b], { tur: 'dokun', sure: .9 }); } }
+  /* önerilen kare: hep bir sıra ileri; sıradaki kristale doğru, taşsız */
+  const bosMu = (L, c) => c >= 0 && c < SUT && !(L.T && L.T.indexOf(c) >= 0);
+  function sutun(c, L, yon) { if (bosMu(L, c)) return c; for (let m = 1; m < SUT; m++) for (const q of [yon || 1, -(yon || 1)]) if (bosMu(L, c + q * m)) return c + q * m; return c; }
+  function oner(uz) { const r = min(G.r + 1, B.N), L = B.L[r], c = kis(Math.round(G.x / H) + 3, 0, 6); let h = c; if (L.t !== 'y') { const k = B.K.find(k => !k.al && k.kop === undefined && k.r > G.r && k.r <= G.r + (uz || 3)); if (k) h = c + kis(Math.round((k.x - sx(c)) / H), -2, 2); h = sutun(kis(h, 0, 6), L, Math.sign(h - c)); return { r, x: sx(h), dk: h - c }; } return { r, x: G.x, dk: 0 }; }
+  function elDokun(y) { const o = oner(), a = elYer(v3, o.x, .1, o.r * H); if (window.ARAYUZ && ARAYUZ.el) ARAYUZ.el([a], { tur: 'dokun', sure: .9, tekrar: 1 }); else y.el([a], { tur: 'dokun', sure: .9 }); y.elSon = null; }
+  function ogret(y, dt) { if (y.oto || G.bitti || G.ders) return; G.elT -= dt;
+    if (!G.altinS && G.r > 13 && B.K.some(k => k.d > 2 && !k.al && k.r > G.r && k.r < G.r + 4)) { G.altinS = 1; soz('merkur_altin'); }
+    if (G.d === 'bekle' && y.evre === 'oyun' && G.elT <= 0 && G.bosta > (G.girdiN && G.r > 5 ? 3.5 : 1.2)) { G.elT = 1.5; elDokun(y); } }
 
   /* ---------- çizim: havuzlar, gökyüzü ---------- */
   function ciz(y, dt) {
@@ -348,9 +373,11 @@
       if (r.t === 'k') for (let k = 0; k < r.a; k++) { const x = kayaX(r, k, t), g = yer(x, s), z = r.b; G.kaya.koy(mat(x, g + z * .96 + abs(sin(x * 2.2)) * .07, s, z, z, z, 0, 0, -x / z)); G.golge.koy(mat(x, g + .03, s + .3, z * 2.7, 1, z * 2.8)); }
       if (r.t === 'y') for (let k = 0; k < r.a; k++) { const x = kopX(r, k, t), dy = .06 * sin(G.t * 2.4 + k) - .16 * r.bat * (G.kopru && G.kopru.L === r && G.kopru.i === k ? 1 : 0); if (abs(x) < 17) G.kop.koy(mat(x, dy - .36, s, r.u * 1.02, .38, .60, 0, 0, 0)); }
       if (r.t === 'i' && isN < 4) { const w = isinDurum(r, t), v = IS[isN++]; v.set(r.x, r.w, s, w); r.gw = yak(r.gw || 0, w === 1 ? 1 : 0, 12, dt); const hz = G.huz[isN - 1]; hz.visible = r.gw > .02; hz.material.uniforms.uW.value = r.gw; hz.matrix.copy(mat(r.x, 0, s - .3, r.w * .95, 4.2, 1, -.25, 0, 0)); hz.matrixWorldNeedsUpdate = true; if (w === 1 && !r.yandi) { r.yandi = 1; if (abs(i - G.r) < 5) cal(y, 'fuu', { hiz: 1.5, guc: .3 }); } if (w < 1) r.yandi = 0; } }
+    { let q = G.kz, x = 0, s = 0, ok = 0; if (q) { x = q.bx; s = F.s; ok = 1; } else if (!G.bitti) for (let i = G.r + 1; i < G.r + 9 && B.L[i]; i++) if (B.L[i].kz && !G.kzB[B.L[i].kz]) { s = i * H; ok = 1; break; } if (ok) { const z = .95 * (q ? 1 : 1 + .05 * sin(G.t * 5)), g = yer(x, s); G.kaya.koy(mat(x, g + z * .95, s, z, z, z, q ? s / z : 0, 0, -x / z)); G.golge.koy(mat(x, g + .03, s + .3, 2.8, 1, 2.7)); if (!q) G.git.koy(mat(x, .09, s, 3.1, 1, 3.1)); } }
     if (G.saka && G.saka.var) { const q = G.saka, z = .95, s = q.r * H, g = yer(q.x, s); G.kaya.koy(mat(q.x, g + z * .95, s, z, z, z, 0, 0, -q.x / z)); G.golge.koy(mat(q.x, g + .03, s + .3, 2.7, 1, 2.6)); }
     { const D = G.ders, w = 1 + .13 * sin(G.t * 9), kc = (x, ss, o) => G.kac.koy(mat(x + .04 * sin(G.t * 50), yer(x, ss) + .07, ss, o * w, 1, o * w));
-      if (D && D.ad !== 'dal') { const L = B.L[D.r], ss = D.r * H, tm = zam(L); if (L.t === 'k') for (let k = 0; k < L.a; k++) { const x = kayaX(L, k, tm); if (abs(x) < 7) kc(x, ss + .2, 2.3); } if (L.t === 'i' && abs(L.x - G.x) < L.w + .3) kc(L.x, ss, 2.6); if (L.t === 'y') { let e = null; for (let k = 0; k < L.a; k++) { const x = kopX(L, k, tm); if (e === null || abs(x - G.x) < abs(e - G.x)) e = x; } if (abs(e) < 8) G.git.koy(mat(kis(G.x, e - L.u + .75, e + L.u - .75), .06, ss, 1.75 * w, 1, 1.5 * w)); } else if (D.uygun) G.git.koy(mat(G.x, .08, ss, 1.75 * w, 1, 1.75 * w)); }
+      if (D && D.ad !== 'dal') { const L = B.L[D.r], ss = D.r * H, tm = zam(L); if (L.t === 'k') for (let k = 0; k < L.a; k++) { const x = kayaX(L, k, tm); if (abs(x) < 7) kc(x, ss + .2, 2.3); } if (L.t === 'i' && abs(L.x - G.x) < L.w + .3) kc(L.x, ss, 2.6); if (L.t === 'y') { let e = null; for (let k = 0; k < L.a; k++) { const x = kopX(L, k, tm); if (e === null || abs(x - G.x) < abs(e - G.x)) e = x; } if (abs(e) < 8) G.git.koy(mat(kis(G.x, e - L.u + .75, e + L.u - .75), .06, ss, 1.75 * w, 1, 1.5 * w)); } else if (D.uygun) G.git.koy(mat(oner().x, .08, ss, 1.75 * w, 1, 1.75 * w)); }
+      if (!D && !G.bitti && y.evre !== 'bekle' && (G.ogren && G.r < 9 || G.bosta > 3 || G.bekH) && /bekle|hop/.test(G.d)) { const o = G.d === 'hop' ? G.on : G.on = oner(); if (o) G.git.koy(mat(o.x, .08, o.r * H, 1.75 * w, 1, 1.75 * w)); }   // altın halka = buraya dokun
       const N = G.neden; if (N && N.t > 0) { N.t -= dt; kc(N.x, N.s, 2.5); } }
     for (const k of B.K) { if (k.d > 2 && !k.al && dt && k.r >= G.r && k.r < G.r + 6 && (k.isl = (k.isl === undefined ? .3 : k.isl) - dt) < 0) { k.isl = .55; efe('kivilcim', k.x + .5 * (hs(G.t, k.r) - .5), .9, k.r * H, { renk: '#ffe27a', n: 2, boy: .3, hiz: .8 }); }
       if (k.r < a + 3 || k.r > b) continue; const s = k.r * H; if (k.al) { k.t += dt; if (k.t > .32) continue; const p = k.t / .32; (k.d > 2 ? G.altin : G.buz).koy(mat(k.x, .15 + .35 * p, s, (1 - p) * 1.1, (1 - p) * .9, (1 - p) * 1.1, 0, p * 9, 0)); continue; } const g = G.ciz * H - s; if (g > .2) { k.t += dt; const p = k.t / .5; if (p > 1) continue; (k.d > 2 ? G.altin : G.buz).koy(mat(k.x, .02, s, 1 + .4 * p, max(.02, 1 - p), 1 + .4 * p, 0, k.k, 0)); if (!k.er) { k.er = 1; efe('toz', k.x, .5, s, { renk: '#e6fbff', n: 5, boy: .4, hiz: 1.4 }); } continue; }
@@ -372,34 +399,28 @@
   }
   /* ---------- parmak ---------- */
   function parmak(y, o) {
-    if (o.tur === 'bas' && G.gok) { const g = G.gok.material.uniforms.uG.value, px = (o.x - MV.en / 2) / MV.boy, py = .5 - o.y / MV.boy; if (py > G.ufuk + .02 && Math.hypot(px - g.x, py - g.y) < g.z) { G.pb = null; if (G.gidik < .3) { cal(y, 'gulme', { hiz: .75 }); G.gidikN = (G.gidikN || 0) + 1; } G.gidik = 1.1; return; } }
-    if (o.tur === 'bas') { G.pb = { x: o.x, y: o.y, k: false }; return; }
-    if (o.tur === 'surukle' && G.pb) { const dx = o.x - G.pb.x, dy = o.y - G.pb.y, e = max(34, min(MV.en, MV.boy) * .045) * (G.pb.k ? 4 : 1); if (max(abs(dx), abs(dy)) > e) { if (abs(dx) > abs(dy)) { G.sutunOgr = true; hop(y, 0, dx > 0 ? 1 : -1); } else hop(y, dy > 0 ? 1 : -1, 0); G.pb.x = o.x; G.pb.y = o.y; G.pb.k = true; } return; }
-    if (o.tur === 'birak' || o.tur === 'dokun') { if (!G.pb) return; const p = G.pb; G.pb = null; if (p.k) return; // yanındaki kristale/kareye tam dokunduysa yana, değilse ileri
-      if (G.d === 'bekle') { const a = elYer(v3, G.x, .2, G.r * H), sg = elYer(v3, G.x + H, .2, G.r * H), g = sg[0] - a[0], dx = o.x - a[0], dy = o.y - a[1]; if (abs(dy) < g * .55 && abs(dx) > g * .6 && abs(dx) < g * 2.2) { hop(y, 0, dx > 0 ? 1 : -1); return; } } hop(y, 1, 0); }
+    if (o.tur === 'bas' && G.gok) { const g = G.gok.material.uniforms.uG.value, px = (o.x - MV.en / 2) / MV.boy, py = .5 - o.y / MV.boy; if (py > G.ufuk + .02 && Math.hypot(px - g.x, py - g.y) < g.z) { G.pb = null; if (G.gidik < .3) { cal(y, 'gulme', { hiz: .75 }); G.gidikN = (G.gidikN || 0) + 1; } G.gidik = 1.1; if (G.gidikN % 3 && !o.tut) return; } }   // üçüncü gıdıklamada Feza yine de zıplar
+    if (G.kz && (o.tur === 'bas' || o.tur === 'surukle')) { const a = elYer(v3, 0, .3, G.F.s + H * .8), g = elYer(v3, H, .3, G.F.s + H * .8)[0] - a[0]; G.bosta = 0; G.girdiN++; G.kz.x = kis((o.x - a[0]) / g * H, sx(0), sx(6)); return; }
+    if (o.tur !== 'bas') return; G.bosta = 0; G.tutT = 0; if (G.bitti) return;                                       // değdiği an zıplar
+    const s0 = G.d === 'hop' ? G.h.r1 : G.r, x0 = G.d === 'hop' ? G.h.x1 : G.x, a = elYer(v3, x0, .2, (s0 + 1) * H), g = elYer(v3, x0 + H, .2, (s0 + 1) * H)[0] - a[0], q = (o.x - a[0]) / g, c = Math.round(x0 / H) + 3, r = min(s0 + 1, B.N), L = B.L[r]; let dk = kis(Math.round(q), -2, 2);
+    if (abs(q) < .75) dk = 0; if (L.t !== 'y') { let h = kis(c + dk, 0, 6); const k = B.K.find(k => !k.al && k.r === r && k.kop === undefined && abs(k.k - h) === 1 && abs(k.k - c) <= 2 && y.kademe < 2); if (k) h = k.k; h = sutun(h, L, dk || (q < 0 ? -1 : 1)); dk = h - c; }   // yanındaki kristale kendisi yanaşır, taşın yanından dolanır
+    efe('halka', x0 + dk * H, .1, r * H, { renk: '#ffe27a', boy: .8, sure: .3 }); hop(y, 1, dk);
   }
   /* ---------- oto oynayıcı: gerçek parmak yolundan girer ---------- */
   function guvenli(y, r, x, gec) { const L = B.L[r]; if (!L) return false; if (L.T && L.T.some(k => abs(sx(k) - x) < .75)) return false; const t = zam(L); if (L.t === 'k') { for (let q = gec; q < gec + .42; q += .06) for (let i = 0; i < L.a; i++) if (abs(kayaX(L, i, t + q) - x) < L.b + .42) return false; } if (L.t === 'y') { for (let i = 0; i < L.a; i++) { const px = kopX(L, i, t + gec); if (abs(px - x) < L.u - .1 && abs(px) < 5) return true; } return false; } if (L.t === 'i') { const e = L.x, w = isinDurum(L, t + gec + .1), z = isinDurum(L, t + gec + .5); const k = (w === 1 || z === 1) && abs(L.x - x) < L.w + .1; L.x = e; return !k; } return true; }
+  /* usta: bir sonraki dokunuşun sütunu (null: bekle) */
+  function usta(y, gec) { if (G.kz) { const k = B.K.find(k => !k.al && k.r > G.r); return { r: G.r + 1, x: k ? k.x : 0 }; } if (G.d !== 'bekle' || G.bitti) return null; const o = oner(4); if (guvenli(y, o.r, o.x, gec)) return o; const L = B.L[o.r]; if (L.t === 'k' && G.r - G.ciz < 1.6) for (const d of [1, -1, 2, -2]) { const x = o.x + d * H; if (abs(x) < 5 && abs(x - G.x) < 3.1 && guvenli(y, o.r, x, gec)) return { r: o.r, x }; } if (!guvenli(y, G.r, G.x, .1) && B.L[G.r].t === 'k') return o; if (G.kopru && abs(G.x) > 3.6) return o; return null; }
   function oto(y, dt, kip) {
-    if (G.d !== 'bekle' || G.bitti) return; const cocuk = kip === 'cocuk'; G.otoT -= dt; if (G.otoT > 0) return; const rn = y.rnd || Math.random;
-    const m = GIRDI && GIRDI.sanal ? null : 1, X = MV.en * (.4 + .3 * rn()), Y = MV.boy * .72; const yap = (dr, dk) => { const D = max(60, MV.boy * .09); if (m) { hop(y, dr, dk); } else if (!dk && dr > 0) { GIRDI.sanal('bas', X, Y); GIRDI.sanal('birak', X, Y); } else { GIRDI.sanal('bas', X, Y); GIRDI.sanal('surukle', X + dk * D, Y + (dr < 0 ? -D : 0)); GIRDI.sanal('birak', X + dk * D, Y + (dr < 0 ? -D : 0)); } G.otoT = cocuk ? .28 + .42 * rn() : .16 + .1 * rn(); };
-    if (cocuk) { if (rn() < .045) { G.otoT = .9 + rn() * .9; return; } if (rn() < .13) return yap(1, 0); if (rn() < .05) return yap(0, rn() < .5 ? -1 : 1); }
-    if (G.dal) { const q = G.dal; if (cocuk && q.bil === undefined) q.bil = rn() < .72; if (q.bil !== false) { if (golgede(G.r, G.x)) { G.otoT = .08; return; } const L = B.L[G.r]; if (L.G) { const e = L.G.map(sx).sort((a, b) => abs(a - G.x) - abs(b - G.x))[0]; return yap(0, e > G.x ? 1 : -1); } if (G.r === q.r) return yap(1, 0); if (G.r === q.r - 1 && q.ev === 0) { const T = B.L[q.r].T; let e = null; for (let m = 0; m < 7 && e === null; m++) for (const z of [m, -m]) { const k = Math.round(G.x / H) + 3 + z; if (k >= 0 && k < 7 && T.indexOf(k) < 0) { e = k; break; } } const f = Math.round(G.x / H) + 3; return f === e ? yap(1, 0) : yap(0, e > f ? 1 : -1); } } }
-    let hd = null; for (const k of B.K) { if (k.al || k.kop !== undefined || k.r < G.r || k.r > G.r + (cocuk ? 2 : 3)) continue; if (cocuk) { if (k.ist === undefined) k.ist = rn() < .62; if (!k.ist) continue; } hd = k; break; }
-    const ac = G.r - G.ciz < 1.5, gec = .2, c = G.x, yy = B.L[G.r + 1];
-    if (hd && !ac && !G.kopru && abs(hd.x - c) > .8) { const dk = hd.x > c ? 1 : -1; if (guvenli(y, G.r, c + dk * H, gec)) return yap(0, dk); if (hd.r === G.r) return; }
-    if (hd && hd.r === G.r && abs(hd.x - c) < .8) hd.al || topla(y);
-    if (guvenli(y, G.r + 1, c, gec)) return yap(1, 0);
-    if (yy && yy.T && !G.kopru) { for (let d = 1; d < 7; d++) for (const s of [1, -1]) { const x = c + s * d * H; if (abs(x) < 4.6 && !yy.T.some(k => abs(sx(k) - x) < .75)) { if (guvenli(y, G.r, c + s * H, gec)) return yap(0, s); return; } } }
-    if (G.kopru && abs(G.x) > 3.6) return yap(1, 0); if (!guvenli(y, G.r, c, .1) && B.L[G.r].t === 'k') { return yap(1, 0); } G.otoT = cocuk ? .12 : .02;
+    if (G.d !== 'bekle' && !G.kz || G.bitti) return; const cocuk = kip === 'cocuk', rn = y.rnd || Math.random; G.otoT -= dt; if (G.otoT > 0) return; let h = usta(y, .2); if (cocuk && rn() < .2) h = { r: G.r + 1, x: sx(Math.floor(rn() * 7)) }; if (!h) { G.otoT = .04; return; }
+    const p = elYer(v3, h.x, .2, h.r * H); GIRDI.sanal('dokun', p[0], p[1]); G.otoT = cocuk ? .4 + .5 * rn() : .2 + .1 * rn();
   }
   YER.tanim('merkur', {
     renk: { perde: '#ff9a3c', gok: '#2a1766' }, muzik: 'merkur', karakter: ['feza', 'bilbo'], sure: 75, hedefler: k => [1].concat(AYAR[k].hedef),
     kur, basla, guncelle, parmak, oto,
-    goster(y) { if (y.el) { const a = elYer(v3, 0, .4, 0); y.el([[a[0] + 70, a[1] + 110]], { tur: 'dokun', sure: 1.0 }); } if (y.soyle) y.soyle('merkur_yap'); },
+    goster(y) { y.gosterHiz = 1; elDokun(y); if (y.soyle) y.soyle('merkur_yap'); },
     bitir() { if (G) { G.bitti = true; } },
     bosalt(y) { if (!G) return; G.parca.forEach(m => m.geometry.dispose()); G.T.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); if (o.dispose) o.dispose(); } }); [G.gok, G.koz, G.alev].concat(G.huz).forEach(o => { o.geometry.dispose(); o.material.dispose(); }); G.dokular.forEach(t => t.dispose()); G = null; B = null; },
     bilgi() { return G && B ? { ders: G.ders ? G.ders.ad : null, satir: G.r, N: B.N, kristal: G.kristal, toplam: B.toplam, hal: G.d, tokez: G.tok, sicak: G.sicakN || 0, ara: +(G.F.s / H - G.ciz).toFixed(2), balon: G.balonAl, sn: +G.t.toFixed(1) } : {}; }
   });
-  window.MERKUR = { get G() { return G; }, get B() { return B; }, hop: (a, b) => hop(G.y, a, b), AYAR };
+  window.MERKUR = { pencere() { const r = h0(G.r + 1); if (G.d !== 'bekle' || r < 0) return null; const L = B.L[r], z = L.z, x = oner().x; let t = 0; if (!acik(G.y, r, x)) return null; while (t < 6 && acik(G.y, r, x)) { L.z += YAVAS[G.y.kademe] / 60; t += 1 / 60; } L.z = z; return [r, L.t, t]; }, get G() { return G; }, get B() { return B; }, hop: (a, b) => hop(G.y, a, b), usta: g => { const h = usta(G.y, g || .2); return h && elYer(v3, h.x, .2, h.r * H); }, AYAR };
 })();

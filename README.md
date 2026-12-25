@@ -14,16 +14,16 @@ Gezegen bir listeden seçilmez; roketle yanına uçulur ve içine dalınır. Yol
 
 | Durak | Oyun | Parmak hareketi | Öğrenilen bilgi (örnek) |
 |---|---|---|---|
-| **Merkür** | Güneşten Hop! Gün doğumundan kaçılır; yuvarlanan kayalar kollanır, güneş dalgasında taşın arkasına saklanılır. | Dokun: ileri zıpla. Kaydır: yana zıpla. | Çok yavaş döner; güneş görmeyen çukurlarında buz vardır. |
-| **Venüs** | Rüzgâr Üfle. Balon yükselirken sondalar sepetle yakalanır; koyu bulutlar onları kapmaya çalışır. | Süpür: rüzgâr yap. | Gezegenlerin en sıcağıdır; binden fazla yanardağı vardır. |
-| **Dünya** | Uzay Kementi. Uzay çöpleri ağa alınır, kayan yıldız olur; pembe kalpli çalışan uydular yakalanmaz. | Çevresine halka çiz. | Küçük uzay çöpleri havaya girince yanıp yok olur. |
-| **Ay** | Dev Zıplayış. Trambolinden başlanır; uydu, uykucu balina, kuyruklu yıldız gibi sekiz basamakla gökyüzüne tırmanılır. Basamağın tam üstüne inilir, mor taştan kaçılır. | Tam yere değince dokun; havada kaydırıp takla at. | Ay'da altı kat daha yükseğe zıplanabilir. |
-| **Mars** | Tepe Uçuran Gezgin. Altı tekerlekli araç kum tepelerini, kanyonu ve yanardağ yamacını aşar; yarıkların ve kayaların üstünden atlar. Uçan robot dost eşlik eder. | İnişte basılı tut, tepede bırak. | Güneş sisteminin en yüksek yanardağı Mars'tadır. |
-| **Jüpiter** | Fırtına Sörfü. Bulut tünelinin duvarında kayılır; bulutların arasındaki boşluktan geçilir, uykulu buluta çarpılmaz. | Parmağı çember gibi çevir; altın halka parlayınca dokun. | Basacak yer yoktur; her yer gaz ve buluttur. |
+| **Merkür** | Güneşten Hop! Gün doğumundan hop hop kaçılır, yuvarlanan kayanın üstünde koşulur, kayan köprüden geçilir. | Dokun: o yana zıpla. | Çok yavaş döner; güneş görmeyen çukurlarında buz vardır. |
+| **Venüs** | Rüzgâr Üfle. Balon yükselirken sondalar sepetle yakalanır, mor bulutlardan uzak durulur. | Parmağın gösterdiği yana git. | Gezegenlerin en sıcağıdır; binden fazla yanardağı vardır. |
+| **Dünya** | Uzay Kementi. Uzay çöpleri ağa alınır, kayan yıldız olur; pembe kalpli çalışan uydular yakalanmaz. | Çevresinde kabaca dolan. | Küçük uzay çöpleri havaya girince yanıp yok olur. |
+| **Ay** | Dev Zıplayış. Feza kendiliğinden zıplar; gökteki basamaklara bir bir tırmanılır. | Sağa sola sürükle. | Ay'da altı kat daha yükseğe zıplanabilir. |
+| **Mars** | Uçan Gezgin. Altı tekerlekli araç kendi gider; altındaki minik roketlerle kum tepelerinin, yarıkların ve kayaların üstünden uçar. Uçan robot dost eşlik eder. | Bas uç, bırak in. | Güneş sisteminin en yüksek yanardağı Mars'tadır. |
+| **Jüpiter** | Fırtına Sörfü. Bulut tünelinin duvarında kayılır; bulutların arasındaki boşluktan geçilir, uykulu buluta çarpılmaz. | Parmağı nereye götürürsen oraya kay. | Basacak yer yoktur; her yer gaz ve buluttur. |
 | **Satürn** | Buz Halkası. Işık topu sektirilip halkadaki buzlar kırılır; top kaçarsa buzlar saçılır, geri toplanır. | Kızağı kaydır. | Halkaları sayısız buz parçasından oluşur. |
 | **Uranüs** | Koca Kartopu. Uydusu Miranda'da küçükler toplandıkça top büyür; buhar fışkırtan yerlerden ve iri mor toplardan kaçılır. | Her yöne sürükle. | Uranüs yan yatmış döner. |
-| **Neptün** | Elmas Kuyruğu. Pırıl'ın sırtında elmas toplanıp ışıklı halkaya götürülür; şimşeklerin arasından geçilir, mor bulut elmasları saçar. | Parmağını gezdir, peşinden gelsinler. | Bilim insanları, derinlerinde elmas yağdığını düşünüyor. |
-| **Plüton** | Kartopu Şenliği. Sevimli uzaylılarla kartopu oynanır; koşanlar ve buz kalkanlılar vardır, kalpli dosta atılmaz. | Fırlat; camdaki karı sil. | Kalp biçiminde kocaman bir buz ovası vardır. |
+| **Neptün** | Elmas Kuyruğu. Pırıl'ın sırtında elmas toplanıp ışıklı halkaya götürülür; sonraki oyunlarda şimşek kapısı gelir. | Parmağını gezdir, peşinden gelsinler. | Bilim insanları, derinlerinde elmas yağdığını düşünüyor. |
+| **Plüton** | Kartopu Şenliği. Sevimli uzaylılarla kartopu oynanır; sonraki oyunlarda kalpli dostlar ve kar tüneli gelir. | Kime dokunursan kartopu ona gider. | Kalp biçiminde kocaman bir buz ovası vardır. |
 
 Plüton başta uyur; beş ayrı durakta yıldız kazanılınca uyanır.
 

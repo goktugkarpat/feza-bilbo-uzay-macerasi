@@ -10,6 +10,9 @@ Feza 5 yaşında ve OKUMA BİLMİYOR: ekranda yazı yok (yalnız oyunun adı ve 
 - Kolay oyundan çabuk sıkılıyor: ilk tur bile biraz mücadele ister; zorluk görünmeden artar, zorlanınca yumuşar.
 - Çok dönen kamerayı sevmiyor. "Hızlı geçiyor, ne yapacağını anlamıyor": her oyun ilk saniyelerde kendini GÖSTERİR.
 - "Çok zor olmasın ama çok acayip kolay da olmasın" (25 Aralık 2026): ~20. sn'den sonra gerçek uğraş olsun; dokunmadan ilerlenmesin.
+- **Tek parmak, tek hareket** (25 Aralık 2026: "Mars aracının kontrolleri çok zor, bazı gezegenler anlaşılmıyor, 5 yaş için biraz zor"): her durakta tek hareket; el gösterir, çocuk yapana dek oyun bekler; dokunulmazsa ilerlemez. "Ne çok zor olsun ne de bir şey yapmadan kazanılsın." İkinci hareket ya da tam zamanlama EKLEME.
+- Söz dili 5 yaşa uygun: öldürmek, ölmek, düşman, silah gibi sözler yok; "yendin", "başardın", "yaramaz" olur.
+- **Bir kerelik sıfırlama:** ebeveyn istedi; `kayit.js` içindeki `sifir` işaretini (`2026-12-25`) DEĞİŞTİRME, yoksa bütün ilerleme yeniden silinir.
   Hatanın komik ama gerçek bedeli var (saçılır, geri toplanır). Yalnız yıldız sınırını yükseltmek yetmez.
 - "Ne yapacağını anlayabilsin; hem sesle hem görsel yardımla" (25 Aralık 2026): her yeni kural ilk gelişinde tek başına, yavaş ve bedelsiz gelir;
   söz (`ANLATICI.dikkat`) ile gösteren el AYNI anda. Tek seferde tek yenilik; hatanın nedeni görünsün.
@@ -35,8 +38,8 @@ Feza 5 yaşında ve OKUMA BİLMİYOR: ekranda yazı yok (yalnız oyunun adı ve 
   Ses, öteki yeni oyunlardaki gibi bilgisayarda çalışan VoxCPM2 kadın sesidir (Emel değil).
 - `deneme/` (tek parça deneme sayfaları), `uretim/` ve ses örneği (`sesler/.anlatici_ornek.flac`) GitHub'a gitmez, Dropbox'ta durur.
 - Eksik ya da bozuk dosya oyunu durdurmaz: `UZAY.bilgi().hatalar` ve `.eksik` boş olmalı.
-- **Ay:** 8 basamak yukarı tırmanma, her katta yeni yer; dokunmayan çocuk da yavaşça yükselir (yerinde sayma olmasın).
-- **Mars:** kum tepeleri → kanyon → yanardağ yamacı, sonunda büyük uçuş; robot dost eşlik eder (manzara hep değişsin).
+- **Ay:** 8 basamak yukarı tırmanma, her katta yeni yer; Feza kendiliğinden zıplar, çocuk yalnız yönlendirir.
+- **Mars:** kum tepeleri → kanyon → yanardağ yamacı, sonunda büyük uçuş; robot dost eşlik eder (manzara hep değişsin). Kumanda (ebeveyn eskisini çok zor buldu, 25 Aralık 2026): araç kendi gider, bas = uç, bırak = in; ikinci hareket ekleme.
 
 ## Kayıt
 - `localStorage.fezaUzay2`; yalnız `KAYIT` yazar. ANAHTARI DEĞİŞTİRME, yoksa Feza'nın yıldızları gider. `?sessiz` iken diske yazılmaz.

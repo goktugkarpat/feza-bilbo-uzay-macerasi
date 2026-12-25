@@ -133,9 +133,11 @@
   function buzKikir() { var P = BY.pluton; if (buz.tit > .5) return; buz.tit = 1; P.kilit = true; cal('buz', { guc: .7 }); cal('gulme', { hiz: 1.3 }); P.g.kipirt(.6); UO.patla(P.gx, P.gy, 12, ['#bdf0ff', '#ffffff'], 9, .8); var a = Math.atan2(R.y - P.gy, R.x - P.gx); R.vx = Math.cos(a) * 11; R.vy = Math.sin(a) * 11; R.pilot = null; UO.soyle('pluton_uyku'); }
   function uzak(d) { d.yakin = false; d.kilit = false; d.dol = 0; OLAY.emit('uzaklas', { yer: d.ad }); if (d === onerilen || !onerilen) onerilenBul(); }
   function inisDene(d, l, dt) {
-    var ic = Math.max(d.gr * .66, 1.35), P = GIRDI.p, istek = R.serbest && !R.binek && !R.pilot && l < ic && (R.bas ? Math.hypot(parmak.x - d.gx, parmak.y - d.gy) < Math.max(d.gr, 2) : !d.kilit && R.elle && R.hiz < 5 && Math.abs(d.gr) > 0);   // kalkıştan sonra hiç dokunulmadıysa çekim roketi kendiliğinden geri indirmesin
-    if (R.bas && l > ic * 1.3) d.kilit = false; if (d.kilit) istek = false; if (istek && d.ad === 'pluton' && !KAYIT.acik('pluton')) return buzKikir();
-    if (istek) { if (d.dol === 0) { cal('yukselen', { guc: .5 }); onKur(d); } d.dol = Math.min(1, d.dol + dt / .6); if (Math.random() < dt * 50) { var a = Math.random() * 6.28, h = d.gr + 1; UO.toz(0, d.gx + Math.cos(a) * h, d.gy + Math.sin(a) * h, .5, -Math.cos(a) * h * 1.6, -Math.sin(a) * h * 1.6, .55, d.renk, .5, { sur: 0 }); } if (d.dol >= 1) in_(d); } else d.dol = Math.max(0, d.dol - dt * 2.5);
+    var ic = Math.max(d.gr * 1.05, 2.1), P = GIRDI.p,   // gezegenin kıyısına değmek yeter
+      yanB = R.serbest && !R.binek && !R.pilot && !R.bas && R.elle && !d.kilit && !(cikis) && l < d.gr + 1.7 && R.hiz < 6 && d === R.yakin,   // yanında parmağını bırakan inmek istiyor
+      istek = R.serbest && !R.binek && !R.pilot && l < ic && (R.bas ? Math.hypot(parmak.x - d.gx, parmak.y - d.gy) < Math.max(d.gr, 2) : !d.kilit && R.elle && R.hiz < 6 && Math.abs(d.gr) > 0) || yanB;   // kalkıştan sonra hiç dokunulmadıysa çekim roketi kendiliğinden geri indirmesin
+    if (R.bas && l > d.gr * 1.1 + .6) d.kilit = false; if (d.kilit) istek = false; if (istek && d.ad === 'pluton' && !KAYIT.acik('pluton')) return buzKikir();
+    if (istek) { if (d.dol === 0) { cal('yukselen', { guc: .5 }); onKur(d); } d.dol = Math.min(1, d.dol + dt / (R.bas ? .45 : .8)); if (Math.random() < dt * 50) { var a = Math.random() * 6.28, h = d.gr + 1; UO.toz(0, d.gx + Math.cos(a) * h, d.gy + Math.sin(a) * h, .5, -Math.cos(a) * h * 1.6, -Math.sin(a) * h * 1.6, .55, d.renk, .5, { sur: 0 }); } if (d.dol >= 1) in_(d); } else d.dol = Math.max(0, d.dol - dt * 2.5);
   }
   var KAD = ['#ffb27a', '#e2ecff', '#ffd23a'], hy = null;
   function yakinHalka(d, dt) {
@@ -164,17 +166,18 @@
     if (bosta > (ders ? 6.5 : 7) && !R.binek && !B.oto) { bosta = 0; dersSoyle(); }
   }
   /* ilk uçuş dersi: söz ve el BİRLİKTE başlar; gezegen adı söz bitene dek bekler (e: 0 bekliyor · 1 söz istendi · 2 söylendi) */
-  function dersSoyle() { if (!ders) { elGoster(); return; } ders.n++; ders.t = 0; ders.el = false; ders.ist = true; if (ders.e < 1) ders.e = 1; if (ders.n < 4) UO.soyle('ucus_ilk', { oncelik: 3, omur: 6 }); else dersEl(); }
-  function dersEl() { if (!ders || ders.el) return; ders.el = true; if (!acik || suz || R.bas || R.binek) return; bosta = 0; elGoster(); elD = 1.9; }
+  function dersSoyle() { if (!ders) { elGoster(); return; } ders.n++; ders.t = 0; ders.el = false; ders.ist = true; if (ders.e < 1) ders.e = 1; /* önce 'gezdir' + sürükleyen el, sonra 'gezegene dokun' + dokunan el; sırayla sürer. Çocuk uçmayı öğrendiyse hemen iniş ipucu */ ders.in = R.elle || ders.n % 2 === 0; if (ders.n > 6 || !UO.soyle(ders.in ? 'ucus_in' : 'ucus_ilk', { oncelik: 3, omur: 6, hemen: true })) { if (ders.n > 6) dersEl(); } }
+  function dersEl() { if (!ders || ders.el) return; ders.el = true; if (!acik || suz || R.bas || R.binek) return; bosta = 0; if (ders.in) { elDokun(onerilen || R.yakin || BY.dunya); return; } elGoster(); elD = 1.9; }
   function dersBitti() { if (!ders) return; ders.e = 2; ders.ist = false; D.forEach(function (d) { if (d.adBek) { d.adBek = false; if (d.yakin && acik && !suz) OLAY.emit('yaklas', { yer: d.ad }); } }); }
   function dersAdim(dt) {
     if (ders) { ders.t += dt; if (ders.ist && !ders.el && ders.t > 4) dersEl(); if (ders.e < 2 && ders.t > 9) dersBitti(); }
     var y = R.yakin; if (!y || !R.elle || R.binek || R.pilot || y.dol > 0 || inN > 2 || KAYIT.toplam() || !KAYIT.acik(y.ad)) { inT = Math.min(inT, 0); return; } inT += dt;
     if (inT > 3 && !(ders && ders.e < 2)) { inT = -9; inN++; UO.soyle('ucus_in', { omur: 3 }); if (!R.bas) { bosta = 0; elDokun(y); } }   // yaklaştı ama inmedi: nasıl inileceğini söyle, göster
   }
-  OLAY.on('soz', function (v) { if (!ders || !v || v.anahtar !== 'ucus_ilk') return; if (v.evre === 'basla') dersEl(); else dersBitti(); });
+  OLAY.on('soz', function (v) { if (!ders || !v || v.anahtar !== 'ucus_ilk' && !(v.anahtar === 'ucus_in' && ders.in)) return; if (v.evre === 'basla') dersEl(); else dersBitti(); });
   function elDokun(d) { if (!d || !window.ARAYUZ || !ARAYUZ.el) return; ARAYUZ.el([[(kis(d.gx, K.x - GO.en * .4, K.x + GO.en * .4) - K.x) / GO.en * MV.en + MV.en / 2, MV.boy / 2 - (kis(d.gy, K.y - GO.boy * .36, K.y + GO.boy * .36) - K.y) / GO.boy * MV.boy]], { tur: 'dokun', sure: .8, tekrar: 2 }); }   // iniş: gezegene dokun
-  function elGoster() { var d = onerilen || BY.dunya; if (!window.ARAYUZ || !ARAYUZ.el) return; var ex = function (x, y) { return [(x - K.x) / GO.en * MV.en + MV.en / 2, MV.boy / 2 - (y - K.y) / GO.boy * MV.boy]; }, a = ex(R.x, R.y), b = ex(kis(d.gx, K.x - GO.en * .4, K.x + GO.en * .4), kis(d.gy, K.y - GO.boy * .36, K.y + GO.boy * .36)); var ux = b[0] - a[0], uy = b[1] - a[1], uz = Math.sqrt(ux * ux + uy * uy) || 1, bs = Math.min(uz * .4, 1.7 / GO.boy * MV.boy); a[0] += ux / uz * bs; a[1] += uy / uz * bs; /* iz Feza'nın yüzünden geçmesin */ ARAYUZ.el([a, b], { tur: 'surukle', sure: 1.6 }); }
+  function elGoster() { var d = onerilen || BY.dunya; if (!window.ARAYUZ || !ARAYUZ.el) return; var ex = function (x, y) { return [(x - K.x) / GO.en * MV.en + MV.en / 2, MV.boy / 2 - (y - K.y) / GO.boy * MV.boy]; }, a = ex(R.x, R.y), b = ex(kis(d.gx, K.x - GO.en * .4, K.x + GO.en * .4), kis(d.gy, K.y - GO.boy * .36, K.y + GO.boy * .36)); var ux = b[0] - a[0], uy = b[1] - a[1], uz = Math.sqrt(ux * ux + uy * uy) || 1, bs = Math.min(uz * .4, 1.7 / GO.boy * MV.boy); a[0] += ux / uz * bs; a[1] += uy / uz * bs; /* iz Feza'nın yüzünden geçmesin */ ARAYUZ.el([a, b], { tur: 'surukle', sure: 1.6 });
+    if (ders && !R.elle && !R.binek) { var gx = d.gx - R.x, gy = d.gy - R.y, gl = Math.hypot(gx, gy) || 1, m = Math.min(4, gl - d.gr - 2.6); if (m > .8) R.pilot = { x: R.x + gx / gl * m, y: R.y + gy / gl * m, t: -.3 }; } }   // ilk gösterişte roket de elin peşinden gider
 
   /* ---------- roketin görünüşü: yatış, esneme, alev ---------- */
   function gorunus() { roket(1 / 60, cikis ? .25 : 1, .1); }

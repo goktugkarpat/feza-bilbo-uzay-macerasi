@@ -3,7 +3,7 @@
    Eski önbellekleri silerken YALNIZ 'feza-uzay-' ile başlayanları siler (aynı sitedeki diğer oyunlara dokunmaz). */
 'use strict';
 const PREFIX = 'feza-uzay-';
-const SURUM = 'def16d5cf9';
+const SURUM = '675b19f4b6';
 const CACHE = PREFIX + 'v' + SURUM;
 const DOSYALAR = [
   './',

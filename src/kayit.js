@@ -4,7 +4,7 @@
    KAYIT.kesifEkle(id) → yeni mi · KAYIT.kesifVar(id) · KAYIT.kesifSonraki(ad) → 'mars_2' | null · KAYIT.acik(ad) · KAYIT.roket() / KAYIT.roket({boya, parca}) · KAYIT.son(ad?) · KAYIT.sil() */
 (function () {
   'use strict';
-  var AD = 'fezaUzay2', B = UZAY.bayrak, SIRA = ['merkur', 'venus', 'dunya', 'ay', 'mars', 'jupiter', 'saturn', 'uranus', 'neptun', 'pluton'];
+  var AD = 'fezaUzay2', SIFIR = '2026-12-25', B = UZAY.bayrak, SIRA = ['merkur', 'venus', 'dunya', 'ay', 'mars', 'jupiter', 'saturn', 'uranus', 'neptun', 'pluton'];
   var ESIK = [3, 7, 12, 18, 25, 33, 42, 52, 63, 75, 90], bellek = null;
   function sayi(x, a, b, y) { x = +x; return isFinite(x) ? MV.kis(Math.round(x), a, b) : y; }
   function yerDuzelt(o) { o = o && typeof o === 'object' ? o : {}; var y = Array.isArray(o.yildiz) ? o.yildiz : []; o.kademe = sayi(o.kademe, 0, 2, 0); o.yildiz = [sayi(y[0], 0, 3, 0), sayi(y[1], 0, 3, 0), sayi(y[2], 0, 3, 0)]; o.oyun = sayi(o.oyun, 0, 1e6, 0); o.rekor = isFinite(+o.rekor) ? +o.rekor || 0 : 0; o.zor = sayi(o.zor, -2, 6, 0); return o; }
@@ -14,7 +14,9 @@
   }
   function oku() {
     if (bellek) return bellek; var o = null; if (!MV.sessiz) try { o = JSON.parse(localStorage.getItem(AD)); } catch (e) { }
-    bellek = duzelt(o); var n = B.yildiz; if (n > 0) for (var k = 0; k < 3; k++) for (var i = 0; i < 10 && n > 0; i++) { var v = Math.min(3, n), y = bellek.yer[SIRA[i]]; y.yildiz[k] = v; n -= v; if (v === 3 && k < 2) y.kademe = k + 1; if (!y.oyun) y.oyun = 1; }
+    /* bir kerelik sıfırlama (ebeveyn istedi, 25 Aralık 2026): kayıtta bu işaret yoksa eski ilerleme bir kez silinir. İşareti DEĞİŞTİRME, yoksa her şey yeniden silinir */
+    var sifirla = !o || typeof o !== 'object' || o.sifir !== SIFIR; if (sifirla) o = { sifir: SIFIR };
+    bellek = duzelt(o); if (sifirla) yaz(); var n = B.yildiz; if (n > 0) for (var k = 0; k < 3; k++) for (var i = 0; i < 10 && n > 0; i++) { var v = Math.min(3, n), y = bellek.yer[SIRA[i]]; y.yildiz[k] = v; n -= v; if (v === 3 && k < 2) y.kademe = k + 1; if (!y.oyun) y.oyun = 1; }
     if (B.yildiz > 0) parcaEsle(); return bellek;
   }
   function yaz() { if (MV.sessiz) return; try { localStorage.setItem(AD, JSON.stringify(bellek)); } catch (e) { } }
@@ -40,6 +42,6 @@
       var id = K.kesifSonraki(ad); if (id) { K.kesifEkle(id); c.kesif = id; } yaz();
       if (c.kademeAtladi) OLAY.emit('kademe', { yer: ad, k: y.kademe }); c.parcalar.forEach(function (p) { OLAY.emit('parca', { ad: p }); }); if (c.plutonAcildi) OLAY.emit('plutonAcildi'); return c;
     },
-    sil: function () { bellek = duzelt(null); yaz(); }
+    sil: function () { bellek = duzelt({ sifir: SIFIR }); yaz(); }
   };
 })();

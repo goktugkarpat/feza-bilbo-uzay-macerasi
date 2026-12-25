@@ -105,7 +105,7 @@
     gayzer: TON + 'c=mix(R(236.,120.,92.),R(255.,206.,150.),smoothstep(.05,.45,p.y+gt*.2)); c=mix(c,R(170.,70.,120.),smoothstep(.3,.1,abs(fract(p.y*5.+gt)-.5))*.35); if(vU.x>1.) c=mix(R(255.,240.,130.),R(255.,110.,40.),smoothstep(.05,.34,length(p.xz))); if(vU.x>2.) c=mix(R(222.,236.,255.),vec3(1.),gt); isl=.5;',
     yildiz: 'c=mix(R(255.,170.,20.),R(255.,232.,90.),smoothstep(.45,1.05,p.y)); c=mix(c,vec3(1.,1.,.8),smoothstep(.75,1.,sin(p.x*5.+p.y*6.+uT*5.))*.6); isl=1.;'
   };
-  var KAPALI = 'float lm=dot(c,vec3(.3,.5,.2)); c=mix(mix(vec3(lm),c,.42)*R(150.,136.,226.)*1.25+R(30.,20.,90.)*.5,c,uAc); isl*=.35+.65*uAc; c=mix(c,R(112.,116.,214.),smoothstep(.42,1.,vUz/uUfuk)*.62);';
+  var KAPALI = 'float lm=dot(c,vec3(.3,.5,.2)); c=mix(mix(vec3(lm),c,.25)*R(132.,92.,214.)*1.15+R(46.,14.,110.)*.5,c,uAc); isl*=.35+.65*uAc; c=mix(c,R(112.,116.,214.),smoothstep(.42,1.,vUz/uUfuk)*.62);';
   var geo = {};
   /* bir türün çoğaltılmış ağı. dünya: true → sarılır/bükülür; false → topun üstü (düz) */
   function cok(ad, n, dunya, uAc) {

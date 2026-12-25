@@ -40,22 +40,22 @@
     const mats={
       ground:new T.MeshStandardMaterial({color:0xffffff,map:pbr.soilColor||sandTexture,normalMap:pbr.soilNormal||null,normalScale:new T.Vector2(.6,.6),roughnessMap:pbr.soilRoughness||null,bumpMap:pbr.soilNormal?null:sandTexture,bumpScale:.025,vertexColors:true,roughness:.98}),
       rock:new T.MeshStandardMaterial({color:0xffffff,map:pbr.rockColor||strataTexture,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.78,.78),roughnessMap:pbr.rockRoughness||null,bumpMap:pbr.rockNormal?null:strataTexture,bumpScale:.03,vertexColors:true,roughness:.98}),
-      sand:new T.MeshStandardMaterial({color:0xc78361,map:pbr.soilColor||sandTexture,normalMap:pbr.soilNormal||null,normalScale:new T.Vector2(.28,.28),roughness:.98}),
-      dunes:new T.MeshStandardMaterial({color:0xd0a274,map:pbr.sandColor||rippleTexture,normalMap:pbr.sandNormal||null,normalScale:new T.Vector2(.85,.85),roughnessMap:pbr.sandRoughness||null,bumpMap:pbr.sandNormal?null:rippleTexture,bumpScale:.025,roughness:.98,transparent:true,opacity:1,depthWrite:false,vertexColors:true}),
-      basalt:new T.MeshStandardMaterial({color:0x53484d,roughness:.97}),
-      cream:new T.MeshStandardMaterial({color:0xece9dd,map:paintTexture,roughness:.52,metalness:.16}),
-      teal:new T.MeshStandardMaterial({color:0x347b82,roughness:.47,metalness:.25}),
-      orange:new T.MeshStandardMaterial({color:0xd78650,roughness:.53,metalness:.08}),
-      metal:new T.MeshStandardMaterial({color:0x586777,roughness:.38,metalness:.62}),
-      dark:new T.MeshStandardMaterial({color:0x263541,roughness:.62,metalness:.3}),
-      ice:new T.MeshStandardMaterial({color:0x9cd9e5,map:pbr.iceColor||iceTexture,normalMap:pbr.iceNormal||null,normalScale:new T.Vector2(.22,.22),roughnessMap:pbr.iceRoughness||null,bumpMap:pbr.iceNormal?null:iceTexture,bumpScale:.025,roughness:.85,metalness:.04}),
-      blueIce:new T.MeshStandardMaterial({color:0x69bad3,roughness:.3,metalness:.12,flatShading:true}),
-      paleIce:new T.MeshStandardMaterial({color:0xbce9ef,roughness:.24,metalness:.1,flatShading:true}),
-      glow:new T.MeshBasicMaterial({color:0x8ce4eb}),
-      warmGlow:new T.MeshBasicMaterial({color:0xffdfab}),
-      rail:new T.MeshStandardMaterial({color:0xc7cecd,roughness:.37,metalness:.72}),
-      window:new T.MeshBasicMaterial({color:0xffdab0}),
-      solar:new T.MeshStandardMaterial({color:0x294f69,metalness:.65,roughness:.28}),
+      sand:new T.MeshStandardMaterial({color:0xffa880,map:pbr.soilColor||sandTexture,normalMap:pbr.soilNormal||null,normalScale:new T.Vector2(.28,.28),roughness:.90}),
+      dunes:new T.MeshStandardMaterial({color:0xffc694,map:pbr.sandColor||rippleTexture,normalMap:pbr.sandNormal||null,normalScale:new T.Vector2(.85,.85),roughnessMap:pbr.sandRoughness||null,bumpMap:pbr.sandNormal?null:rippleTexture,bumpScale:.025,roughness:.90,transparent:true,opacity:1,depthWrite:false,vertexColors:true}),
+      basalt:new T.MeshStandardMaterial({color:0x7e587c,roughness:.88}),
+      cream:new T.MeshStandardMaterial({color:0xfff7e8,map:paintTexture,roughness:.44,metalness:.1}),
+      teal:new T.MeshStandardMaterial({color:0x2cd4c4,roughness:.4,metalness:.18}),
+      orange:new T.MeshStandardMaterial({color:0xff8547,roughness:.45,metalness:.06}),
+      metal:new T.MeshStandardMaterial({color:0x6c7c98,roughness:.36,metalness:.55}),
+      dark:new T.MeshStandardMaterial({color:0x34234c,roughness:.56,metalness:.22}),
+      ice:new T.MeshStandardMaterial({color:0xa2ecfa,map:pbr.iceColor||iceTexture,normalMap:pbr.iceNormal||null,normalScale:new T.Vector2(.22,.22),roughnessMap:pbr.iceRoughness||null,bumpMap:pbr.iceNormal?null:iceTexture,bumpScale:.025,roughness:.76,metalness:.04}),
+      blueIce:new T.MeshStandardMaterial({color:0x6ad4f2,roughness:.26,metalness:.1,flatShading:true}),
+      paleIce:new T.MeshStandardMaterial({color:0xd2f8ff,roughness:.22,metalness:.08,flatShading:true}),
+      glow:new T.MeshBasicMaterial({color:0x88f7ff}),
+      warmGlow:new T.MeshBasicMaterial({color:0xffe896}),
+      rail:new T.MeshStandardMaterial({color:0xdbe4ea,roughness:.34,metalness:.66}),
+      window:new T.MeshBasicMaterial({color:0xffe4a0}),
+      solar:new T.MeshStandardMaterial({color:0x2f6094,metalness:.58,roughness:.26}),
     };
     function mesh(g,m,x,y,z,parent=root,shadow=true){const o=new T.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o;}
     function box(w,h,d,m,x,y,z,parent){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,parent);}
@@ -114,9 +114,10 @@
         station.add(joined);
       }
     }
-    function groundPlinth(parent,radius,top){const n=64,p=[],c=[],uv=[],ix=[],side=new T.Color(0xa97a5c),cap=new T.Color(0xc29a73);for(let k=0;k<2;k++)for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,r=radius*(k?1:1.05),x=Math.cos(a)*r,z=Math.sin(a)*r,y=k?top:Math.min(top-.05,height(parent.position.x+x,parent.position.z+z)-parent.position.y-.05);p.push(x,y,z);const color=k?cap:side;c.push(color.r,color.g,color.b);uv.push(j/n*radius*Math.PI/2,y/2.7);if(k===0&&j<n){const a0=j,b0=j+n+1;ix.push(a0,b0,a0+1,a0+1,b0,b0+1);}}const center=p.length/3;p.push(0,top,0);c.push(cap.r,cap.g,cap.b);uv.push(0,0);for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,x=Math.cos(a)*radius,z=Math.sin(a)*radius;p.push(x,top,z);c.push(cap.r,cap.g,cap.b);uv.push(x/2.7,z/2.7);}for(let j=0;j<n;j++)ix.push(center,center+j+2,center+j+1);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();mesh(g,mats.rock,0,0,0,parent);}
+    function groundPlinth(parent,radius,top){const n=64,p=[],c=[],uv=[],ix=[],side=new T.Color(0xf29478),cap=new T.Color(0xffc99e);for(let k=0;k<2;k++)for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,r=radius*(k?1:1.05),x=Math.cos(a)*r,z=Math.sin(a)*r,y=k?top:Math.min(top-.05,height(parent.position.x+x,parent.position.z+z)-parent.position.y-.05);p.push(x,y,z);const color=k?cap:side;c.push(color.r,color.g,color.b);uv.push(j/n*radius*Math.PI/2,y/2.7);if(k===0&&j<n){const a0=j,b0=j+n+1;ix.push(a0,b0,a0+1,a0+1,b0,b0+1);}}const center=p.length/3;p.push(0,top,0);c.push(cap.r,cap.g,cap.b);uv.push(0,0);for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,x=Math.cos(a)*radius,z=Math.sin(a)*radius;p.push(x,top,z);c.push(cap.r,cap.g,cap.b);uv.push(x/2.7,z/2.7);}for(let j=0;j<n;j++)ix.push(center,center+j+2,center+j+1);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();mesh(g,mats.rock,0,0,0,parent);}
     function groundStairs(parent,start,end,width,count,deckTop){const first=deckTop-.12,last=Math.min(first-.14,height(parent.position.x,parent.position.z+end)-parent.position.y+.14);for(let i=0;i<count;i++){const f=i/(count-1),z=mix(start,end,f),top=mix(first,last,f),floor=height(parent.position.x,parent.position.z+z)-parent.position.y-.035,h=Math.max(.09,top-floor);box(width,h,.58,mats.cream,0,top-h*.5,z,parent);}}
-    const rustA=new T.Color(0xb76e52), rustB=new T.Color(0xd69a70), iceCol=new T.Color(0x79a6bc), tmpCol=new T.Color(),duneCol=new T.Color(0xd6a06e),dustCol=new T.Color(0xc29b89),gravelCol=new T.Color(0x8a5a4c),ochreCol=new T.Color(0xe2ab78),trailCol=new T.Color(0xe0b48c);
+    // Luminous sunlit peach-coral & warm apricot Mars palette (rosy-plum shadows, zero muddy brown).
+    const rustA=new T.Color(0xf4886c), rustB=new T.Color(0xffc690), iceCol=new T.Color(0x76e0f0), tmpCol=new T.Color(),duneCol=new T.Color(0xffcd94),dustCol=new T.Color(0xffc6bc),gravelCol=new T.Color(0xc47388),ochreCol=new T.Color(0xffd896),trailCol=new T.Color(0xffe4c6);
     function terrain(){
       for(let start=-45;start<555;start+=20){const zRows=[-42,-36,-30,-24,-20,-16,-12,-9,-7,-5,-4.5,-4,-3.5,-3,-2.5,-2,-1.5,-1,-.5,0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5,7,9,12,16,20,25,32,42],xs=40,zs=zRows.length-1,pos=[],col=[],uv=[],norm=[],idx=[];
         for(let i=0;i<=xs;i++){const x=start+i*.5;for(let j=0;j<=zs;j++){const z=zRows[j],y=height(x,z);pos.push(x,y,z);
@@ -132,7 +133,7 @@
     // so a visible ridge never pulls a nearby, finely tessellated terrain chunk into view.
     {
       // Near rows keep the rusty soil tone, so far cliffs visibly stand on ground instead of pale haze.
-      const rows=[-104,-80,-60,-49,-41.5],shelfAir=[1,.82,.5,.24,.12],shelfSoil=new T.Color(0xb47a5d),shelfTone=new T.Color(),p=[],colors=[],uv=[],ix=[],cols=300;
+      const rows=[-104,-80,-60,-49,-41.5],shelfAir=[1,.82,.5,.24,.12],shelfSoil=new T.Color(0xf5997d),shelfTone=new T.Color(),p=[],colors=[],uv=[],ix=[],cols=300;
       for(let i=0;i<=cols;i++){const x=-45+i*2;for(let j=0;j<rows.length;j++){
         const z=rows[j],y=height(x,z)-(j===rows.length-1?.16:.06);
         shelfTone.copy(shelfSoil).lerp(ochreCol,.18+.14*Math.sin(x*.047+z*.21)).lerp(dustCol,shelfAir[j]);
@@ -149,9 +150,9 @@
     }
     // The sky is an atmospheric gradient, with a broad sun and dust-colored horizon.
     // Thinner haze keeps far cliffs crisp; distant ridges carry their own baked air colour below.
-    const FOG_BASE=.0058;
-    scene.background=new T.Color(0xd1a297);scene.fog=new T.FogExp2(0xd1a297,FOG_BASE);
-    const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color(0x6c768f)},horizon:{value:new T.Color(0xe2b6a0)},low:{value:new T.Color(0xc48771)},drift:{value:0}},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 horizon;uniform vec3 low;uniform float drift;void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=mix(horizon,top,smoothstep(.0,.13,h)*.82+.18*pow(max(h,0.),.38));c=mix(c,low,(1.-smoothstep(-.22,0.,h)));float sun=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),550.);float haze=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),7.);float blue=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),26.);float rose=exp(-pow((h-.035)/.03,2.));c+=vec3(.22,.14,.07)*haze*.6+vec3(-.05,.10,.24)*blue+vec3(.10,.03,.05)*rose+vec3(.55,.48,.33)*sun;vec2 q=d.xz/(h+.16)+vec2(drift,drift*.31);float w=sin(q.x*1.3+sin(q.y*2.1)*1.4)*sin(q.y*.9+q.x*.35)+.5*sin(q.x*3.1-q.y*1.7+sin(q.x*.7))+.28*sin(q.x*6.3+q.y*4.1+drift*1.7)*sin(q.y*5.2-q.x*2.3);float cl=smoothstep(.16,1.,w)*smoothstep(.012,.06,h)*(1.-smoothstep(.22,.55,h));vec3 cc=mix(mix(horizon,vec3(.80,.62,.62),.45),vec3(1.,.95,.88),smoothstep(.35,1.25,w))+vec3(.16,.09,.03)*haze;c=mix(c,cc,cl*.68);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}',toneMapped:false});
+    const FOG_BASE=.0048;
+    scene.background=new T.Color(0xf7c0b2);scene.fog=new T.FogExp2(0xf7c0b2,FOG_BASE);
+    const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{top:{value:new T.Color(0x635fb0)},horizon:{value:new T.Color(0xffcca8)},low:{value:new T.Color(0xf89f86)},drift:{value:0}},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vP;uniform vec3 top;uniform vec3 horizon;uniform vec3 low;uniform float drift;void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=mix(horizon,top,smoothstep(.0,.13,h)*.82+.18*pow(max(h,0.),.38));c=mix(c,low,(1.-smoothstep(-.22,0.,h)));float sun=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),480.);float haze=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),7.);float blue=pow(max(dot(d,normalize(vec3(-.55,.33,-.7))),0.),26.);float rose=exp(-pow((h-.045)/.04,2.));c+=vec3(.24,.15,.08)*haze*.65+vec3(.02,.08,.22)*blue+vec3(.16,.05,.09)*rose+vec3(.60,.52,.36)*sun;vec2 q=d.xz/(h+.16)+vec2(drift,drift*.31);float w=sin(q.x*1.3+sin(q.y*2.1)*1.4)*sin(q.y*.9+q.x*.35)+.5*sin(q.x*3.1-q.y*1.7+sin(q.x*.7))+.28*sin(q.x*6.3+q.y*4.1+drift*1.7)*sin(q.y*5.2-q.x*2.3);float cl=smoothstep(.16,1.,w)*smoothstep(.012,.06,h)*(1.-smoothstep(.22,.55,h));vec3 cc=mix(mix(horizon,vec3(1.,.78,.78),.55),vec3(1.,.97,.92),smoothstep(.35,1.25,w))+vec3(.18,.11,.05)*haze;c=mix(c,cc,cl*.72);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}',toneMapped:false});
     const sky=mesh(new T.SphereGeometry(1100,32,16),skyMat,250,0,0,root,false);sky.renderOrder=-1000;sky.frustumCulled=false;
     // Magic twilight overhead: twinkling stars, Phobos and Deimos, and a rare slow shooting star.
     // The shared sky draws behind every cliff; its stars add light, so they fade into the bright dusty horizon.
@@ -161,13 +162,12 @@
       bodies:[{preset:'phobos',screen:[.71,.095],size:.125,light:[-1,.32],spin:.012,ambient:.42,colors:['#d9c2b0','#ad9483','#8a7464'],halo:'#ffd9e0',haloAmount:.4,alpha:.88},
               {preset:'deimos',screen:[.27,.085],size:.065,light:[-1,.32],spin:.02,ambient:.45,colors:['#e6d4c2','#bba795','#988472'],halo:'#ffe2e8',haloAmount:.4,alpha:.85}]}):null;
     if(magicSky)magicSky.group.traverse(o=>{if(o.isPoints){o.material.transparent=true;o.material.blending=T.AdditiveBlending;magicStars=o.material;}});
-    const hemi=new T.HemisphereLight(0xc2d0e4,0x9a5640,1.95);scene.add(hemi);
+    const hemi=new T.HemisphereLight(0xe4e0ff,0xe07e6c,2.2);scene.add(hemi);
     const shadowSize=M.device?.tablet ? 1024 : 2048;
-    const sun=new T.DirectionalLight(0xffdfb6,3.1);sun.position.set(-30,52,28);sun.target.position.set(10,0,-4);sun.castShadow=true;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-18;sun.shadow.camera.near=1;sun.shadow.camera.far=120;sun.shadow.normalBias=.045;sun.shadow.bias=-.0002;sun.shadow.radius=3;scene.add(sun,sun.target);
-    const fill=new T.DirectionalLight(0x9ab8d7,.8);fill.position.set(35,18,-30);scene.add(fill);
-    // Far ridgelines use restrained tones and coherent layered silhouettes.
-    // Each layer is pre-mixed with the dusty air, so depth reads without a thick fog.
-    const airTint=new T.Color(0xdcae9d);
+    const sun=new T.DirectionalLight(0xffe9c2,3.25);sun.position.set(-30,52,28);sun.target.position.set(10,0,-4);sun.castShadow=true;sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-18;sun.shadow.camera.near=1;sun.shadow.camera.far=120;sun.shadow.normalBias=.045;sun.shadow.bias=-.0002;sun.shadow.radius=3;scene.add(sun,sun.target);
+    const fill=new T.DirectionalLight(0xc8bdf6,.98);fill.position.set(35,18,-30);scene.add(fill);
+    // Far ridgelines use joyful storybook pastel-coral & peach-apricot silhouettes.
+    const airTint=new T.Color(0xffc9bc);
     function ridge(z,base,h,matSeed){
       const nx=180,nz=10,depth=z<-90?40:z<-60?30:22,p=[],c=[],uv=[],idx=[],color=new T.Color(matSeed).lerp(airTint,z<-90?.42:z<-60?.24:.08);
       for(let i=0;i<=nx;i++){const x=-120+i*4,q=i*2/3;for(let j=0;j<=nz;j++){const f=j/nz,zz=z-depth*.5+f*depth,spine=.45+.08*Math.sin(q*.23),ridgeProfile=Math.pow(Math.max(0,Math.sin(Math.PI*f)),.8),peak=base+h*(.44+.21*Math.sin(q*.19+f*.8)+.14*Math.sin(q*.47+1.7)+.09*Math.sin(q*.83+f*1.3));
@@ -180,8 +180,8 @@
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();mesh(g,ridgeMat,0,0,0,root,false);
     }
     // One shared surface for all three far layers: a light rock relief catches the sun without busy pebbles.
-    const ridgeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:1,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.5,.5)});
-    ridge(-105,2,17,0xc4a5a0);ridge(-72,0,12,0xbb9285);ridge(-45,-2,8,0xb0826c);
+    const ridgeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.5,.5)});
+    ridge(-105,2,17,0xeaaac2);ridge(-72,0,12,0xf49d94);ridge(-45,-2,8,0xf89476);
     function mesa(x,z,w,h,d,s){
       // The foot sinks below the lowest soil it covers, so no sky shows under a cliff; its top stays put.
       let low=height(x,z)-.85;
@@ -189,7 +189,7 @@
       // Low, wide far mesas get a soil-toned scree skirt so they rest on the plain instead of hovering.
       const talus=clamp((w/h-1.6)/1.6,0,1);h+=height(x,z)-.85-low;
       const p=[],cols=[],uv=[],ind=[],n=40,rings=23,bottom=low,perimeter=Math.PI*(w+d)*.5,mode=Math.floor(s*3)%3;
-      const base=new T.Color(0xb97d5d),light=new T.Color(0xcda17c),shade=new T.Color(0x9c664e),color=new T.Color();
+      const base=new T.Color(0xf59272),light=new T.Color(0xffcd98),shade=new T.Color(0xc96e82),color=new T.Color();
       for(let k=0;k<rings;k++){const f=k/(rings-1),wall=mode===0?mix(1.04,.82,smooth(f)):mode===1?mix(1.10,.66,Math.pow(f,.7)):1.02-.16*f-.08*Math.sin(Math.PI*f),foot=(.22+talus*.3)*(1-smooth(f/(.28+talus*.06)));
         for(let j=0;j<=n;j++){const a=j/n*Math.PI*2,macro=.075*Math.sin(a*3+s)+.052*Math.sin(a*5+s*2)+.023*Math.sin(a*11+f*4+s),gully=-.095*Math.pow(Math.max(0,Math.sin(a*7+s+f*.3)),6)*Math.sin(Math.PI*f),fine=.018*Math.sin(a*17+f*13+s),bedding=.042*Math.sin(f*26+s+.6*Math.sin(a*3))+.019*Math.sin(f*47+s*.42),
               recess=.16*smooth((Math.cos(a+s*.58)-.30)/.70)*smooth((f-.27)/.64),
@@ -201,7 +201,7 @@
       }
       // Planar UVs on the top keep distant cliffs from showing stretched fans
       // when a sunlit dust front passes behind the rim.
-      const capStart=p.length/3,cap=new T.Color(0xc49a75);
+      const capStart=p.length/3,cap=new T.Color(0xffd2a0);
       for(let ring=0;ring<2;ring++)for(let j=0;j<n;j++) {
         const k=((rings-1)*(n+1)+j)*3,a=j/n*Math.PI*2,rr=ring?.64:1;
         const xx=x+(p[k]-x)*rr,zz=z+(p[k+2]-z)*rr,yy=ring?mix(bottom+h*.982,p[k+1],.53)+h*.013*Math.sin(a*3+s):p[k+1];
@@ -216,7 +216,7 @@
     formations.forEach((a,i)=>mesa(...a,i*.87));mesa(244,-7,8,9.2,7,92);mesa(352,-7.8,8,8.8,7.5,93);
     for(let i=0;i<8;i++){const x=range(44,120);mesa(x,range(-36,-28),range(5,10),range(8,17),range(5,9),i+10);}
     // One asymmetric wind-carved arch is a landmark among the canyon's freestanding pillars.
-    {const sh=new T.Shape();sh.moveTo(-7.5,0);sh.lineTo(-7.2,1.6);sh.lineTo(-6.6,3.1);sh.lineTo(-6.6,4.8);sh.bezierCurveTo(-6.3,10.5,4.9,10.1,6.2,4.3);sh.lineTo(6.8,3.1);sh.lineTo(6.35,1.7);sh.lineTo(7.1,0);sh.lineTo(3.65,0);sh.lineTo(3.35,1.15);sh.lineTo(3.8,2.7);sh.lineTo(3.45,3.9);sh.bezierCurveTo(2.9,7.3,-3.5,7.6,-3.75,4.2);sh.lineTo(-4.1,2.7);sh.lineTo(-3.85,1.3);sh.lineTo(-4.1,0);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:3.1,bevelEnabled:true,bevelThickness:.24,bevelSize:.22,bevelSegments:2,steps:1,curveSegments:14}),gp=g.getAttribute('position');for(let i=0;i<gp.count;i++){const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);gp.setXYZ(i,x+.14*Math.sin(y*1.7+x*.7)+.07*Math.cos(x*4+y*2),y+.13*Math.sin(x*1.2)+.08*Math.sin(x*3+y*.4),z);}g.computeVertexNormals();const u=g.getAttribute('uv');for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/9,u.getY(i)/8);const mat=new T.MeshStandardMaterial({color:0xb67c5b,map:pbr.rockColor||strataTexture,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.7,.7),roughnessMap:pbr.rockRoughness||null,roughness:.98});mesh(g,mat,91,ground(91)-.4,-16.2);}
+    {const sh=new T.Shape();sh.moveTo(-7.5,0);sh.lineTo(-7.2,1.6);sh.lineTo(-6.6,3.1);sh.lineTo(-6.6,4.8);sh.bezierCurveTo(-6.3,10.5,4.9,10.1,6.2,4.3);sh.lineTo(6.8,3.1);sh.lineTo(6.35,1.7);sh.lineTo(7.1,0);sh.lineTo(3.65,0);sh.lineTo(3.35,1.15);sh.lineTo(3.8,2.7);sh.lineTo(3.45,3.9);sh.bezierCurveTo(2.9,7.3,-3.5,7.6,-3.75,4.2);sh.lineTo(-4.1,2.7);sh.lineTo(-3.85,1.3);sh.lineTo(-4.1,0);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:3.1,bevelEnabled:true,bevelThickness:.24,bevelSize:.22,bevelSegments:2,steps:1,curveSegments:14}),gp=g.getAttribute('position');for(let i=0;i<gp.count;i++){const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);gp.setXYZ(i,x+.14*Math.sin(y*1.7+x*.7)+.07*Math.cos(x*4+y*2),y+.13*Math.sin(x*1.2)+.08*Math.sin(x*3+y*.4),z);}g.computeVertexNormals();const u=g.getAttribute('uv');for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)/9,u.getY(i)/8);const mat=new T.MeshStandardMaterial({color:0xfa9f7a,map:pbr.rockColor||strataTexture,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.7,.7),roughnessMap:pbr.rockRoughness||null,roughness:.9});const archMesh=mesh(g,mat,91,ground(91)-.4,-16.2);if(M.toon?.addOutline)M.toon.addOutline(archMesh,.05);}
     // Wind has banked sand against the cliffs. These are shaped dune ridges with ripple detail.
     const sandBanks=[];
     function dune(cx,z,w,h,d,material=mats.dunes){
@@ -268,11 +268,11 @@
 
     const stoneGeom=T.BufferGeometryUtils&&T.BufferGeometryUtils.mergeVertices?T.BufferGeometryUtils.mergeVertices(new T.IcosahedronGeometry(1,1)):new T.IcosahedronGeometry(1,1);const stonePos=stoneGeom.getAttribute('position');for(let i=0;i<stonePos.count;i++){const x=stonePos.getX(i),y=stonePos.getY(i),z=stonePos.getZ(i),f=.86+.11*Math.sin(x*5.3+y*3.7+z*7.1)+.06*Math.sin(x*11.9-z*9.3+y*4.1),flat=y<-.35?.55:1;stonePos.setXYZ(i,x*f,Math.max(-.5,y*.82*f*flat),z*f);}stoneGeom.computeVertexNormals();
     const stones=new T.InstancedMesh(stoneGeom,new T.MeshStandardMaterial({color:0xffffff,map:pbr.rockColor||null,normalMap:pbr.rockNormal||null,normalScale:new T.Vector2(.5,.5),roughness:.96}),330),dummy=new T.Object3D(),stoneColor=new T.Color();
-    for(let i=0;i<330;i++){let x=range(-18,450),z=range(-12,8);if(Math.abs(z)<2.6)z=z<0?-range(2.7,6):range(3.5,7);if(z>0&&z<(i%13===0?6.5:4.5))z=range(i%13===0?6.5:4.5,8);if(x>248&&x<348){stoneColor.setHex(rand()<.5?0x83afbf:0xb0d0d5);}else{stoneColor.setHex(rand()<.25?0x6d5550:rand()<.5?0xa4684f:0xc38a65);}const s=range(.12,.8),big=i%13===0?1.8:1;dummy.position.set(x,height(x,z)+s*.28,z);dummy.rotation.set(range(-.2,.2),range(0,6.28),range(-.18,.18));dummy.scale.set(s*range(1.2,2)*big,s*range(.35,.8)*big,s*range(.8,1.3)*big);if(z>4.3){const near=Math.min(1,.4/s)*(.62+.38*smooth((7.6-z)/2));dummy.scale.multiplyScalar(near);dummy.position.y=height(x,z)+s*.28*near;}dummy.updateMatrix();stones.setMatrixAt(i,dummy.matrix);stones.setColorAt(i,stoneColor);}
+    for(let i=0;i<330;i++){let x=range(-18,450),z=range(-12,8);if(Math.abs(z)<2.6)z=z<0?-range(2.7,6):range(3.5,7);if(z>0&&z<(i%13===0?6.5:4.5))z=range(i%13===0?6.5:4.5,8);if(x>248&&x<348){stoneColor.setHex(rand()<.5?0x84d8ee:0xcbf6ff);}else{stoneColor.setHex(rand()<.25?0xcc7c94:rand()<.5?0xf99978:0xffca96);}const s=range(.12,.8),big=i%13===0?1.8:1;dummy.position.set(x,height(x,z)+s*.28,z);dummy.rotation.set(range(-.2,.2),range(0,6.28),range(-.18,.18));dummy.scale.set(s*range(1.2,2)*big,s*range(.35,.8)*big,s*range(.8,1.3)*big);if(z>4.3){const near=Math.min(1,.4/s)*(.62+.38*smooth((7.6-z)/2));dummy.scale.multiplyScalar(near);dummy.position.y=height(x,z)+s*.28*near;}dummy.updateMatrix();stones.setMatrixAt(i,dummy.matrix);stones.setColorAt(i,stoneColor);}
     stones.castShadow=true;stones.receiveShadow=true;addStonePatches(stones,'Mars kayaları');
     // Fine gravel on the open foreground soil. Its own seed keeps every later placement unchanged.
     {let gs=97531;const gr=()=>{gs=(gs*1664525+1013904223)>>>0;return gs/4294967296;},grit=new T.InstancedMesh(stoneGeom,stones.material,240),gc=new T.Color();
-      for(let i=0;i<240;i++){const x=-14+gr()*456,z=2.5+gr()*3.2,r=.035+gr()*.075,iceZone=x>247&&x<347;dummy.position.set(x,height(x,z)+r*.12,z);dummy.rotation.set(0,gr()*6.28,0);dummy.scale.set(r*(1.3+gr()*.7),r*(.45+gr()*.3),r);dummy.updateMatrix();grit.setMatrixAt(i,dummy.matrix);const k=gr();gc.setHex(iceZone?(k<.5?0x9cc3cf:0xd2e6ea):k<.3?0x6f5650:k<.65?0x9c6a52:0xc99a74);grit.setColorAt(i,gc);}
+      for(let i=0;i<240;i++){const x=-14+gr()*456,z=2.5+gr()*3.2,r=.035+gr()*.075,iceZone=x>247&&x<347;dummy.position.set(x,height(x,z)+r*.12,z);dummy.rotation.set(0,gr()*6.28,0);dummy.scale.set(r*(1.3+gr()*.7),r*(.45+gr()*.3),r);dummy.updateMatrix();grit.setMatrixAt(i,dummy.matrix);const k=gr();gc.setHex(iceZone?(k<.5?0x9ae4f5:0xdff8ff):k<.3?0xc87e96:k<.65?0xf79b7e:0xffd0a0);grit.setColorAt(i,gc);}
       grit.castShadow=false;grit.receiveShadow=true;addStonePatches(grit,'Ön çakıllar');}
     // Low sediment slabs give the near ground a natural scale.
     const slabPatches=new Map();
@@ -284,14 +284,14 @@
       const y=ground(x)+offset,d=2.6,n=24,outline=[],p=[],c=[],uv=[],ix=[];
       for(let j=0;j<n;j++){const a=j/n*Math.PI*2,f=.965+.025*Math.sin(j*2.7+i*1.3);const power=i<4?.24:.54, edge=i<4?1:1+.043*Math.sin(2*a+i)+.028*Math.sin(3*a+.7);outline.push([Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),power)*.5*f*1.07*edge,Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),power)*.5*f]);}
       const rings=[{y:ground(x)-.13,s:1.10,z:-1.95},{y:ground(x)+(y-ground(x))*.31,s:1.01,z:-1.80},{y:ground(x)+(y-ground(x))*.74,s:.98,z:-1.62},{y:y-.17,s:1.01,z:-1.45},{y:y,s:1,z:-.72}];
-      const dark=new T.Color(0xaf795a),light=new T.Color(0xc59772),color=new T.Color();
+      const dark=new T.Color(0xf08c72),light=new T.Color(0xffc998),color=new T.Color();
       rings.forEach((r,k)=>{outline.forEach((q,j)=>{const chipped=k===4?0:Math.sin(j*3.6+i+k*1.7)*.035;const xx=x+q[0]*w*(r.s+chipped),zz=r.z+q[1]*d*(r.s+chipped);p.push(xx,r.y,zz);color.copy(dark).lerp(light,.25+k*.12+Math.sin(j*2.1+i)*.08);c.push(color.r,color.g,color.b);uv.push(j/n*2.4,(r.y-ground(x))/2.7);if(k<rings.length-1){const a=k*n+j,b=k*n+(j+1)%n;ix.push(a,a+n,b,b,a+n,b+n);}});});
-      const ci=p.length/3,top=new T.Color(0xd0a47f);p.push(x,y,-.72);c.push(top.r,top.g,top.b);uv.push(x/2.7,-.72/2.7);outline.forEach(q=>{const xx=x+q[0]*w,zz=-.72+q[1]*d;p.push(xx,y,zz);c.push(top.r,top.g,top.b);uv.push(xx/2.7,zz/2.7);});for(let j=0;j<n;j++)ix.push(ci,ci+1+(j+1)%n,ci+1+j);
+      const ci=p.length/3,top=new T.Color(0xffd6ac);p.push(x,y,-.72);c.push(top.r,top.g,top.b);uv.push(x/2.7,-.72/2.7);outline.forEach(q=>{const xx=x+q[0]*w,zz=-.72+q[1]*d;p.push(xx,y,zz);c.push(top.r,top.g,top.b);uv.push(xx/2.7,zz/2.7);});for(let j=0;j<n;j++)ix.push(ci,ci+1+(j+1)%n,ci+1+j);
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const ledge=mesh(g,mats.rock,0,0,0);ledge.name='Natural hop ledge '+x;
       platforms.push({x,y,w:w*.86,d});
     }
     [[40,.8,3.5],[44,1.55,3.3],[48,2.1,3.8],[52,1.2,3.5],[102,1.02,6.6]].forEach((p,i)=>hopLedge(...p,i));
-    const edgeStones=new T.InstancedMesh(stoneGeom,new T.MeshStandardMaterial({color:0xc9936b,roughness:.98}),130);
+    const edgeStones=new T.InstancedMesh(stoneGeom,new T.MeshStandardMaterial({color:0xffb28c,roughness:.90}),130);
     for(let i=0;i<130;i++){const x=range(29,251),z=(i%2?1:-1)*range(1.75,2.15),r=range(.035,.105);dummy.position.set(x,height(x,z)+r*.15,z);dummy.rotation.set(0,range(0,6.28),0);dummy.scale.set(r*1.7,r*.65,r);dummy.updateMatrix();edgeStones.setMatrixAt(i,dummy.matrix);}edgeStones.receiveShadow=true;addStonePatches(edgeStones,'Yol çakılları');
     // Starting camp: a small research habitat, landing vehicle, solar farm and warm route lamps.
     let campCloth,campClothRest;
@@ -335,7 +335,38 @@
       for(let i=0;i<4;i++){const a=i*Math.PI*.5+Math.PI*.25,x=Math.cos(a)*.83,z=Math.sin(a)*.83;cylinder(.22,.31,.37,mats.dark,x,1.15,z,ship,12);cylinder(.31,.32,.08,mats.rail,x,.96,z,ship,12);}
       for(let i=0;i<4;i++){let a=i*Math.PI*.5+Math.PI*.25;const b=v(Math.cos(a)*2,.12,Math.sin(a)*2),a0=v(Math.cos(a)*1.05,2,Math.sin(a)*1.05);beam(a0,b,.09,mats.metal,ship);cylinder(.45,.5,.12,mats.metal,b.x,b.y,b.z,ship,12);}
       const cargo=[[3.0,.36,2.35],[4.05,.36,2.45],[4.0,1.02,2.45]],straps=[];cargo.forEach((p,i)=>{p[1]+=height(13+p[0],-6.5+p[2])-g.position.y;roundedPanel(.87,.65,.065,.72,i===1?mats.orange:mats.teal,p[0],p[1],p[2]-.36,g);straps.push([p[0]-.27,p[1],p[2],.07,.75,.83],[p[0]+.27,p[1],p[2],.07,.75,.83],[p[0],p[1]+.36,p[2],.96,.05,.84],[p[0],p[1]-.02,p[2]+.42,.22,.22,.03],[p[0],p[1]+.24,p[2]+.42,.34,.045,.05]);mesh(new T.CircleGeometry(.085,16),i===1?mats.teal:mats.orange,p[0],p[1]-.02,p[2]+.44,g);});bars(straps,mats.rail,g);
+      // Celebratory comic triangle bunting flags strung between the habitat, flagpole & solar mast!
+      const solarMastY=height(19,-7.3)-g.position.y;
+      cylinder(.04,.055,2.75,mats.cream,6,solarMastY+1.38,-.8,g,8);
+      sphere(.13,mats.warmGlow,6,solarMastY+2.82,-.8,g,10,8);
+      const buntingTex=canvasTexture(64,64,(c,w,h)=>{
+        c.fillStyle='#ffffff';c.fillRect(0,0,w,h);
+        c.strokeStyle='#2b1540';c.lineWidth=6;c.beginPath();c.moveTo(3,3);c.lineTo(w-3,3);c.lineTo(w*.5,h-4);c.closePath();c.stroke();
+      });
+      buntingTex.wrapS=buntingTex.wrapT=T.ClampToEdgeWrapping;
+      const buntingMat=new T.MeshStandardMaterial({map:buntingTex,vertexColors:true,side:T.DoubleSide,roughness:.48,emissive:0x2b1540,emissiveIntensity:.12});
+      const bp=[],bc=[],bu=[],bCol=new T.Color(),bPalette=[0xff5e7e,0xffe04a,0x3cf0e0,0xff9a3c,0xc88cff,0x6bf08c];
+      const addGarland=(a,b,sag,count,offset)=>{
+        const mid=new T.Vector3().addVectors(a,b).multiplyScalar(.5);mid.y-=sag;
+        const curve=new T.CatmullRomCurve3([a,mid,b]);
+        const cord=mesh(new T.TubeGeometry(curve,18,.024,5,false),mats.dark,0,0,0,g,false);cord.raycast=()=>{};
+        const p0=new T.Vector3(),p1=new T.Vector3(),tip=new T.Vector3();
+        for(let i=0;i<count;i++){
+          const u0=(i+.12)/count,u1=(i+.88)/count,um=(u0+u1)*.5;
+          curve.getPoint(u0,p0);curve.getPoint(u1,p1);curve.getPoint(um,tip);
+          tip.y-=.42;tip.z+=.05;
+          bp.push(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z,tip.x,tip.y,tip.z);
+          bu.push(0,1,1,1,.5,0);
+          bCol.setHex(bPalette[(i+offset)%bPalette.length]);
+          for(let k=0;k<3;k++)bc.push(bCol.r,bCol.g,bCol.b);
+        }
+      };
+      addGarland(v(-5,3.32,2.0),v(-1.75,3.02,1.35),.48,8,0);
+      addGarland(v(1.85,3.02,.75),v(6.0,solarMastY+2.68,-.8),.42,9,2);
+      const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(bp,3));bg.setAttribute('color',new T.Float32BufferAttribute(bc,3));bg.setAttribute('uv',new T.Float32BufferAttribute(bu,2));bg.computeVertexNormals();
+      const buntingMesh=mesh(bg,buntingMat,0,0,0,g,false);buntingMesh.name='Renkli kamp flamaları';buntingMesh.userData.noOutline=true;buntingMesh.raycast=()=>{};
       batchStation(g,campCloth);
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(g,{outline:true});
     }
     camp();
     // Quiet field instruments give the wind valley the character of a working expedition.
@@ -455,21 +486,21 @@
     // All scenery sits behind the safe walking lane; only the visible flat boulder caps collide.
     [[365.8,.72,4.35],[371,1.35,5.2]].forEach((p,i)=>hopLedge(...p,i+20));
     mesa(367,-19,12,8.5,9,41);mesa(411,-24,16,11,10,43);mesa(451,-22,13,9.4,8,45);mesa(487,-38,22,8.5,12,46);
-    {const shape=new T.Shape();shape.moveTo(-12,-.8);shape.lineTo(-11.1,2.7);shape.lineTo(-9.8,5.7);shape.bezierCurveTo(-7.9,7.3,-5.1,7.4,-1.1,7.05);shape.bezierCurveTo(3.1,6.8,8.2,8.15,10.25,5.9);shape.lineTo(12,-.8);shape.lineTo(7.8,-.8);shape.lineTo(7,2.7);shape.bezierCurveTo(5.8,5.65,2.2,5.15,-.6,5.2);shape.bezierCurveTo(-3.7,5.3,-6.1,5.35,-7.2,2.9);shape.lineTo(-7.9,-.8);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:3.8,bevelEnabled:true,bevelSize:.24,bevelThickness:.20,bevelSegments:2,curveSegments:16,steps:1}),p=g.getAttribute('position'),uv=g.getAttribute('uv'),c=[];const shade=new T.Color();for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x+.10*Math.sin(y*2.1+x*.9),y+.09*Math.sin(x*1.8)+.045*Math.cos(x*4.7+z),z);shade.setHex(0xbd8d69).lerp(new T.Color(0x977358),.13+.08*Math.sin(y*2+x));c.push(shade.r,shade.g,shade.b);uv.setXY(i,uv.getX(i)/4.2,uv.getY(i)/4.2);}g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();const bridge=mesh(g,mats.rock,391,ground(391)-.45,-12.8);bridge.name='Wind-carved stone bridge';}
-    // Rounded dark lava stones are collected into small gardens rather than a uniform scatter.
+    {const shape=new T.Shape();shape.moveTo(-12,-.8);shape.lineTo(-11.1,2.7);shape.lineTo(-9.8,5.7);shape.bezierCurveTo(-7.9,7.3,-5.1,7.4,-1.1,7.05);shape.bezierCurveTo(3.1,6.8,8.2,8.15,10.25,5.9);shape.lineTo(12,-.8);shape.lineTo(7.8,-.8);shape.lineTo(7,2.7);shape.bezierCurveTo(5.8,5.65,2.2,5.15,-.6,5.2);shape.bezierCurveTo(-3.7,5.3,-6.1,5.35,-7.2,2.9);shape.lineTo(-7.9,-.8);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:3.8,bevelEnabled:true,bevelSize:.24,bevelThickness:.20,bevelSegments:2,curveSegments:16,steps:1}),p=g.getAttribute('position'),uv=g.getAttribute('uv'),c=[];const shade=new T.Color();for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x+.10*Math.sin(y*2.1+x*.9),y+.09*Math.sin(x*1.8)+.045*Math.cos(x*4.7+z),z);shade.setHex(0xf39878).lerp(new T.Color(0xc46b7c),.13+.08*Math.sin(y*2+x));c.push(shade.r,shade.g,shade.b);uv.setXY(i,uv.getX(i)/4.2,uv.getY(i)/4.2);}g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();const bridge=mesh(g,mats.rock,391,ground(391)-.45,-12.8);bridge.name='Wind-carved stone bridge';}
+    // Rounded lava stones are collected into small gardens rather than a uniform scatter.
     const routeRock=mats.rock.clone();routeRock.vertexColors=false;routeRock.color.setHex(0xffffff);
     const routeStone=new T.InstancedMesh(stoneGeom,routeRock,162),routePose=new T.Object3D(),routeTint=new T.Color();
-    for(let i=0;i<162;i++){const cluster=Math.floor(i/18),cx=[357,362,380,397,407,416,437,450,460][cluster],x=cx+range(-3.4,3.4),z=i%3===0?range(4.7,7.6):range(-6.8,-2.9),r=range(.08,.57),big=i%18===0?2.4:1;routePose.position.set(x,height(x,z)+r*.17,z);routePose.rotation.set(range(-.17,.17),range(0,6.28),range(-.12,.12));routePose.scale.set(r*big*range(1.25,2),r*big*range(.5,.9),r*big);if(z>4.6){const near=Math.min(1,.3/(r*big))*(.6+.4*smooth((7.4-z)/2.6));routePose.scale.multiplyScalar(near);routePose.position.y=height(x,z)+r*.17*near;}routePose.updateMatrix();routeStone.setMatrixAt(i,routePose.matrix);routeTint.setHex(i%4===0?0x5f5c60:i%3===0?0x9f795c:0xc69a72);routeStone.setColorAt(i,routeTint);}routeStone.castShadow=routeStone.receiveShadow=true;addStonePatches(routeStone,'Geçit kayaları');
+    for(let i=0;i<162;i++){const cluster=Math.floor(i/18),cx=[357,362,380,397,407,416,437,450,460][cluster],x=cx+range(-3.4,3.4),z=i%3===0?range(4.7,7.6):range(-6.8,-2.9),r=range(.08,.57),big=i%18===0?2.4:1;routePose.position.set(x,height(x,z)+r*.17,z);routePose.rotation.set(range(-.17,.17),range(0,6.28),range(-.12,.12));routePose.scale.set(r*big*range(1.25,2),r*big*range(.5,.9),r*big);if(z>4.6){const near=Math.min(1,.3/(r*big))*(.6+.4*smooth((7.4-z)/2.6));routePose.scale.multiplyScalar(near);routePose.position.y=height(x,z)+r*.17*near;}routePose.updateMatrix();routeStone.setMatrixAt(i,routePose.matrix);routeTint.setHex(i%4===0?0xc47e98:i%3===0?0xf6967c:0xffcc98);routeStone.setColorAt(i,routeTint);}routeStone.castShadow=routeStone.receiveShadow=true;addStonePatches(routeStone,'Geçit kayaları');
     const newEdges=new T.InstancedMesh(stoneGeom,mats.sand,112);for(let i=0;i<112;i++){const x=351+i*.98,z=(i%2?1:-1)*(1.8+.20*Math.sin(x*.7)),r=.035+rand()*.07;routePose.position.set(x,height(x,z)+.015,z);routePose.rotation.set(0,rand()*6.28,0);routePose.scale.set(r*1.9,r*.4,r);routePose.updateMatrix();newEdges.setMatrixAt(i,routePose.matrix);}newEdges.receiveShadow=true;addStonePatches(newEdges,'Geçit çakılları');
     // A balanced boulder and a tiny solar-powered weather vane reward looking around.
-    {const balanceRock=routeRock.clone();balanceRock.color.setHex(0xb68d6b);const bg=T.BufferGeometryUtils&&T.BufferGeometryUtils.mergeVertices?T.BufferGeometryUtils.mergeVertices(new T.IcosahedronGeometry(1,3)):new T.IcosahedronGeometry(1,3),bp=bg.getAttribute('position');for(let i=0;i<bp.count;i++){const px=bp.getX(i),py=bp.getY(i),pz=bp.getZ(i),f=.88+.08*Math.sin(px*4.1+py*2.9+pz*5.3)+.04*Math.sin(px*9.7-pz*7.9+py*3.3);bp.setXYZ(i,px*f,Math.max(-.62,py*.86*f),pz*f);}bg.computeVertexNormals();const x=447,z=-5.2,y=height(x,z),base=mesh(bg,balanceRock,x,y+.62,z);base.scale.set(1.9,1.15,1.6);base.rotation.z=-.12;const perched=mesh(bg,balanceRock,x-.21,y+1.87,z-.15);perched.scale.set(2.35,1.05,1.55);perched.rotation.z=.16;}
+    {const balanceRock=routeRock.clone();balanceRock.color.setHex(0xffae88);const bg=T.BufferGeometryUtils&&T.BufferGeometryUtils.mergeVertices?T.BufferGeometryUtils.mergeVertices(new T.IcosahedronGeometry(1,3)):new T.IcosahedronGeometry(1,3),bp=bg.getAttribute('position');for(let i=0;i<bp.count;i++){const px=bp.getX(i),py=bp.getY(i),pz=bp.getZ(i),f=.88+.08*Math.sin(px*4.1+py*2.9+pz*5.3)+.04*Math.sin(px*9.7-pz*7.9+py*3.3);bp.setXYZ(i,px*f,Math.max(-.62,py*.86*f),pz*f);}bg.computeVertexNormals();const x=447,z=-5.2,y=height(x,z),base=mesh(bg,balanceRock,x,y+.62,z);base.scale.set(1.9,1.15,1.6);base.rotation.z=-.12;const perched=mesh(bg,balanceRock,x-.21,y+1.87,z-.15);perched.scale.set(2.35,1.05,1.55);perched.rotation.z=.16;}
     const routeVane=new T.Group();routeVane.position.set(411,height(411,-3.9),-3.9);root.add(routeVane);cylinder(.055,.095,1.7,mats.metal,0,.85,0,routeVane,8);const routeRotor=new T.Group();routeRotor.position.y=1.72;routeVane.add(routeRotor);bars([[0,0,0,.07,.07,1.25],[0,0,-.6,.42,.25,.045]],mats.teal,routeRotor);sphere(.11,mats.warmGlow,0,0,.69,routeRotor,10,6);box(.65,.04,.46,mats.solar,0,.45,.3,routeVane).rotation.x=.3;
     // The finale is a small research observatory with a real open dome slit and telescope.
     // Wind-carved caprocks behind the specimen table. Their narrow necks and
     // wide sloping caps share one layered, opaque surface for the whole landmark.
     {
       const pos=[],normColors=[],uv=[],index=[],sides=18;
-      const stoneShades=[0x8c604b,0xaa7756,0xc08a65,0xad7557,0x916650,0xb28160,0x946848,0x76544c,0xc88b62,0xb78062,0x986e57];
+      const stoneShades=[0xe07e7c,0xf59676,0xffb686,0xf79880,0xd67a8a,0xffaa84,0xf08c74,0xc27084,0xffc390,0xfca686,0xe88a82];
       const outline=[[0,.96],[.10,.83],[.22,.64],[.36,.59],[.51,.46],[.60,.51],[.70,.36],[.74,.34],[.77,1.10],[.89,1.19],[1,.76]];
       const tint=new T.Color();
       for(const [cx,cz,h,r,lean] of [[421.2,-12.4,5.35,1.96,.72],[411.7,-13.1,3.75,1.26,-.48],[423.7,-14.1,2.08,1.48,-.09]]){
@@ -487,7 +518,7 @@
           }
         }
         const top=pos.length/3;pos.push(cx+lean,base+h+.10,cz);
-        tint.setHex(0xcc9370);normColors.push(tint.r,tint.g,tint.b);uv.push(.5,1);
+        tint.setHex(0xffc396);normColors.push(tint.r,tint.g,tint.b);uv.push(.5,1);
         for(let j=0;j<sides;j++)index.push(top-1-sides+j,top,top-sides+j);
       }
       const g=new T.BufferGeometry();g.setIndex(index);
@@ -511,6 +542,204 @@
     // Dish, sensor mast and a grounded cable connect the observatory to the expedition.
     const dishG=new T.Group();dishG.position.set(7,height(484,-8.8)-observatory.position.y,-1);observatory.add(dishG);cylinder(.12,.18,2.8,mats.metal,0,1.4,0,dishG);const dish=new T.Mesh(new T.SphereGeometry(1.35,24,12,0,Math.PI*2,Math.PI*.62,Math.PI*.38),new T.MeshStandardMaterial({color:0xc2c9c7,metalness:.45,roughness:.44,side:T.DoubleSide}));dish.rotation.z=-.6;dish.rotation.x=-.4;dish.position.set(0,3,0);dishG.add(dish);beam(v(0,2.9,0),v(-.7,3.9,.5),.035,mats.metal,dishG);sphere(.09,mats.teal,-.7,3.9,.5,dishG,10,6);
     batchStation(observatory);
+    if(M.toon?.stylizeObject)M.toon.stylizeObject(observatory,{outline:true});
+    // === STORYBOOK MARS DECORATIONS (zero touch consumption, exact ground alignment) ===
+    const noHit=()=>{};
+    // 1. Glowing Martian Crystal Clusters (turquoise, golden, bubblegum lavender) in 1 shared draw call.
+    const canyonCrystalMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.18,metalness:.06,emissive:0x4a3560,emissiveIntensity:.55,flatShading:true});
+    {
+      let ms=51923;const mr=()=>{ms=(ms*1664525+1013904223)>>>0;return ms/4294967296;},mq=(a,b)=>a+(b-a)*mr();
+      const cp=[],cc=[],tint=new T.Color(),palette=[new T.Color(0x46f5e4),new T.Color(0xffe05a),new T.Color(0xd596ff),new T.Color(0xff92c8)];
+      const e1=new T.Vector3(),e2=new T.Vector3(),nn=new T.Vector3(),mid=new T.Vector3();
+      const addShard=(x,y,z,r,h,rz,rx,ry,col)=>{
+        const cz=Math.cos(rz),sz=Math.sin(rz),cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry);
+        const tf=(px,py,pz)=>{let a=px*cy+pz*sy,b=-px*sy+pz*cy;px=a;pz=b;a=py*cx-pz*sx;b=py*sx+pz*cx;py=a;pz=b;a=px*cz-py*sz;b=px*sz+py*cz;return v(x+a,y+b,z+pz);};
+        const ring=[],top=[],tip=tf(0,h,0),core=tf(0,h*.42,0);
+        for(let j=0;j<6;j++){const a=j/6*Math.PI*2;ring.push(tf(Math.cos(a)*r,-.08,Math.sin(a)*r));top.push(tf(Math.cos(a)*r*.78,h*.72,Math.sin(a)*r*.78));}
+        const tri=(A,B,C,k)=>{e1.subVectors(B,A);e2.subVectors(C,A);nn.crossVectors(e1,e2);mid.copy(A).add(B).add(C).multiplyScalar(1/3).sub(core);if(nn.dot(mid)<0){const t=B;B=C;C=t;}cp.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);tint.copy(col).multiplyScalar(k);for(let q=0;q<3;q++)cc.push(tint.r,tint.g,tint.b);};
+        for(let j=0;j<6;j++){const k=(j+1)%6,sh=.80+.24*Math.cos(j/6*6.28-1.1);tri(ring[j],top[j],ring[k],sh);tri(ring[k],top[j],top[k],sh);tri(top[j],tip,top[k],Math.min(1.2,sh*1.16));}
+      };
+      const spots=[[22,-5.4],[38,-6.2],[57,-5.8],[84,-5.5],[108,-6.1],[132,-5.6],[164,-6.4],[196,-5.8],[228,-6.2],[360,-5.4],[384,-5.9],[406,-6.1],[434,-5.6],[462,-6.0]];
+      spots.forEach(([sx,sz],idx)=>{
+        const baseCol=palette[idx%palette.length],sy=height(sx,sz)-.05;
+        addShard(sx,sy,sz,mq(.20,.30),mq(.95,1.55),mq(-.18,.18),mq(-.14,.14),mq(0,6.28),baseCol);
+        for(let k=0;k<3;k++){
+          const a=k*2.1+mq(-.4,.4),d=mq(.32,.62),xx=sx+Math.cos(a)*d,zz=sz+Math.sin(a)*d*.75;
+          addShard(xx,height(xx,zz)-.05,zz,mq(.11,.19),mq(.45,.92),Math.cos(a)*mq(.24,.48),Math.sin(a)*mq(.20,.42),mq(0,6.28),palette[(idx+k)%palette.length]);
+        }
+      });
+      const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(cp,3));fg.setAttribute('color',new T.Float32BufferAttribute(cc,3));fg.computeVertexNormals();fg.computeBoundingSphere();
+      const canyonCrystals=mesh(fg,canyonCrystalMat,0,0,0,root,false);canyonCrystals.name='Renkli Mars kristalleri';canyonCrystals.raycast=noHit;
+    }
+    // 1b. Two Hero Glowing Turquoise & Golden Martian Crystal Clusters right in the opening camp (x = 3.5 & x = 13.5) with crisp #2b1540 ink outlines!
+    const campCrystalMat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.16,metalness:.06,emissive:0x3c4b5c,emissiveIntensity:.62,flatShading:true});
+    {
+      const buildCampCluster=(cx,cz,mainHex,subHex,accentHex,scale)=>{
+        const cp=[],cc=[],tint=new T.Color(),e1=new T.Vector3(),e2=new T.Vector3(),nn=new T.Vector3(),mid=new T.Vector3();
+        const addShard=(ox,oy,oz,r,h,rz,rx,ry,colHex)=>{
+          const col=new T.Color(colHex),cz0=Math.cos(rz),sz0=Math.sin(rz),cx0=Math.cos(rx),sx0=Math.sin(rx),cy0=Math.cos(ry),sy0=Math.sin(ry);
+          const tf=(px,py,pz)=>{let a=px*cy0+pz*sy0,b=-px*sy0+pz*cy0;px=a;pz=b;a=py*cx0-pz*sx0;b=py*sx0+pz*cx0;py=a;pz=b;a=px*cz0-py*sz0;b=px*sz0+py*cz0;return v(ox+a,oy+b,oz+pz);};
+          const ring=[],top=[],tip=tf(0,h,0),core=tf(0,h*.42,0);
+          for(let j=0;j<6;j++){const a=j/6*Math.PI*2;ring.push(tf(Math.cos(a)*r,-.06,Math.sin(a)*r));top.push(tf(Math.cos(a)*r*.76,h*.72,Math.sin(a)*r*.76));}
+          const tri=(A,B,C,k)=>{e1.subVectors(B,A);e2.subVectors(C,A);nn.crossVectors(e1,e2);mid.copy(A).add(B).add(C).multiplyScalar(1/3).sub(core);if(nn.dot(mid)<0){const t=B;B=C;C=t;}cp.push(A.x,A.y,A.z,B.x,B.y,B.z,C.x,C.y,C.z);tint.copy(col).multiplyScalar(k);for(let q=0;q<3;q++)cc.push(tint.r,tint.g,tint.b);};
+          for(let j=0;j<6;j++){const k=(j+1)%6,sh=.84+.22*Math.cos(j/6*6.28-1.0);tri(ring[j],top[j],ring[k],sh);tri(ring[k],top[j],top[k],sh);tri(top[j],tip,top[k],Math.min(1.22,sh*1.16));}
+        };
+        addShard(0,0,0,.28*scale,1.32*scale,.08,.05,.3,mainHex);
+        addShard(-.34*scale,-.02,.12*scale,.20*scale,.88*scale,.36,.12,1.2,subHex);
+        addShard(.34*scale,-.02,.08*scale,.19*scale,.94*scale,-.34,-.08,2.4,subHex);
+        addShard(.06*scale,-.02,.28*scale,.15*scale,.66*scale,-.12,.34,4.1,accentHex);
+        addShard(-.16*scale,-.02,-.24*scale,.16*scale,.74*scale,.22,-.28,5.2,mainHex);
+        const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(cp,3));g.setAttribute('color',new T.Float32BufferAttribute(cc,3));g.computeVertexNormals();g.computeBoundingSphere();
+        const m=mesh(g,campCrystalMat,cx,height(cx,cz)-.02,cz,root,true);m.name='Kamp kristali '+cx;m.raycast=noHit;
+        if(M.toon?.addOutline)M.toon.addOutline(m,.034,0x2b1540,{force:true});
+      };
+      buildCampCluster(3.5,-2.35,0x3cf2e2,0xffe04f,0x8efaff,1.02);
+      buildCampCluster(13.5,-2.45,0xffe04f,0x3cf2e2,0xffa6d0,1.08);
+    }
+    // 1c. Adorable Smiling Martian Pebble-Buddy peeking cheerfully next to the landing camp (x = 11.8, z = -1.6)!
+    const pebbleBaseY=height(11.8,-1.6);
+    const pebbleBuddy=new T.Group();pebbleBuddy.name='Gülümseyen Mars Çakıl Dostu';pebbleBuddy.position.set(11.8,pebbleBaseY,-1.6);root.add(pebbleBuddy);
+    const pebbleVisual=new T.Group();pebbleBuddy.add(pebbleVisual);
+    const pebbleHands=[];
+    {
+      const pBodyMat=new T.MeshStandardMaterial({color:0xff9c7c,roughness:.58,metalness:.04});
+      const pSpotMat=new T.MeshStandardMaterial({color:0xffcf9a,roughness:.56,metalness:.03});
+      const pFootMat=new T.MeshStandardMaterial({color:0xf27d70,roughness:.60,metalness:.04});
+      const pLeafMat=new T.MeshStandardMaterial({color:0x4ce69e,roughness:.45,metalness:.04});
+      const pBody=sphere(.54,pBodyMat,0,.44,0,pebbleVisual,20,14);pBody.scale.set(1.12,.86,.94);
+      const pTop=sphere(.22,pSpotMat,-.18,.78,-.05,pebbleVisual,12,8);pTop.scale.set(1.15,.68,.95);
+      // Cute tiny turquoise-mint sprout on top of Pebble-Buddy's head!
+      const sproutL=sphere(.11,pLeafMat,-.08,.98,0,pebbleVisual,10,8);sproutL.scale.set(1.3,.6,.65);sproutL.rotation.z=.55;
+      const sproutR=sphere(.11,pLeafMat,.09,.98,0,pebbleVisual,10,8);sproutR.scale.set(1.3,.6,.65);sproutR.rotation.z=-.55;
+      // Cute stubby pebble feet & wiggling little arms
+      for(const s of [-1,1]){
+        const foot=sphere(.16,pFootMat,s*.24,.09,.12,pebbleVisual,12,8);foot.scale.set(1.1,.62,1.25);
+        const hand=sphere(.13,pSpotMat,s*.58,.40,.14,pebbleVisual,12,8);hand.scale.set(1.15,.85,.9);pebbleHands.push(hand);
+      }
+      if(M.toon?.makeCuteEyes){
+        const eyes=M.toon.makeCuteEyes(.68,{spacing:.34,mouth:true,blush:true,phase:.6});
+        eyes.position.set(0,.48,.48);pebbleVisual.add(eyes);pebbleBuddy.userData.eyes=eyes;
+      }else{
+        const pw=new T.MeshBasicMaterial({color:0xffffff}),pi=new T.MeshBasicMaterial({color:0x2b1540}),pc=new T.MeshBasicMaterial({color:0xff7496});
+        for(const s of [-1,1]){
+          sphere(.11,pw,s*.18,.52,.47,pebbleVisual,12,10).scale.set(1,1.15,.5);
+          sphere(.068,pi,s*.18,.51,.51,pebbleVisual,10,8).scale.set(1,1.15,.4);
+          sphere(.026,pw,s*.18-.025,.55,.535,pebbleVisual,8,6);
+          sphere(.075,pc,s*.30,.38,.44,pebbleVisual,10,8).scale.set(1.2,.72,.45);
+        }
+        const sm=new T.CatmullRomCurve3([v(-.11,.36,.49),v(0,.30,.52),v(.11,.36,.49)]);
+        mesh(new T.TubeGeometry(sm,10,.022,6,false),pi,0,0,0,pebbleVisual,false);
+      }
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(pebbleBuddy,{outline:true,thickness:.030});
+    }
+    let pebbleBounce=0,pebbleCool=0,pebbleWasAir=false;
+    function bouncePebble(silent=false){
+      pebbleBounce=1;pebbleCool=1.9;
+      if(!silent){
+        M.sfx?.('star-pop');
+        M.burst?.(11.8,pebbleBaseY+.92,{count:12,palette:'rainbow',spread:.85});
+      }
+    }
+    function pokePebble(point){
+      if(!point||!M.touchPlayPart)return false;
+      if(M.touchPlayPart(point,pebbleBuddy,.28)){bouncePebble(false);return true;}
+      return false;
+    }
+    // 2. Playful Rounded Storybook Boulders with warm coral-apricot & peach highlights.
+    {
+      const roundGeo=new T.SphereGeometry(1,14,10),rp=roundGeo.attributes.position;
+      for(let i=0;i<rp.count;i++){const x=rp.getX(i),y=rp.getY(i),z=rp.getZ(i),f=.92+.08*Math.sin(x*3.2+z*2.7);rp.setXYZ(i,x*f,Math.max(-.55,y*.78*f),z*f);}
+      roundGeo.computeVertexNormals();
+      const roundMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:.04});
+      const boulderSpots=[[28,-6.8,1.25],[62,-6.5,1.4],[98,-7.2,1.55],[142,-7.6,1.35],[174,-6.9,1.2],[214,-7.5,1.5],[376,-6.8,1.35],[428,-6.9,1.45],[456,-6.6,1.2]];
+      const roundInst=new T.InstancedMesh(roundGeo,roundMat,boulderSpots.length),rc=new T.Color(),rCols=[0xff9d7a,0xffb88c,0xf58ca0,0xffcc88];
+      boulderSpots.forEach(([bx,bz,bs],i)=>{
+        dummy.position.set(bx,height(bx,bz)+bs*.28,bz);dummy.rotation.set(0,i*1.1,0);dummy.scale.set(bs*1.25,bs*.75,bs);dummy.updateMatrix();
+        roundInst.setMatrixAt(i,dummy.matrix);roundInst.setColorAt(i,rc.setHex(rCols[i%rCols.length]));
+      });
+      roundInst.castShadow=true;roundInst.receiveShadow=true;roundInst.raycast=noHit;roundInst.name='Masalsı yuvarlak Mars kayaları';root.add(roundInst);
+    }
+    // 3. Gentle Bubbling Colorful Dust-Geysers (pre-allocated InstancedMesh pool, zero per-frame allocs).
+    const geyserVents=[[34,-7.4,0xff96a8],[134,-7.2,0xffc966],[210,-7.8,0x66f0e4],[405,-7.3,0xd496ff]];
+    const geyserBubbles=[];
+    {
+      const coneGeo=new T.CylinderGeometry(.38,.95,.62,14);
+      const coneMat=new T.MeshStandardMaterial({color:0xf28c74,roughness:.82});
+      const rimMat=new T.MeshStandardMaterial({color:0xffcfa0,roughness:.68});
+      geyserVents.forEach(([gx,gz,col],vi)=>{
+        const gy=height(gx,gz);
+        const vent=mesh(coneGeo,coneMat,gx,gy+.22,gz,root,true);vent.raycast=noHit;
+        const rim=mesh(new T.TorusGeometry(.42,.10,8,16),rimMat,gx,gy+.52,gz,root,false);rim.rotation.x=Math.PI/2;rim.raycast=noHit;
+        for(let k=0;k<7;k++)geyserBubbles.push({x:gx,y:gy+.5,z:gz,phase:(k/7)+vi*.17,speed:.32+(k%3)*.07,sway:.22+(k%2)*.14,col});
+      });
+    }
+    const geyserPool=new T.InstancedMesh(new T.SphereGeometry(1,10,8),new T.MeshStandardMaterial({color:0xffffff,roughness:.38,emissive:0x3a2038,emissiveIntensity:.28}),geyserBubbles.length);
+    geyserPool.name='Renkli kabarcık gayzerleri';geyserPool.frustumCulled=false;geyserPool.raycast=noHit;
+    {const bc=new T.Color();geyserBubbles.forEach((b,i)=>{geyserPool.setColorAt(i,bc.setHex(b.col));});}
+    root.add(geyserPool);
+    const geyserPose=new T.Object3D();
+    // 4. Cheerful Smiling Hovering Mini-Probe Buddy right in the opening canyon sky on Frame 1!
+    const hoverBuddy=new T.Group();hoverBuddy.name='Gülümseyen Mars keşif dostu';hoverBuddy.position.set(14.6,ground(14.6)+2.55,-4.6);root.add(hoverBuddy);
+    {
+      const probeWhite=new T.MeshStandardMaterial({color:0xfff8ec,roughness:.36,metalness:.08});
+      const probeTeal=new T.MeshStandardMaterial({color:0x32e0cf,roughness:.35,metalness:.1});
+      const probeCoral=new T.MeshStandardMaterial({color:0xff7c92,roughness:.4});
+      const probeGold=new T.MeshStandardMaterial({color:0xffe055,emissive:0xffa824,emissiveIntensity:.35,roughness:.3});
+      const probeInk=new T.MeshStandardMaterial({color:0x2b1540,roughness:.45});
+      const bodyBall=sphere(.54,probeWhite,0,0,0,hoverBuddy,18,14);bodyBall.scale.set(1.08,.96,1);
+      const belt=mesh(new T.TorusGeometry(.54,.075,8,24),probeTeal,0,-.06,0,hoverBuddy,false);belt.rotation.x=Math.PI/2;
+      // Cute visor plate & expressive eyes
+      const visor=sphere(.40,probeInk,0,.04,.32,hoverBuddy,16,12);visor.scale.set(1.12,.72,.52);
+      if(M.toon?.makeCuteEyes){
+        const eyes=M.toon.makeCuteEyes(.52,{spacing:.32,mouth:false,blush:true,phase:1.1});eyes.position.set(0,.08,.55);hoverBuddy.add(eyes);hoverBuddy.userData.eyes=eyes;
+      }else{
+        for(const s of [-1,1]){
+          sphere(.105,probeWhite,s*.16,.11,.52,hoverBuddy,12,10).scale.set(1,1.15,.55);
+          sphere(.062,probeInk,s*.16,.11,.57,hoverBuddy,10,8).scale.set(1,1.15,.45);
+          sphere(.026,probeWhite,s*.16-.025,.145,.595,hoverBuddy,8,6);
+        }
+        for(const s of [-1,1])sphere(.068,probeCoral,s*.27,-.02,.48,hoverBuddy,10,8).scale.set(1.2,.75,.45);
+      }
+      const smileCurve=new T.CatmullRomCurve3([v(-.12,-.08,.54),v(0,-.14,.57),v(.12,-.08,.54)]);
+      mesh(new T.TubeGeometry(smileCurve,10,.02,6,false),probeGold,0,0,0,hoverBuddy,false);
+      // Little ear fins + bobbing star antenna + glowing thruster ring
+      for(const s of [-1,1]){const ear=sphere(.16,probeCoral,s*.58,.08,0,hoverBuddy,10,8);ear.scale.set(.55,1.2,.8);}
+      cylinder(.025,.035,.45,probeInk,0,.68,0,hoverBuddy,8);
+      sphere(.11,probeGold,0,.94,0,hoverBuddy,10,8);
+      const thruster=mesh(new T.TorusGeometry(.24,.055,8,18),mats.glow,0,-.54,0,hoverBuddy,false);thruster.rotation.x=Math.PI/2;
+      hoverBuddy.traverse(o=>{o.castShadow=false;o.receiveShadow=false;o.raycast=noHit;});
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(hoverBuddy,{outline:true});
+    }
+    // 5. Cheerful Candy-Striped Overhead Mars Sky-Balloon with Cute Smiling Eyes right in the opening sky!
+    const skyBalloon=new T.Group();skyBalloon.name='Gökyüzü balon dostu';skyBalloon.position.set(10.2,ground(10.2)+6.2,-16.8);skyBalloon.scale.setScalar(.78);root.add(skyBalloon);
+    {
+      const sbCanvas=canvasTexture(256,128,(c,w,h)=>{
+        const stripes=['#ff6e8a','#ffe055','#3ee2d0','#ff9f4d','#c98cff','#fff5df'];
+        for(let i=0;i<12;i++){c.fillStyle=stripes[i%stripes.length];c.fillRect(i*w/12,0,w/12+1,h);}
+        c.fillStyle='#fff6e0';c.fillRect(0,h*.44,w,h*.12);
+        c.strokeStyle='#2b1540';c.lineWidth=3;c.beginPath();c.moveTo(0,h*.44);c.lineTo(w,h*.44);c.moveTo(0,h*.56);c.lineTo(w,h*.56);c.stroke();
+      });
+      const sbMat=new T.MeshStandardMaterial({map:sbCanvas,roughness:.55,emissive:0x3a2038,emissiveIntensity:.18});
+      const env=sphere(2.3,sbMat,0,0,0,skyBalloon,22,16);env.scale.set(1,1.16,1);
+      const sbWhite=new T.MeshBasicMaterial({color:0xffffff}),sbInk=new T.MeshBasicMaterial({color:0x2b1540}),sbCheek=new T.MeshBasicMaterial({color:0xff7496});
+      if(M.toon?.makeCuteEyes){
+        const eyes=M.toon.makeCuteEyes(1.85,{spacing:.38,mouth:true,blush:true,phase:2.4});eyes.position.set(0,.14,2.24);skyBalloon.add(eyes);skyBalloon.userData.eyes=eyes;
+      }else{
+        for(const s of [-1,1]){
+          sphere(.34,sbWhite,s*.68,.30,2.14,skyBalloon,12,10).scale.set(1,1.15,.45);
+          sphere(.20,sbInk,s*.68,.28,2.28,skyBalloon,10,8).scale.set(1,1.15,.35);
+          sphere(.08,sbWhite,s*.68-.08,.39,2.34,skyBalloon,8,6);
+        }
+        for(const s of [-1,1])sphere(.22,sbCheek,s*1.08,-.14,2.04,skyBalloon,10,8).scale.set(1.2,.75,.4);
+        const sbSmile=new T.CatmullRomCurve3([v(-.45,-.36,2.16),v(0,-.62,2.26),v(.45,-.36,2.16)]);
+        mesh(new T.TubeGeometry(sbSmile,12,.065,6,false),sbInk,0,0,0,skyBalloon,false);
+      }
+      // Cute gondola basket
+      cylinder(.48,.38,.65,mats.orange,0,-3.25,0,skyBalloon,12);
+      for(const s of [-1,1])beam(v(s*.85,-2.2,0),v(s*.40,-2.95,0),.045,mats.cream,skyBalloon);
+      skyBalloon.traverse(o=>{o.castShadow=false;o.receiveShadow=false;o.raycast=noHit;});
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(skyBalloon,{outline:true});
+    }
     // Atmosphere: a finite, seeded dust field. The foreground stays clear enough to read faces.
     const particleCount=145, positions=new Float32Array(particleCount*3), drift=new Float32Array(particleCount*2);
     for(let i=0;i<particleCount;i++){
@@ -536,7 +765,7 @@
     // cloth still deforms its vertex buffers every frame.
     // Weather is added afterwards and retains its own moving transforms.
     // Calm far decor: one slow wind turbine behind the camp and two softly blinking beacon lamps (no touch, no shadows).
-    const noHit=()=>{},beaconMat=new T.MeshBasicMaterial({color:0x5a2a1c,fog:false}),beaconOn=new T.Color(0xffb04a),beaconOff=new T.Color(0x5a2a1c);
+    const beaconMat=new T.MeshBasicMaterial({color:0x5a2a1c,fog:false}),beaconOn=new T.Color(0xffb04a),beaconOff=new T.Color(0x5a2a1c);
     const farTurbine=new T.Group();farTurbine.position.set(-4,height(-4,-58)-.4,-58);farTurbine.scale.setScalar(.62);root.add(farTurbine);
     const tw=[cylinder(.16,.34,8.4,mats.cream,0,4.2,0,farTurbine,10),box(.5,.42,1.1,mats.cream,0,8.55,-.2,farTurbine),sphere(.12,beaconMat,0,8.86,-.4,farTurbine,8,6)];
     const turbineRotor=new T.Group();turbineRotor.position.set(0,8.55,.42);farTurbine.add(turbineRotor);tw.push(sphere(.22,mats.cream,0,0,0,turbineRotor,12,8));
@@ -545,7 +774,7 @@
     const campBeacon=sphere(.075,beaconMat,12.4,height(13,-6.5)+4.66,-6.75,root,10,6);tw.push(campBeacon);
     tw.forEach(o=>{o.castShadow=false;o.receiveShadow=false;o.raycast=noHit;});
     root.updateWorldMatrix(true,true);
-    const animatedParts=new Set([campCloth,routeRotor,turbineRotor,...weatherRotors]);
+    const animatedParts=new Set([campCloth,routeRotor,turbineRotor,pebbleBuddy,hoverBuddy,skyBalloon,geyserPool,...weatherRotors]);
     function cacheSceneryTransform(o,parentMoves){
       const moves=parentMoves||animatedParts.has(o);
       if(!moves)o.matrixAutoUpdate=false;
@@ -553,7 +782,7 @@
     }
     cacheSceneryTransform(root,false);
     const weatherScene=M.createMarsWeather({root,ground,height,sandFloor}),weather=weatherScene.state,restingExplorer={x:8,grounded:true,vy:0};
-    const copperFog=new T.Color(0xc78e76), copperDome=new T.Color(0x5f6583), copperHorizon=new T.Color(0xd89673), copperSun=new T.Color(0xffc18e), afterglow=new T.Color(0xf8d2a4);
+    const copperFog=new T.Color(0xf6a88e), copperDome=new T.Color(0x7c64a8), copperHorizon=new T.Color(0xffbe94), copperSun=new T.Color(0xffd8a2), afterglow=new T.Color(0xffe6bc);
     let rotorTime=0;
     const atmosphere={sun,hemi,fill};
     const lightOffset=new T.Vector3(-28,42,29), shadowNormal=lightOffset.clone().normalize();
@@ -562,7 +791,7 @@
     const shadowCamera=sun.shadow.camera;
     const texelX=(shadowCamera.right-shadowCamera.left)/shadowSize;
     const texelY=(shadowCamera.top-shadowCamera.bottom)/shadowSize;
-    const warmFog=new T.Color(0xd1a297),coolFog=new T.Color(0x4a8ca6),warmSky=new T.Color(0xb7c9ea),coolSky=new T.Color(0xaed6e8),warmSun=new T.Color(0xffd8a8),coolSun=new T.Color(0xa5c9e2),sunsetSun=new T.Color(0xffc38f),duskFog=new T.Color(0x978f9f),skyTop=new T.Color(0x3e4a7c),skyHorizon=new T.Color(0xe6b0a3),skyLow=new T.Color(0xc48771),duskTop=new T.Color(0x1e2d4d),duskHorizon=new T.Color(0x6b7d99),duskLow=new T.Color(0xb18f91),warmDust=new T.Color(0xefd1b7),coldDust=new T.Color(0xc0edf1);
+    const warmFog=new T.Color(0xf7c0b2),coolFog=new T.Color(0x52b8d4),warmSky=new T.Color(0xe4e0ff),coolSky=new T.Color(0xbcecff),warmSun=new T.Color(0xffe9c2),coolSun=new T.Color(0xb4e2f8),sunsetSun=new T.Color(0xffd29e),duskFog=new T.Color(0x9f7cb8),skyTop=new T.Color(0x5c57ab),skyHorizon=new T.Color(0xffcca8),skyLow=new T.Color(0xf89f86),duskTop=new T.Color(0x2b2868),duskHorizon=new T.Color(0x8872b2),duskLow=new T.Color(0xc98ca8),warmDust=new T.Color(0xffe6ca),coldDust=new T.Color(0xc8f6ff);
     function update(dt,t,state){
       const playerX=state?.player?.x ?? 8, lightStart=playerX<286.5?0:playerX<309.5?1:2;
       // Keep a constant light count throughout the cave. Outside the reach of the
@@ -612,8 +841,51 @@
       routeRotor.rotation.y=t*.48+rotorTime*.5;
       weatherRotors.forEach((o,i)=>{o.rotation.y=rotorTime*(1+i*.5);});
       turbineRotor.rotation.z=t*.35+rotorTime*.08;{const k=t%2.2;beaconMat.color.copy(beaconOff).lerp(beaconOn,k<.5?Math.sin(k/.5*Math.PI):0);}
+      // Animate storybook Mars crystals, Pebble-Buddy, bubbling dust-geysers, smiling hover-probe buddy & sky balloon!
+      canyonCrystalMat.emissiveIntensity=.48+.20*Math.sin(t*2.1);
+      campCrystalMat.emissiveIntensity=.56+.24*Math.sin(t*2.6+.8);
+      // Adorable Martian Pebble-Buddy bounces happily when Feza walks or jumps near it!
+      pebbleBuddy.visible=playerX<42;
+      if(pebbleBuddy.visible){
+        const P=state?.player,distP=Math.abs(playerX-11.8),airNow=!!(P&&!P.grounded),movedNear=!!(P&&Math.abs(P.vx||0)>.35&&distP<3.4);
+        pebbleCool=Math.max(0,pebbleCool-dt);
+        if(pebbleCool<=0&&((airNow&&!pebbleWasAir&&distP<5.6)||movedNear))bouncePebble(false);
+        pebbleWasAir=airNow;
+        pebbleBounce=Math.max(0,pebbleBounce-dt*1.9);
+        const hop=Math.sin(pebbleBounce*Math.PI),sq=Math.sin(pebbleBounce*Math.PI*3)*pebbleBounce*.22+Math.sin(t*2.5)*.03;
+        pebbleVisual.position.y=hop*.52;
+        pebbleVisual.scale.set(1+sq*.75,1-sq,1+sq*.75);
+        pebbleVisual.rotation.z=Math.sin(t*2.2)*.05+Math.sin(pebbleBounce*Math.PI*4)*pebbleBounce*.16;
+        pebbleBuddy.rotation.y=clamp((playerX-11.8)*.10,-.48,.48);
+        for(let h=0;h<pebbleHands.length;h++)pebbleHands[h].position.y=.40+Math.sin(t*4+h*3)*.04+hop*.16;
+        pebbleBuddy.userData.eyes?.userData?.updateEyes?.(t,pebbleBounce>.08?'happy':'idle');
+      }
+      for(let i=0;i<geyserBubbles.length;i++){
+        const b=geyserBubbles[i],u=(b.phase+t*b.speed)%1;
+        const pop=Math.sin(Math.PI*u),sc=.12+.26*Math.pow(pop,.65);
+        geyserPose.position.set(b.x+Math.sin(u*6.28+i)*b.sway,b.y+u*2.75,b.z+Math.cos(u*5.2+i)*.14);
+        geyserPose.scale.set(sc*(1+.12*Math.sin(t*6+i)),sc*(1-.10*Math.sin(t*6+i)),sc);
+        geyserPose.updateMatrix();geyserPool.setMatrixAt(i,geyserPose.matrix);
+      }
+      geyserPool.instanceMatrix.needsUpdate=true;
+      // Hover-probe buddy cheerfully greets Feza in the opening canyon sky and follows outside the ice cave!
+      hoverBuddy.visible=inside<.75;
+      if(hoverBuddy.visible){
+        const targetBX=clamp(playerX+5.8,6,465),bx=mix(hoverBuddy.position.x,targetBX,1-Math.exp(-dt*1.8));
+        hoverBuddy.position.set(bx,ground(bx)+2.55+Math.sin(t*2.4)*.30,-4.6+Math.sin(t*.9)*.35);
+        hoverBuddy.rotation.set(Math.sin(t*1.6)*.08,Math.sin(t*1.1)*.28,Math.sin(t*2.4)*.10);
+        hoverBuddy.userData.eyes?.userData?.updateEyes?.(t,'curious');
+      }
+      // Candy-striped smiling overhead sky balloon floats gracefully in the opening canyon sky on Frame 1!
+      skyBalloon.visible=inside<.65;
+      if(skyBalloon.visible){
+        const sx=clamp(playerX+1.8,7,455)+Math.sin(t*.24)*3.6;
+        skyBalloon.position.set(sx,ground(sx)+6.2+Math.sin(t*.85)*.55,-16.8);
+        skyBalloon.rotation.set(0,Math.sin(t*.42)*.22,Math.sin(t*.65)*.06);
+        skyBalloon.userData.eyes?.userData?.updateEyes?.(t,'happy');
+      }
 
     }
-    return {length:500,finaleX:475,warmPositions:[8,35,70,95,118,154,182,198,220,241,263,274,282,296,303,319,327,341,349,366,390,416,451,475,495],ground,platforms,update,zone:x=>x<40?'kamp':x<125?'kanyon':x<246?'kumlar':x<350?'buz':x<445?'geçit':'bilim kampı',isIce:x=>x>=248&&x<=348,materials:mats,root,batchStation,atmosphere,weather,touchWeather:weatherScene.touch};
+    return {length:500,finaleX:475,warmPositions:[8,35,70,95,118,154,182,198,220,241,263,274,282,296,303,319,327,341,349,366,390,416,451,475,495],ground,platforms,update,zone:x=>x<40?'kamp':x<125?'kanyon':x<246?'kumlar':x<350?'buz':x<445?'geçit':'bilim kampı',isIce:x=>x>=248&&x<=348,materials:mats,root,batchStation,atmosphere,weather,touchWeather:weatherScene.touch,pebbleBuddy,pokePebble};
   };
 })();

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Çift tıkla: bu klasördeki oyunu olduğu gibi GitHub'a gönderir (Dropbox'taki hâli = GitHub'daki hâli).
 # Bütün oyunlarda aynı dosyadır; yalnız aşağıdaki üç satır oyuna göre değişir. Gönderilmeyecek dosyalar .gitignore'da yazar.
-DEPO='goktugkarpat/feza-bilbo-uzay-macerasi'
-AD='Feza ve Bilbo'\''nun Uzay Macerası'
+DEPO='goktugkarpat/feza-uzay'
+AD='Feza Bilbo Uzay'
 ON_ADIM=''
 
 cd "$(dirname "$0")" || exit 1

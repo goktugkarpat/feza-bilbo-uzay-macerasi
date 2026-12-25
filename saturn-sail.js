@@ -8,34 +8,130 @@
   M.createRingSails=function({root,player,dog,ground,mats,shapes,glazeTexture,weldToy,routeLength=300}){
     const unit=new T.Vector3(0,1,0),va=new T.Vector3(),vb=new T.Vector3();
     const lessons=[],ships=[],orbital=[{start:13,end:54},{start:76,end:128},{start:174,end:230}];
+    // Defensive integration hooks for storybook toon styling & comic effects.
+    function stylize(obj,opts){if(M.toon?.stylizeObject)try{M.toon.stylizeObject(obj,opts);}catch(_){}}
+    function addOutline(obj,thick=.032,col=0x2b1540){if(M.toon?.addOutline)try{M.toon.addOutline(obj,thick,col);}catch(_){}}
+    const inkFaceMat=new T.MeshBasicMaterial({color:0x2b1540});
+    const whiteFaceMat=new T.MeshBasicMaterial({color:0xffffff});
+    const blushFaceMat=new T.MeshBasicMaterial({color:0xff98be});
+    const faceEyeGeo=new T.SphereGeometry(1,10,8);
+    const faceSmileGeo=new T.TorusGeometry(1,.18,6,14,Math.PI*.85);
+    function makeCuteFace(radius=.075,spacing=.14){
+      if(M.toon?.makeCuteEyes){
+        try{const sc=Math.max(.20,radius/.15);const res=M.toon.makeCuteEyes(sc,{spacing:clamp(spacing/sc,.24,.48),mouth:true,blush:true});if(res&&res.isObject3D)return res;}catch(_){}
+      }
+      const g=new T.Group();
+      for(const s of [-1,1]){
+        const e=new T.Mesh(faceEyeGeo,inkFaceMat);e.position.set(s*spacing,.03,0);e.scale.set(radius,radius*1.15,radius*.55);g.add(e);
+        const hi=new T.Mesh(faceEyeGeo,whiteFaceMat);hi.position.set(s*spacing-radius*.28,.03+radius*.36,radius*.48);hi.scale.set(radius*.38,radius*.38,radius*.24);g.add(hi);
+        const hi2=new T.Mesh(faceEyeGeo,whiteFaceMat);hi2.position.set(s*spacing+radius*.24,.03-radius*.22,radius*.46);hi2.scale.set(radius*.20,radius*.20,radius*.16);g.add(hi2);
+        const bl=new T.Mesh(faceEyeGeo,blushFaceMat);bl.position.set(s*(spacing+radius*.95),-.05,-.01);bl.scale.set(radius*.78,radius*.46,radius*.25);g.add(bl);
+      }
+      const sm=new T.Mesh(faceSmileGeo,inkFaceMat);sm.position.set(0,-.045,.01);sm.rotation.z=Math.PI*1.08;sm.scale.setScalar(radius*.85);g.add(sm);
+      return g;
+    }
     // A calm glide: each crossing is a real 14-19 s ride with gentle swoops
     // between its two moorings, never a quick hop on and off.
-    const CRUISE=3.0;
-    const shellMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.29});
+    const CRUISE=3.2;
+    const shellMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:.14});
     M.WorkshopArt.paint(shellMat,'enamel');
-    // Clear, sunny sail cloth: deep sea-green at the hinge, bright aqua panels
-    // and a warm gold hem, so the wing reads as a sail against the pale ice.
-    const sailMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.04,side:T.DoubleSide,
-      emissive:0x1b6468,emissiveIntensity:.34});
-    // Ring-ice silhouettes share the polished ice look of the walking surface.
-    const frost=new T.MeshStandardMaterial({color:0xc2ecf6,map:glazeTexture,roughness:.3,metalness:.12,emissive:0x0c4152,emissiveIntensity:.5});
-    // Glacier glow to match the big ice arches: bright cyan rim, soft inner light (no extra draws).
+    // Vibrant storybook striped sail cloth with luminous turquoise, lavender,
+    // cotton-candy pink & sunny buttercream pleats and a golden trim hem.
+    const sailMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.04,side:T.DoubleSide,
+      emissive:0x3c6b92,emissiveIntensity:.32});
+    // Ring-ice silhouettes share the luminous pastel storybook ice look.
+    const frost=new T.MeshStandardMaterial({color:0xcbf7ff,map:glazeTexture,roughness:.28,metalness:.08,emissive:0x2b6e94,emissiveIntensity:.45});
     frost.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4);
-        outgoingLight+=vec3(.09,.32,.40)*rim+diffuseColor.rgb*vec3(.03,.09,.11);
+        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
+        outgoingLight+=vec3(.18,.42,.48)*rim+diffuseColor.rgb*vec3(.05,.12,.16);
         #include <opaque_fragment>`);
     };
-    // Honey-amber crystal for the second crossing's spires: a warm inner glow
-    // and a bright rim, so they read as gems instead of matte wood.
-    const amber=new T.MeshStandardMaterial({color:0xffbf66,roughness:.22,metalness:.06,emissive:0xc8661c,emissiveIntensity:.46,flatShading:true});
+    // Honey-amber crystal for the second crossing's spires: sunny golden glow.
+    const amber=new T.MeshStandardMaterial({color:0xffd06e,roughness:.22,metalness:.06,emissive:0xd97d28,emissiveIntensity:.46,flatShading:true});
     amber.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.0);
-        outgoingLight+=vec3(.48,.32,.10)*rim;
+        outgoingLight+=vec3(.55,.38,.14)*rim;
         #include <opaque_fragment>`);
     };
-    const reactorColors=[0x75f5e3,0xffcf8d];
+    const reactorColors=[0x6ff9ea,0xffcf7a];
+    // Pre-allocated zero-allocation effect pools: ice spray puffs, rainbow star confetti, and musical ring waves.
+    const effectDummy=new T.Object3D(),effectCol=new T.Color();
+    const sprayCount=26,sprays=[];
+    const sprayMesh=new T.InstancedMesh(new T.SphereGeometry(.16,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.86,depthWrite:false}),sprayCount);
+    sprayMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);sprayMesh.frustumCulled=false;sprayMesh.raycast=()=>{};root.add(sprayMesh);
+    for(let i=0;i<sprayCount;i++){sprays.push({life:0,max:.6,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:.1});effectDummy.scale.setScalar(0);effectDummy.updateMatrix();sprayMesh.setMatrixAt(i,effectDummy.matrix);sprayMesh.setColorAt(i,effectCol.setHex(i%2?0xd8fffc:0xffe8fb));}
+    const confettiCount=44,confetti=[];
+    const confettiColors=[0x6ef8ee,0xff9cd8,0xffdc64,0xc89eff,0x9effc2,0xff8e78];
+    const confettiMesh=new T.InstancedMesh(new T.OctahedronGeometry(.14,0),new T.MeshBasicMaterial({color:0xffffff}),confettiCount);
+    confettiMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);confettiMesh.frustumCulled=false;confettiMesh.raycast=()=>{};root.add(confettiMesh);
+    for(let i=0;i<confettiCount;i++){confetti.push({life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,rx:0,ry:0,s:.1});effectDummy.scale.setScalar(0);effectDummy.updateMatrix();confettiMesh.setMatrixAt(i,effectDummy.matrix);confettiMesh.setColorAt(i,effectCol.setHex(confettiColors[i%confettiColors.length]));}
+    const waveRings=[],waveRingGeo=new T.TorusGeometry(.55,.045,6,28);
+    for(let i=0;i<6;i++){
+      const mat=new T.MeshBasicMaterial({color:0xfff2a8,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+      const m=new T.Mesh(waveRingGeo,mat);m.visible=false;m.raycast=()=>{};root.add(m);
+      waveRings.push({mesh:m,mat,life:0,max:.65});
+    }
+    function spawnRingWave(x,y,z,hex=0xfff0a0){
+      const r=waveRings.find(w=>w.life<=0)||waveRings[0];
+      r.life=r.max=.65;r.mesh.visible=true;r.mesh.position.set(x,y,z);r.mesh.scale.setScalar(.35);r.mat.color.setHex(hex);r.mat.opacity=.95;
+    }
+    function puffAt(x,y,z,hex=0xd6fffc,n=3){
+      if(M.puff)try{M.puff(x,y,z,hex);}catch(_){}
+      let left=n;
+      for(let i=0;i<sprayCount&&left>0;i++){
+        const p=sprays[i];if(p.life>0)continue;
+        p.life=p.max=.42+Math.random()*.30;p.x=x+(Math.random()-.5)*.32;p.y=y+(Math.random()-.5)*.18;p.z=z+(Math.random()-.5)*.22;
+        p.vx=(Math.random()-.5)*1.2;p.vy=.6+Math.random()*1.1;p.vz=(Math.random()-.5)*.4;p.s=.55+Math.random()*.75;
+        sprayMesh.setColorAt(i,effectCol.setHex(hex));left--;
+      }
+      if(sprayMesh.instanceColor)sprayMesh.instanceColor.needsUpdate=true;
+    }
+    function burstAt(x,y,z,hex=0xffdc64,n=14){
+      if(M.burst)try{M.burst(x,y,z,hex,n);}catch(_){}
+      let left=n;
+      for(let i=0;i<confettiCount&&left>0;i++){
+        const c=confetti[i];if(c.life>0)continue;
+        const a=Math.random()*TAU,sp=1.2+Math.random()*2.8;
+        c.life=c.max=.75+Math.random()*.55;c.x=x;c.y=y;c.z=z;
+        c.vx=Math.cos(a)*sp;c.vy=1.6+Math.sin(a)*sp*.65+Math.random()*1.6;c.vz=(Math.random()-.5)*1.1;
+        c.rx=Math.random()*6;c.ry=Math.random()*6;c.s=.65+Math.random()*.75;
+        confettiMesh.setColorAt(i,effectCol.setHex(confettiColors[(i+Math.floor(Math.random()*6))%confettiColors.length]));left--;
+      }
+      if(confettiMesh.instanceColor)confettiMesh.instanceColor.needsUpdate=true;
+    }
+    function updateEffects(dt){
+      let sDirty=false,cDirty=false;
+      for(let i=0;i<sprayCount;i++){
+        const p=sprays[i];if(p.life<=0)continue;
+        p.life-=dt;sDirty=true;
+        if(p.life<=0){effectDummy.scale.setScalar(0);effectDummy.updateMatrix();sprayMesh.setMatrixAt(i,effectDummy.matrix);continue;}
+        const u=1-p.life/p.max;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy*=.94;
+        const sc=p.s*Math.sin(u*Math.PI)*1.25;
+        effectDummy.position.set(p.x,p.y,p.z);effectDummy.rotation.set(0,0,0);effectDummy.scale.setScalar(Math.max(.001,sc));effectDummy.updateMatrix();
+        sprayMesh.setMatrixAt(i,effectDummy.matrix);
+      }
+      if(sDirty)sprayMesh.instanceMatrix.needsUpdate=true;
+      for(let i=0;i<confettiCount;i++){
+        const c=confetti[i];if(c.life<=0)continue;
+        c.life-=dt;cDirty=true;
+        if(c.life<=0){effectDummy.scale.setScalar(0);effectDummy.updateMatrix();confettiMesh.setMatrixAt(i,effectDummy.matrix);continue;}
+        const u=pLife(c);c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;c.vy-=4.8*dt;c.rx+=7*dt;c.ry+=5*dt;
+        const sc=c.s*(1-u*.75);
+        effectDummy.position.set(c.x,c.y,c.z);effectDummy.rotation.set(c.rx,c.ry,c.rx*.5);effectDummy.scale.set(sc,sc*1.3,sc*.5);effectDummy.updateMatrix();
+        confettiMesh.setMatrixAt(i,effectDummy.matrix);
+      }
+      if(cDirty)confettiMesh.instanceMatrix.needsUpdate=true;
+      for(const r of waveRings){
+        if(r.life<=0)continue;
+        r.life-=dt;
+        if(r.life<=0){r.mesh.visible=false;continue;}
+        const u=1-r.life/r.max;
+        r.mesh.scale.setScalar(.35+u*2.4);r.mat.opacity=(1-u)*.9;r.mesh.rotation.z=u*1.2;
+      }
+    }
+    function pLife(c){return 1-clamp(c.life/c.max,0,1);}
     function group(parent,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;}
     function part(parent,geo,mat,x,y,z,sx=1,sy=sx,sz=sx){
       const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;
@@ -52,7 +148,7 @@
       // Eight hand-set stations become a smooth, rounded hull (built once).
       const stations=[[-1.83,.08,.04],[-1.70,.36,.18],[-1.23,.59,.35],[-.60,.68,.41],[.27,.67,.40],[.98,.57,.34],[1.55,.37,.22],[1.93,.045,.035]];
       const sections=new T.CatmullRomCurve3(stations.map(([x,w,h])=>new T.Vector3(x,w,h))).getPoints(21).map(v=>[v.x,Math.max(.03,v.y),Math.max(.025,v.z)]);
-      const dark=new T.Color(0x2e6576),ice=new T.Color(0x82c5cf),pearl=new T.Color(0xebdbbc),gold=new T.Color(0xc79858);
+      const dark=new T.Color(0x3ab6cc),ice=new T.Color(0x95f6f0),pearl=new T.Color(0xfff5e0),gold=new T.Color(0xffc957);
       const colors=[dark,ice,pearl,gold,pearl,ice,dark];
       sections.forEach(([x,w,h],i)=>{
         const lift=.055+.12*Math.pow(Math.abs(x)/1.93,2.6);
@@ -69,15 +165,17 @@
     // a thin translucent-looking edge. Its hinge opens as magnetic pull rises.
     function sailGeometry(){
       const p=[],c=[],uv=[],ix=[],sectors=11,steps=7;
-      const jade=new T.Color(0x1c8f8c),ice=new T.Color(0x86e8dc),sun=new T.Color(0xffc56a),out=new T.Color();
+      // Vibrant storybook candy-striped sail: mint-aqua, pastel lavender, cotton-candy pink & sunny cream, with golden star trim!
+      const stripes=[new T.Color(0x52ebd8),new T.Color(0xfff3cc),new T.Color(0xff9cd8),new T.Color(0xd2a0ff)];
+      const sun=new T.Color(0xffd258),creamTop=new T.Color(0xfff9e6),out=new T.Color();
       for(let a=0;a<=sectors;a++){
-        const t=a/sectors,theta=.12+1.82*t,L=1.56+.30*Math.sin(Math.PI*t);
+        const t=a/sectors,theta=.12+1.82*t,L=1.62+.32*Math.sin(Math.PI*t);
+        const stripeCol=stripes[a%stripes.length];
         for(let j=0;j<=steps;j++){
           const v=j/steps,delicate=(a%2?.19:0)*v;
           p.push(Math.cos(theta)*L*v,Math.sin(theta)*L*v+.055*Math.sin(v*Math.PI),-.24*Math.sin(t*Math.PI)*v+delicate);
-          // Alternate pleats are a shade lighter, so the folds read clearly.
-          out.copy(jade).lerp(ice,.10+.72*v).lerp(sun,t*.22).multiplyScalar(a%2?1.06:.9);
-          if(j>=steps-1)out.lerp(sun,j===steps?.86:.5);c.push(out.r,out.g,out.b);uv.push(t,v);
+          out.copy(stripeCol).lerp(creamTop,.24*v).multiplyScalar(a%2?1.05:.95);
+          if(j>=steps-1)out.lerp(sun,j===steps?.92:.55);c.push(out.r,out.g,out.b);uv.push(t,v);
           if(a&&j){const i=a*(steps+1)+j,q=i-steps-1;ix.push(q-1,q,i,q-1,i,i-1);}
         }
       }
@@ -91,15 +189,26 @@
     const aperture=new T.PlaneGeometry(.29,.078);
     const seatG=new T.BoxGeometry(1,1,1),centerGrip=new T.TorusGeometry(.30,.052,7,28,Math.PI*1.36);
     const moonBody=new T.IcosahedronGeometry(.33,2),crescentG=new T.TorusGeometry(.43,.049,7,48,Math.PI*1.49);
+    const sailStarShape=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.42:1;i?sailStarShape.lineTo(Math.cos(a)*r,Math.sin(a)*r):sailStarShape.moveTo(Math.cos(a)*r,Math.sin(a)*r);}
+    const sailStarG=new T.ExtrudeGeometry(sailStarShape,{depth:.16,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:1});sailStarG.center();
+    const gemRingGeo=new T.TorusGeometry(.52,.058,8,32);
+    const gemStarMat=new T.MeshStandardMaterial({color:0xffdf68,emissive:0xffaa30,emissiveIntensity:.55,roughness:.2,metalness:.25});
+    const gemRingMats=[0x6ef8ee,0xff9cd8,0xffdc64,0xc89eff].map(hex=>new T.MeshBasicMaterial({color:hex,transparent:true,opacity:.85}));
     for(let idx=0;idx<orbital.length;idx++){
       const o=orbital[idx],g=group(root,o.start,ground(o.start)+.33,-1.23);g.name='Buz yelkeni '+(idx+1);
       const hull=part(g,hullG,shellMat,0,0,0);hull.castShadow=true;hull.receiveShadow=true;
+      addOutline(hull,.038,0x2b1540);
       const wing=group(g,-.82,.36,-.39);
-      part(wing,wingG,sailMat,0,0,0);
+      const wingMesh=part(wing,wingG,sailMat,0,0,0);addOutline(wingMesh,.030,0x2b1540);
       for(let j=0;j<=11;j+=2){
-        const u=j/11,theta=.12+1.82*u,L=1.56+.3*Math.sin(Math.PI*u);
-        strut(wing,[0,0,0],[Math.cos(theta)*L,Math.sin(theta)*L,-.24*Math.sin(u*Math.PI)],j===0?.039:.013,mats.brass);
+        const u=j/11,theta=.12+1.82*u,L=1.62+.32*Math.sin(Math.PI*u);
+        const ex=Math.cos(theta)*L,ey=Math.sin(theta)*L,ez=-.24*Math.sin(u*Math.PI);
+        strut(wing,[0,0,0],[ex,ey,ez],j===0?.039:.013,mats.brass);
+        // Golden star trim along the vibrant striped sail edge!
+        const trimStar=part(wing,sailStarG,mats.milk,ex,ey,ez+.04,.11,.11,.08);trimStar.rotation.z=theta;
       }
+      // Crown star finial atop the main sail rib
+      part(wing,sailStarG,mats.milk,Math.cos(1.94)*1.74,Math.sin(1.94)*1.74,.05,.18,.18,.10);
       part(g,shapes.cyl,mats.brass,-.82,.28,-.39,.16,.25,.16);
       part(g,seatG,mats.petrol,0,.346,-.03,1.99,.11,.69);
       // A sprung magnetic runner below either flank and a recessed inspection port.
@@ -125,14 +234,17 @@
       const moons=[];
       for(let j=0;j<2;j++){
         const orb=group(g,j===0?-2.25:2.25,1.23,-.25);
-        const gem=new T.MeshStandardMaterial({color:reactorColors[j],roughness:.27,metalness:.14,
-          emissive:reactorColors[j],emissiveIntensity:.14,map:glazeTexture});
+        const gem=new T.MeshStandardMaterial({color:reactorColors[j],roughness:.24,metalness:.10,
+          emissive:reactorColors[j],emissiveIntensity:.24,map:glazeTexture});
         const core=part(orb,moonBody,gem,0,0,0,.98,.98,.98);
+        addOutline(core,.035,0x2b1540);
+        const face=makeCuteFace(.058,.11);face.position.set(0,.02,.32);orb.add(face);
         const band=part(orb,crescentG,mats.brass,0,0,-.01);band.rotation.set(.19,-.28,j?.5:-.64);
         const dot=part(orb,shapes.sphere,mats.milk,0,.47,0,.071);
-        moons.push({orb,core,gem,band,dot});
+        moons.push({orb,core,gem,band,dot,face});
       }
       if(weldToy){weldToy(g);weldToy(wing);}
+      stylize(g);stylize(wing);
       const beamMax=48,beamData=new Float32Array(beamMax*3),colors=new Float32Array(beamMax*3);
       for(let i=0;i<beamMax;i++){const tt=i/(beamMax-1);colors.set([.51+tt*.37,.9-.21*tt,1.-.47*tt],i*3);}
       const beamG=new T.BufferGeometry();beamG.setAttribute('position',new T.BufferAttribute(beamData,3).setUsage(T.DynamicDrawUsage));beamG.setAttribute('color',new T.BufferAttribute(colors,3));
@@ -140,7 +252,7 @@
       const beam=new T.Line(beamG,beamM);beam.frustumCulled=false;g.add(beam);
       const dots=new T.Points(beamG,new T.PointsMaterial({vertexColors:true,size:.063,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false}));
       dots.frustumCulled=false;g.add(dots);
-      ships.push({root:g,wing,moons,beam,beamData,dots,x:o.start,lo:o.start,hi:o.end,dir:1,cruiseDir:1,v:0,shipY:g.position.y,lights:0,clock:idx*1.03,phase:'dock',timer:0,wants:0,boost:0,beenAway:false,step:0,soundAt:-10,bob:0,pitch:0});
+      ships.push({root:g,wing,moons,beam,beamData,dots,gems:[],x:o.start,lo:o.start,hi:o.end,dir:1,cruiseDir:1,v:0,shipY:g.position.y,lights:0,clock:idx*1.03,phase:'dock',timer:0,wants:0,boost:0,beenAway:false,step:0,soundAt:-10,bob:0,pitch:0,gustBounce:0,wingBillow:0,sprayT:0});
     }
     // A handful of actual ring grains meet the shepherd field, sweep around
     // the selected moon, then settle back into their original orbital stream.
@@ -310,13 +422,37 @@
         }
         if(weldToy)weldToy(g);
       }
+      // Floating glowing Ring Gems / Stars hovering along the swoop arc for Feza & Bilbo to glide through!
+      const gemHexes=[0x6ef8ee,0xff9cd8,0xffdc64,0xc89eff];
+      const gemTotal=7;
+      for(let gi=0;gi<gemTotal;gi++){
+        const u=(gi+.65)/(gemTotal+.3),gx=M.lerp(s.lo+3.2,s.hi-3.2,u);
+        if(s.stops.some(q=>Math.abs(gx-q.x)<3.6))continue;
+        const gy=pathY(s,gx)+1.35;
+        const gemG=group(root,gx,gy,-.18);gemG.name='Halka yıldızı '+(gi+1);
+        const ringM=gemRingMats[gi%gemRingMats.length];
+        const hoop=part(gemG,gemRingGeo,ringM,0,0,0,1,1,1);
+        const star=part(gemG,sailStarG,gemStarMat,0,0,0,.32,.32,.24);
+        addOutline(star,.025,0x2b1540);
+        s.gems.push({root:gemG,hoop,star,x:gx,y:gy,hex:gemHexes[gi%gemHexes.length],idx:gi,collected:false,pop:0});
+      }
     }
-    let riding=null,inputId=null,heldDir=0,clock=0,lastAir=false,completed=0,cheer=0;
+    let riding=null,inputId=null,heldDir=0,clock=0,lastAir=false,completed=0,cheer=0,gemsCollected=0;
+    function collectGem(s,gem){
+      if(gem.collected)return;
+      gem.collected=true;gem.pop=1;gemsCollected++;
+      s.gustBounce=1;s.wingBillow=1;s.boost=Math.max(s.boost,.95);
+      cheer=Math.max(cheer,1.35);player.emote=dog.emote='happy';
+      burstAt(gem.x,gem.y,-.18,gem.hex,16);spawnRingWave(gem.x,gem.y,-.18,gem.hex);
+      puffAt(s.x-s.dir*.9,s.root.position.y+.8,-.18,gem.hex,4);
+      M.sfx?.('chime');
+    }
     function finishStop(q){
       if(q.done)return;
-      q.done=true;q.target=q.amount=1;q.selected=false;q.owner=null;completed++;if(q.kind==='winch')q.turnAngle=(q.turnAngle||0)+(q.turnDirection||1)*.6;
-      M.sfx('saturn-cradle');M.celebrate(q.x,q.y+2.1);cheer=1.8;dog.emote='happy';
-      if(riding?.stop===q){riding.phase='sail';riding.stop=null;riding.boost=0;riding.v=0;riding.wants=0;riding.dir=riding.cruiseDir;player.facing=dog.facing=riding.dir;heldDir=0;inputId=null;}
+      q.done=true;q.target=q.amount=1;q.selected=false;q.owner=null;q.bounce=1;completed++;if(q.kind==='winch')q.turnAngle=(q.turnAngle||0)+(q.turnDirection||1)*.6;
+      M.sfx('saturn-cradle');M.celebrate(q.x,q.y+2.1);burstAt(q.x,q.y+2.0,.2,0xffdc64,20);spawnRingWave(q.x,q.y+2.0,.2,0x6ef8ee);
+      cheer=1.8;dog.emote='happy';player.emote='happy';
+      if(riding?.stop===q){riding.phase='sail';riding.stop=null;riding.boost=1.0;riding.gustBounce=.8;riding.wingBillow=.9;riding.v=0;riding.wants=0;riding.dir=riding.cruiseDir;player.facing=dog.facing=riding.dir;heldDir=0;inputId=null;}
     }
     function stopAt(s,q){
       s.phase='moor';s.stop=q;s.v=0;s.boost=s.wants=0;heldDir=0;inputId=null;player.emote='';
@@ -329,7 +465,9 @@
         // Gentle auto-help for a 4-year-old: after ~16 s on one stop without a finger on it, the part finishes itself.
         if(active&&!q.done&&riding.phase==='moor'){q.helpT=(q.helpT||0)+dt*(window.SATURN_HELP_FAST?12:1);if(q.helpT>16&&q.owner===null&&inputId===null){finishStop(q);continue;}}
         q.visual=M.damp(q.visual,q.target,active?9:4,dt);
-        q.lamp.scale.setScalar(q.done?.24:.18+(active?.035*Math.sin(clock*3.5):0));
+        q.bounce=Math.max(0,(q.bounce||0)-dt*2.4);
+        const sq=q.bounce?Math.sin(q.bounce*Math.PI*2.5)*q.bounce*.22:0;
+        q.lamp.scale.setScalar((q.done?.24:.18+(active?.035*Math.sin(clock*3.5):0))*(1+sq));
         q.attention.visible=!M.playGuideActive&&active&&!q.done;
         if(q.attention.visible){
           q.attention.position.set(q.kind==='winch'?0:q.owner!==null?1.12:q.tx,q.kind==='winch'?2.10:q.owner!==null?1.95:q.ty,.29);
@@ -337,7 +475,7 @@
           q.attention.rotation.z=0;
         }
         if(q.kind==='winch'){
-          q.handle.rotation.z=q.turnAngle||0;q.gear.rotation.z=-(q.turnAngle||0)*1.7+.08*Math.sin(clock*.6);
+          q.handle.rotation.z=q.turnAngle||0;q.handle.scale.set(1+sq,1-sq*.65,1+sq);q.gear.rotation.z=-(q.turnAngle||0)*1.7+.08*Math.sin(clock*.6);
           for(let j=0;j<2;j++){
             q.floes[j].rotation.z=(j?1:-1)*q.visual*1.16;
             q.floes[j].position.x=(j?1:-1)*(1.43+q.visual*.82);
@@ -348,12 +486,12 @@
           const holding=q.owner!==null&&!q.done;
           const gx=q.done?1.12:holding?q.fx:-1.12,gy=q.done?1.95:holding?q.fy:1.95;
           q.tx=M.damp(q.tx,gx,holding?18:q.done?9:5,dt);q.ty=M.damp(q.ty,gy,holding?18:q.done?9:5,dt);
-          const near=!q.done&&Math.hypot(q.tx-1.12,q.ty-1.95)<.95;
+          const near=!q.done&&Math.hypot(q.tx-1.12,q.ty-1.95)<1.25;
           q.token.position.set(q.tx,q.ty+(q.done||holding?0:.07*Math.sin(clock*2.4)),.20+(holding?.25:0));
-          q.token.scale.setScalar(holding?1.12:1);
+          q.token.scale.set((holding?1.14:1)*(1+sq),(holding?1.14:1)*(1-sq*.55),holding?1.14:1);
           q.token.rotation.y=clock*.23;
-          q.receiver.rotation.z=0;if(q.ghost){q.ghost.visible=!q.done;q.ghost.material.opacity=.16+.1*Math.sin(clock*3);}
-          const socketSize=1+(near?.08+.04*Math.sin(clock*9):active&&!q.done?.03*Math.sin(clock*3.5):0);
+          q.receiver.rotation.z=0;if(q.ghost){q.ghost.visible=!q.done;q.ghost.material.opacity=.18+.12*Math.sin(clock*3);}
+          const socketSize=(1+(near?.10+.05*Math.sin(clock*9):active&&!q.done?.04*Math.sin(clock*3.5):0))*(1+sq*.7);
           q.receiver.scale.set(socketSize,socketSize*q.receiverY,socketSize);
         }
         q.flow.material.opacity=(q.done?.76:active?.45:.17);
@@ -381,14 +519,14 @@
       if(type==='down'){
         if(q.kind==='winch'){
           // The whole wheel and its frame is a big, forgiving handle.
-          if(Math.hypot(x,y-2.10)>2.3)return false;
-          q.owner=id;q.dragged=false;q.angle=Math.atan2(y-2.1,x);q.lastX=x;q.lastY=y;
+          if(Math.hypot(x,y-2.10)>2.6)return false;
+          q.owner=id;q.dragged=false;q.bounce=.45;q.angle=Math.atan2(y-2.1,x);q.lastX=x;q.lastY=y;
           q.helpT=Math.min(q.helpT||0,9);return true;
         }
         // Grab the light or moon itself (generous circle around it).
-        if(Math.hypot(x-q.tx,y-q.ty)>1.35)return false;
-        q.owner=id;q.dragged=false;q.selected=true;q.pressX=x;q.pressY=y;q.offX=q.tx-x;q.offY=q.ty-y;
-        q.fx=q.tx;q.fy=q.ty;q.helpT=Math.min(q.helpT||0,9);M.sfx('saturn-magnet');
+        if(Math.hypot(x-q.tx,y-q.ty)>1.65)return false;
+        q.owner=id;q.dragged=false;q.selected=true;q.bounce=.55;q.pressX=x;q.pressY=y;q.offX=q.tx-x;q.offY=q.ty-y;
+        q.fx=q.tx;q.fy=q.ty;q.helpT=Math.min(q.helpT||0,9);M.sfx('saturn-magnet');puffAt(q.x+q.tx,q.y+q.ty,.25,0xc8fff9,3);
         return true;
       }
       if(q.owner!==id)return false;
@@ -400,19 +538,19 @@
           q.lastX=x;q.lastY=y;delta=clamp(delta,-.7,.7);
           q.turnAngle=(q.turnAngle||0)+delta;if(Math.abs(delta)>.012){q.dragged=true;q.turnDirection=Math.sign(delta);}
           const before=q.amount;
-          // About three quarters of a circle in either direction opens the gate.
-          q.amount=clamp(q.amount+Math.abs(delta)/4.0,0,1);q.target=q.amount;
-          if(Math.floor(before*3)<Math.floor(q.amount*3)&&q.amount<.97)M.sfx('saturn-magnet');
-          if(q.amount>.97)finishStop(q);
+          // About two thirds of a circle in either direction opens the gate.
+          q.amount=clamp(q.amount+Math.abs(delta)/3.5,0,1);q.target=q.amount;
+          if(Math.floor(before*3)<Math.floor(q.amount*3)&&q.amount<.97){M.sfx('saturn-magnet');puffAt(q.x,q.y+2.1,.2,0xfff2a8,3);}
+          if(q.amount>.95)finishStop(q);
         }else{
           if(Math.hypot(x-q.pressX,y-q.pressY)>.08)q.dragged=true;
           q.fx=clamp(x+q.offX,-2.6,2.6);q.fy=clamp(y+q.offY,.7,3.7);
           // Close enough: it clicks into its socket while still held.
-          if(Math.hypot(q.fx-1.12,q.fy-1.95)<.62){q.tx=q.fx;q.ty=q.fy;finishStop(q);}
+          if(Math.hypot(q.fx-1.12,q.fy-1.95)<.85){q.tx=q.fx;q.ty=q.fy;finishStop(q);}
         }
       }else if(type==='up'){
-        if(q.kind!=='winch'&&Math.hypot(q.fx-1.12,q.fy-1.95)<.95)finishStop(q);
-        else{q.selected=false;if(q.kind==='winch'&&!q.dragged){q.turnAngle=(q.turnAngle||0)-.35;q.amount=clamp(q.amount+.06,0,.9);q.target=q.amount;M.sfx('saturn-magnet');}}
+        if(q.kind!=='winch'&&Math.hypot(q.fx-1.12,q.fy-1.95)<1.25)finishStop(q);
+        else{q.selected=false;if(q.kind==='winch'&&!q.dragged){q.turnAngle=(q.turnAngle||0)-.45;q.amount=clamp(q.amount+.14,0,.95);q.target=q.amount;q.bounce=.5;M.sfx('saturn-magnet');if(q.amount>.94)finishStop(q);}}
         q.owner=null;
       }
       return true;
@@ -474,7 +612,9 @@
     function steer(dir,boost){
       const s=riding;if(!s||s.phase!=='sail')return false;
       s.dir=dir||s.dir;s.boost=Math.max(s.boost,boost);s.wants=s.dir;
-      if(clock-s.soundAt>.65){s.soundAt=clock;M.sfx('saturn-magnet');}
+      s.gustBounce=Math.max(s.gustBounce,.85);s.wingBillow=1;
+      puffAt(s.x-s.dir*.95,s.root.position.y+1.1,-.18,0xd6fffc,5);
+      if(clock-s.soundAt>.55){s.soundAt=clock;M.sfx('wind-tug');}
       player.facing=dog.facing=s.dir;return true;
     }
     function disembark(s){
@@ -526,7 +666,28 @@
       if(camera)viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       for(const s of ships){
         s.clock+=dt;
+        s.gustBounce=Math.max(0,(s.gustBounce||0)-dt*1.9);
+        s.wingBillow=Math.max(0,(s.wingBillow||0)-dt*1.6);
         const active=s===riding;
+        // Animate floating Ring Gems / Stars along each crossing!
+        for(const gem of s.gems){
+          const nearGem=Math.abs(player.x-gem.x)<32;
+          if(gem.collected){
+            if(gem.pop>0){
+              gem.pop=Math.max(0,gem.pop-dt*2.4);
+              const u=1-gem.pop;gem.root.scale.setScalar(1+u*.75);gem.root.position.y=gem.y+u*.95;gem.root.rotation.y+=dt*9;
+              gem.root.visible=gem.pop>.02;
+            }else gem.root.visible=false;
+          }else{
+            gem.root.visible=nearGem;
+            if(nearGem){
+              gem.root.position.y=gem.y+.18*Math.sin(clock*2.6+gem.idx*1.3);
+              gem.star.rotation.y=clock*2.2+gem.idx;gem.hoop.rotation.y=Math.sin(clock*1.5+gem.idx)*.45;
+              const pulse=1+.08*Math.sin(clock*4+gem.idx);gem.root.scale.setScalar(pulse);
+              if(active&&s.phase==='sail'&&Math.abs(s.x-gem.x)<1.65)collectGem(s,gem);
+            }
+          }
+        }
         if(active||!camera||viewFrustum.intersectsSphere(s.bits.boundingSphere))stirIce(s,dt);
         hullBounds.center.copy(s.root.position);hullBounds.center.y+=.75;
         s.root.visible=active||!camera||viewFrustum.intersectsSphere(hullBounds)||Math.abs(player.x-s.x)<6;
@@ -536,7 +697,7 @@
           if(s.phase==='board'){
             const u=ease(s.timer/.70),y=ground(s.x)+.31+.05*u,z=M.lerp(parkDepth(),-.20,u);
             s.root.position.set(s.x,y,z);seatPose(s,u,y,z);
-            if(u>=1){s.phase='sail';s.timer=0;s.boost=Math.max(s.boost,.67);s.wants=s.dir;}
+            if(u>=1){s.phase='sail';s.timer=0;s.boost=Math.max(s.boost,.67);s.wants=s.dir;s.wingBillow=.8;puffAt(s.x-s.dir*.9,y+.3,z,0xd8fffc,5);}
           }else if(s.phase==='sail'){
             s.boost=Math.max(0,s.boost-dt);
             // Travel is the reward between the child's physical stops. A
@@ -544,7 +705,8 @@
             // Moon steering is optional and returns to the crossing direction.
             const drive=heldDir||(s.boost>0?s.wants:s.cruiseDir);
             if(drive&&drive!==s.dir){s.dir=drive;player.facing=dog.facing=drive;}
-            s.v=M.damp(s.v,drive*CRUISE,drive?2.2:1.88,dt);
+            const gustSpeed=CRUISE*(1+(s.boost>0?.22:0));
+            s.v=M.damp(s.v,drive*gustSpeed,drive?2.4:1.95,dt);
             // Glide softly into the next mooring (or the far shore) instead of
             // stopping dead from full speed: about two seconds of easing in.
             let room=s.dir>0?s.hi-s.x:s.x-s.lo;
@@ -561,13 +723,17 @@
                 s.x=berth;stopAt(s,q);break;
               }
             }
-            // One continuous float: the bob only grows or settles, never jumps.
-            s.bob=M.damp(s.bob,.054,2,dt);
-            const y=ground(s.x)+.35+ringLift(s)+swoop(s)+s.bob*Math.sin(s.clock*2.4);
+            // One continuous float + bouncy gust lift!
+            s.bob=M.damp(s.bob,.060,2,dt);
+            const gustLift=Math.sin(s.gustBounce*Math.PI)*.34;
+            const y=ground(s.x)+.35+ringLift(s)+swoop(s)+s.bob*Math.sin(s.clock*2.4)+gustLift;
             s.root.position.set(s.x,y,-.18);tiltHull(s,dt,false);seatOnHull(s,y,-.18);
+            // Sparkling ice-spray puffs trailing behind the gliding runners!
+            s.sprayT+=dt*Math.abs(s.v);
+            if(s.sprayT>.42){s.sprayT=0;puffAt(s.x-s.dir*1.35,y-.08,-.15,s.boost>0?0xffe8fb:0xc8fffc,2);}
             player.mode=dog.mode='idle';player.skating=s.v/CRUISE;dog.skating=player.skating;
-            // Little joys of the ride: Feza smiles down each swoop, Bilbo gazes around.
-            player.emote=s.v*s.dir>1.4&&s.pitch*s.dir<-.03?'happy':'';
+            // Little joys of the ride: Feza smiles down each swoop or wind gust, Bilbo gazes around.
+            player.emote=(cheer>0||s.gustBounce>.15||(s.v*s.dir>1.4&&s.pitch*s.dir<-.03))?'happy':'';
             if(cheer<=0){dog.lookX=.26+.16*Math.sin(s.clock*.8);dog.lookY=.2+.1*Math.sin(s.clock*.55+1);}
             // A slightly wider, forward-looking view shows the ice and rings ahead.
             M.setCameraTarget(s.x+s.dir*1.2+s.v*.2,y+1.7,innerWidth<innerHeight?1.3:1.04,.91);
@@ -576,7 +742,13 @@
             if(atEdge&&(s.beenAway||s.timer>.53)){
               // The ride only ends once both moorings are done; an early
               // shore turns the sail back instead of dropping the pair off.
-              if(s.stops.every(q=>q.done)){s.visited=true;disembark(s);}
+              if(s.stops.every(q=>q.done)){
+                s.visited=true;disembark(s);
+                // Unforgettable celebratory rainbow confetti finish!
+                M.celebrate(s.x,y+1.9);burstAt(s.x,y+1.9,0,0xffdc64,26);burstAt(s.x+s.dir*1.1,y+2.3,0,0xff9cd8,16);
+                spawnRingWave(s.x,y+1.6,0,0x6ef8ee);puffAt(s.x,y+.3,0,0xfff2c2,6);
+                cheer=2.6;player.emote=dog.emote='happy';M.sfx('complete');
+              }
               else{const back=s.x<=s.lo+.012?1:-1;s.dir=s.wants=s.cruiseDir=back;s.v=0;s.boost=0;heldDir=0;player.facing=dog.facing=back;}
             }
           }else if(s.phase==='moor'){
@@ -606,8 +778,10 @@
         s.lastPX=player.x;
         const pulling=s===riding&&(s.phase==='sail'||s.phase==='moor'),charge=pulling?Math.max(s.phase==='moor'?.23:s.boost>.03?.48:0,Math.abs(s.v)/CRUISE):0;
         s.lights=M.damp(s.lights,charge,4.3,dt);
-        s.wing.rotation.z=.10*Math.sin(s.clock*.82)+s.lights*s.dir*.16;
-        s.wing.rotation.y=.09+.18*s.lights*Math.sin(s.clock*2.0);
+        const billow=Math.sin((s.wingBillow||0)*Math.PI)*.22;
+        s.wing.rotation.z=.10*Math.sin(s.clock*.82)+s.lights*s.dir*.18+billow*.35*s.dir;
+        s.wing.rotation.y=.09+.18*s.lights*Math.sin(s.clock*2.0)+billow*.5;
+        s.wing.scale.set(1+billow*.45,1-billow*.18,1+billow*.55);
         for(let j=0;j<2;j++){
           const m=s.moons[j],sign=j?1:-1,available=pulling||s.dir===sign;
           // At a real stop the lantern/handle and its socket own the picture.
@@ -616,19 +790,28 @@
           const scale=pulling?1:available?.87:.48;
           m.orb.scale.setScalar(scale);
           m.orb.position.set(sign*(pulling?2.50:1.55),1.25+.13*Math.sin(s.clock*1.9+j*2.21)+s.lights*.16,-.22);
-          m.band.rotation.z=(j?.55:-.65)+s.clock*.28*sign;m.core.rotation.y=s.clock*.6;
-          m.gem.emissiveIntensity=.12+(available?.085:.0)+s.lights*(s.dir===sign?.72:.04);
+          m.band.rotation.z=(j?.55:-.65)+s.clock*.28*sign;m.core.rotation.y=Math.sin(s.clock*.7+j)*.22;
+          m.face?.userData?.updateEyes?.(s.clock,active?'happy':'idle');
+          m.gem.emissiveIntensity=.24+(available?.14:.0)+s.lights*(s.dir===sign?.72:.04);
         }
         const beamOn=s.lights>.035&&s.phase!=='moor';s.beam.visible=s.dots.visible=beamOn;
         if(beamOn)sampleBeams(s,s.lights);
       }
       updateStops(dt);
+      updateEffects(dt);
     }
     function pointer(type,p,e){
       const id=e?.pointerId??0;
       if(type==='cancel'){stopPointer(type,p,e);if(!e||id===inputId){inputId=null;heldDir=0;if(!e)downKeys.clear();}return false;}
       if(riding){
         const s=riding;if(s.phase==='moor'&&stopPointer(type,p,e))return true;
+        // Tapping a nearby Ring Gem or the sail/sky while cruising triggers a bouncy wind gust!
+        if(type==='down'&&s.phase==='sail'){
+          for(const gem of s.gems){
+            if(!gem.collected&&Math.hypot(p.x-gem.x,p.y-gem.y)<1.75){collectGem(s,gem);return true;}
+          }
+          if(Math.abs(p.x-s.x)<3.2&&p.y>s.root.position.y-.45&&p.y<s.root.position.y+3.2){steer(s.dir,1.35);return true;}
+        }
         // Touching the hull mid-crossing is harmless; the sail lands by itself.
         if(type==='down'&&(s.phase==='sail'||s.phase==='moor')&&Math.abs(p.x-s.x)<1.04&&p.y>s.root.position.y-.42&&p.y<s.root.position.y+.46)return true;
         return false;

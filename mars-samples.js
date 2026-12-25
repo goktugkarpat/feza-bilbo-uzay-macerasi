@@ -9,7 +9,7 @@
     bench.position.set(center,floor,-1.28);scene.add(bench);
     const fixed=new T.Group();bench.add(fixed);
     const paint=(color,metalness=.22)=>new T.MeshStandardMaterial({color,roughness:.56,metalness});
-    const ink=paint(0x2c454f), cream=paint(0xe2d8ad), mint=paint(0x387f80), brass=paint(0xc39147,.44);
+    const ink=paint(0x36214f), cream=paint(0xfff6e2), mint=paint(0x2fd8c8), brass=paint(0xffc24d,.40);
     const cube=new T.BoxGeometry(), cylinder=new T.CylinderGeometry(1,1,1,24);
     const pin=new T.CylinderGeometry(1,1,1,12), rim=new T.TorusGeometry(1,.055,7,40);
     const up=new T.Vector3(0,1,0),axis=new T.Vector3();
@@ -74,6 +74,7 @@
       for(const dx of [-.1,0,.1]){part(fixed,pin,cream,rx+dx,.84,-.45,.047,.36,.047);part(fixed,pin,dx?mint:brass,rx+dx,1.04,-.45,.058,.06,.058);part(fixed,pin,dx===0?mint:ink,rx+dx,.73,-.45,.05,.1,.05);}
     }
     world.batchStation(fixed);
+    if(M.toon?.stylizeObject)M.toon.stylizeObject(fixed,{outline:true});
 
     // A single painted mineral surface is reused on the specimen and in its lens.
     // These patterns are generated once per visit and require no downloads.
@@ -81,12 +82,12 @@
       const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
       const c=canvas.getContext('2d');let seed=349063+kind*617;
       function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-      c.fillStyle=['#b37c53','#9b8471','#625754'][kind];c.fillRect(0,0,size,size);
+      c.fillStyle=['#eb8d68','#c49ae0','#745c96'][kind];c.fillRect(0,0,size,size);
       const grain=c.getImageData(0,0,size,size),data=grain.data;
       for(let p=0;p<data.length;p+=4){const shift=(random()-.5)*(kind===2?19:14);data[p]+=shift;data[p+1]+=shift;data[p+2]+=shift;}
       c.putImageData(grain,0,0);
       if(kind===0){
-        const inks=['#dca779','#9b674c','#c78961','#ebc295','#955e49','#b87858'];
+        const inks=['#ffb680','#ff7e92','#ffd67a','#ff9d6e','#e6758c','#ffc994'];
         for(let y=-28,i=0;y<size+30;i++){
           const h=4+random()*13,amplitude=2+random()*1.5,baseline=y;
           c.fillStyle=inks[i%inks.length];c.beginPath();
@@ -107,7 +108,7 @@
         }
         for(let i=0;i<2300;i++){c.fillStyle=i%2?'rgba(255,222,182,.19)':'rgba(66,39,42,.10)';c.fillRect(random()*size,random()*size,1+random()*2,.65);}
       }else{
-        const pebbles=['#d4bb90','#aa7967','#7f847c','#c7a184','#786e70','#d0c2a5'];
+        const pebbles=['#ffe078','#ff84a6','#5ce8db','#ffc084','#c796ff','#fff2c4'];
         const pits=kind===2;
         for(let i=0;i<(pits?128:108);i++){
           const x=random()*size,y=random()*size,wide=2+random()**1.4*(pits?14:18),h=wide*(.46+random()*.49),turn=(random()-.5)*2;
@@ -184,21 +185,28 @@
     let time=0,active=-1,queued=-1,last=0,inspected=-1,started=0,lit=0,visited=false,endAllowedAt=0,fromX=restX,fromY=restY,reveal=0,revealKind=0;
     let scanned=false;const examined=[false,false,false];
     const archiveLights=sampleXs.map(x=>part(bench,new T.SphereGeometry(.075,10,7),mint,x,.76,.49));
-    // Each stone hides a small shining crystal; it pops up inside the big lens while the claw works.
-    const gemColors=[0xff9fc8,0x7fe6d6,0xffd36e],gemMat=new T.MeshBasicMaterial({color:gemColors[0]});
-    const archiveGlows=gemColors.map(c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.55,roughness:.45}));
-    const gem=new T.Mesh(new T.OctahedronGeometry(.36,0),gemMat);gem.position.set(glassX,glassY-.05,-.22);gem.visible=false;bench.add(gem);
-    const gemShine=new T.Mesh(new T.OctahedronGeometry(.36,0),new T.MeshBasicMaterial({color:0xffffff,wireframe:true}));gem.add(gemShine);gemShine.scale.setScalar(1.02);
+    // Each stone hides a shimmering cosmic crystal; it flies up in a sparkly arc into the lens!
+    const gemColors=[0xff6fb0,0x46f5e2,0xffe055],gemMat=new T.MeshStandardMaterial({color:gemColors[0],emissive:gemColors[0],emissiveIntensity:.65,roughness:.18,metalness:.12});
+    const archiveGlows=gemColors.map(c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.72,roughness:.35}));
+    const gem=new T.Mesh(new T.OctahedronGeometry(.42,0),gemMat);gem.position.set(glassX,glassY-.05,-.22);gem.visible=false;bench.add(gem);
+    const gemShine=new T.Mesh(new T.OctahedronGeometry(.42,0),new T.MeshBasicMaterial({color:0xffffff,wireframe:true}));gem.add(gemShine);gemShine.scale.setScalar(1.04);
     const starShape=new T.Shape();
-    for(let i=0;i<8;i++){const a=Math.PI*i/4,r=i%2?.045:.13;if(i)starShape.lineTo(r*Math.cos(a),r*Math.sin(a));else starShape.moveTo(r,0);}
-    const sparkleGeo=new T.ShapeGeometry(starShape),sparkleMat=new T.MeshBasicMaterial({color:0xfff2c4});
-    const sparkles=[[-.52,.36],[.55,.30],[.42,-.48],[-.46,-.40]].map(([x,y])=>{const o=new T.Mesh(sparkleGeo,sparkleMat);o.position.set(glassX+x,glassY+y,-.2);o.visible=false;bench.add(o);return o;});
+    for(let i=0;i<8;i++){const a=Math.PI*i/4,r=i%2?.055:.16;if(i)starShape.lineTo(r*Math.cos(a),r*Math.sin(a));else starShape.moveTo(r,0);}
+    const sparkleGeo=new T.ShapeGeometry(starShape),sparkleMat=new T.MeshBasicMaterial({color:0xfff4a8});
+    const sparkles=[[-.58,.38],[.60,.34],[.48,-.50],[-.52,-.44],[0,.62],[0,-.56]].map(([x,y])=>{const o=new T.Mesh(sparkleGeo,sparkleMat);o.position.set(glassX+x,glassY+y,-.2);o.visible=false;bench.add(o);return o;});
+    // Pre-allocated shimmering cosmic gem arc particles (zero per-frame allocations)
+    const arcCount=10,arcMesh=new T.InstancedMesh(new T.OctahedronGeometry(.11,0),new T.MeshBasicMaterial({color:0xffffff}),arcCount);
+    arcMesh.name='Uçan kozmik kristal ışıltıları';arcMesh.frustumCulled=false;arcMesh.visible=false;bench.add(arcMesh);
+    const arcPose=new T.Object3D(),arcColor=new T.Color(),samplePops=[0,0,0];
+    let arcAge=9,arcFromX=0,arcColorHex=gemColors[0];
+    for(let i=0;i<arcCount;i++){arcPose.scale.setScalar(.0001);arcPose.updateMatrix();arcMesh.setMatrixAt(i,arcPose.matrix);arcMesh.setColorAt(i,arcColor.setHex(gemColors[i%3]));}
     // Faster cycle: reach .55 s, carry .7 s, look 1.6 s, carry back .65 s, rest .45 s.
     const TA=.55,TB=1.25,TC=2.85,TD=3.5,TE=3.95;
     function start(k){
       scanned=false;fromX=clawX;fromY=clawY;
       active=k;started=time;queued=-1;visited=true;endAllowedAt=time+.3;
-      M.sfx('aerostat-clasp');
+      samplePops[k]=1;
+      M.sfx('aerostat-clasp');M.sfx?.('star-pop');M.burst?.(center+sampleXs[k],floor+baseY+.4,{count:12,palette:'rainbow',z:-.8});
     }
     function request(k){
       if(time<endAllowedAt){if(active>=0&&k!==active)queued=k;return;}
@@ -209,9 +217,9 @@
       M.sfx('select');
     }
     function touch(p){
-      if(player.locked||Math.abs(player.x-center)>(p?10:6))return false;
+      if(player.locked||Math.abs(player.x-center)>(p?11:6.5))return false;
       if(!p){const next=examined.findIndex((q,i)=>!q&&i!==active);request(next>=0?next:(active>=0?active+1:last+1)%3);return true;}
-      for(let i=0;i<3;i++)if(!examined[i]&&i!==active&&M.touchPlayPart(p,samples[i],.16)){request(i);return true;}
+      for(let i=0;i<3;i++)if(!examined[i]&&i!==active&&M.touchPlayPart(p,samples[i],.28)){request(i);return true;}
       return false;
     }
     function update(dt,now){
@@ -231,7 +239,7 @@
           sample.position.set(scopeX,baseY+.22,.05);clawX=scopeX;sample.rotation.y+=dt*1.6;
           const upAmount=ease((age-TB)/.25)*(1-ease((age-TC+.25)/.25));
           clawY=gripY+upAmount*.31;grip=1-upAmount;
-          if(!scanned){inspected=k;last=k;glassMat.map=maps[k];view.visible=true;scanned=true;examined[k]=true;archiveLights[k].material=archiveGlows[k];gemMat.color.setHex(gemColors[k]);revealKind=k;reveal=0;if(examined.every(Boolean)&&!mission.samples){if(mission.signal)mission.signal('samples',center);else mission.samples=true;M.celebrate(center,floor+2);}if(bench.visible)M.sfx('scan');}
+          if(!scanned){inspected=k;last=k;glassMat.map=maps[k];view.visible=true;scanned=true;examined[k]=true;archiveLights[k].material=archiveGlows[k];gemMat.color.setHex(gemColors[k]);gemMat.emissive.setHex(gemColors[k]);revealKind=k;reveal=0;arcAge=0;arcFromX=scopeX;arcColorHex=gemColors[k];for(let j=0;j<arcCount;j++)arcMesh.setColorAt(j,arcColor.setHex(j%2?arcColorHex:0xfff2a6));arcMesh.instanceColor.needsUpdate=true;M.burst?.(center+glassX,floor+glassY,{count:22,palette:'rainbow',z:-.6});M.puff?.(center+scopeX,floor+baseY+.3,0);M.sfx?.('star-pop');if(examined.every(Boolean)&&!mission.samples){if(mission.signal)mission.signal('samples',center);else mission.samples=true;M.celebrate(center,floor+2);M.burst?.(center,floor+2.4,{count:32,palette:'rainbow',spread:1.4,vy:2.2});}if(bench.visible)M.sfx('scan');}
         }else if(age<TD){
           u=ease((age-TC)/(TD-TC));clawX=scopeX+(sx-scopeX)*u;clawY=gripY+.7*Math.sin(Math.PI*u);grip=1;
           sample.position.set(clawX,clawY-.36,.05);
@@ -246,13 +254,36 @@
         aim();
       }
       if(!bench.visible)return;
+      // Bouncy squash-and-stretch on specimens when tapped
+      for(let i=0;i<3;i++){
+        if(samplePops[i]>0){
+          samplePops[i]=Math.max(0,samplePops[i]-dt*2.8);
+          const sq=Math.sin(samplePops[i]*Math.PI*3)*samplePops[i]*.24,baseSy=i===1?.29:.34;
+          samples[i].scale.set(.53*(1+sq),baseSy*(1-sq*.9),.38*(1+sq));
+        }
+      }
+      // Shimmering cosmic gem arc flight from specimen into the magnifier lens
+      if(arcAge<1.35){
+        arcAge+=dt;arcMesh.visible=true;
+        for(let i=0;i<arcCount;i++){
+          const u=clamp((arcAge-i*.055)/.68,0,1),alive=u>0&&u<1;
+          if(alive){
+            const s=Math.sin(u*Math.PI);
+            arcPose.position.set(arcFromX+(glassX-arcFromX)*u+Math.sin(u*9+i)*.22*s,baseY+.35+(glassY-baseY-.40)*u+s*1.05,-.12-.12*u+Math.cos(i*2.1)*.12*s);
+            arcPose.rotation.set(time*5+i,time*6.2+i,time*4);
+            arcPose.scale.setScalar((.65+.55*(i%3===0?1:.6))*s);
+          }else{arcPose.scale.setScalar(.0001);}
+          arcPose.updateMatrix();arcMesh.setMatrixAt(i,arcPose.matrix);
+        }
+        arcMesh.instanceMatrix.needsUpdate=true;
+      }else if(arcMesh.visible){arcMesh.visible=false;}
       // The crystal pops, spins and twinkles in the lens, then softly fades back into the stone.
       const showing=active>=0&&scanned&&time-started<TC+.2;
-      reveal=showing?Math.min(1,reveal+dt*2.6):Math.max(0,reveal-dt*2.2);
+      reveal=showing?Math.min(1,reveal+dt*2.8):Math.max(0,reveal-dt*2.2);
       gem.visible=reveal>.01;
       if(gem.visible){
-        const pop=reveal<1?reveal*(1+.35*Math.sin(Math.PI*reveal)):1;
-        gem.scale.set(pop,pop*1.35,pop);gem.rotation.y=time*2.4;gem.position.y=glassY-.05+.06*Math.sin(time*3.1);
+        const pop=reveal<1?reveal*(1+.45*Math.sin(Math.PI*reveal)):1+.07*Math.sin(time*5.5);
+        gem.scale.set(pop,pop*1.38,pop);gem.rotation.y=time*2.8;gem.rotation.z=Math.sin(time*3.2)*.14;gem.position.y=glassY-.05+.08*Math.sin(time*3.5);
       }
       for(let i=0;i<sparkles.length;i++){
         const o=sparkles[i],w=Math.max(0,Math.sin(time*5.2+i*1.7));o.visible=reveal>.3&&w>.05;

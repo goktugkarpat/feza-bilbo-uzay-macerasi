@@ -2,11 +2,11 @@
   'use strict';
   const requested = new URLSearchParams(location.search).get('planet');
   const planets = {
-    mars:{label:'Mars', theme:'#ad5e41', destination:'Mars’a doğru…', welcome:'Mars’a hoş geldiniz! Kızıl yollar keşfinizi bekliyor.', ending:'Mars’ın iki kaşifi', note:'Topladıkları örnekler ve kurdukları düzenekler, Mars bilim kampını birlikte uyandırdı.', scripts:['world-assets.js','mars-weather.js','world.js','sled-play.js','activities.js','footprints.js','mars-aerostat.js','mars-samples.js','mars-discoveries.js','family-postcard.js','family-postcard-host.js']},
-    saturn:{label:'Satürn', theme:'#64526b', destination:'Satürn’e doğru…', welcome:'Satürn’ün halkalarına hoş geldiniz! Buz yolları sizi bekliyor.', ending:'Halkaların iki kaşifi', note:'Çanların sesi ve taşıdıkları örnekler, halkaların kristal bahçesini birlikte büyüttü.', scripts:['assets/orbit/saturn-surfaces.js','saturn-sail.js','saturn.js']},
-    neptune:{label:'Neptün', theme:'#315679', destination:'Neptün’e doğru…', welcome:'Neptün’ün rüzgârlarına hoş geldiniz! Bulut bahçelerini birlikte uyandıralım.', ending:'Rüzgârın iki kaşifi', note:'Uyandırdıkları rüzgâr, büyüttükleri çiçekler ve dokudukları yelken, keşif balonunu göğe taşıdı.', scripts:['neptune.js','family-postcard.js','family-postcard-host.js']},
-    jupiter:{label:'Jüpiter', theme:'#785745', destination:'Jüpiter’e doğru…', welcome:'Jüpiter’in yörünge istasyonuna hoş geldiniz! Io ve Europa sizi bekliyor.', ending:'Uyduların iki kaşifi', note:'Io’nun yanardağ örnekleri ve Europa’nın buz keşifleri, birlikte açtıkları müzede buluştu.', scripts:['jupiter.js','family-postcard.js','family-postcard-host.js']},
-    venus:{label:'Venüs', theme:'#8d6c43', destination:'Venüs’e doğru…', welcome:'Venüs’ün altın bulutlarına hoş geldiniz! Cam kubbeli aracınız keşfe hazır.', ending:'Bulutların iki kaşifi', note:'Çektikleri bulut görüntüleri ve hazırladıkları örnekler, birlikte açtıkları gözlemevini canlandırdı.', scripts:['venus.js','family-postcard.js','family-postcard-host.js']}
+    mars:{label:'Mars', theme:'#e86f4c', destination:'Mars’a doğru…', welcome:'Mars’a hoş geldiniz! Kızıl tepeler ve yıldızlar sizi bekliyor.', ending:'Mars’ın iki kaşifi', note:'Topladıkları örnekler ve kurdukları düzenekler, Mars bilim kampını birlikte uyandırdı.', scripts:['world-assets.js','mars-weather.js','world.js','sled-play.js','activities.js','footprints.js','mars-aerostat.js','mars-samples.js','mars-discoveries.js','family-postcard.js','family-postcard-host.js']},
+    saturn:{label:'Satürn', theme:'#8b5cc4', destination:'Satürn’e doğru…', welcome:'Satürn’ün parlak halkalarına hoş geldiniz! Buz yolları sizi bekliyor.', ending:'Halkaların iki kaşifi', note:'Çanların sesi ve taşıdıkları örnekler, halkaların kristal bahçesini birlikte büyüttü.', scripts:['assets/orbit/saturn-surfaces.js','saturn-sail.js','saturn.js']},
+    neptune:{label:'Neptün', theme:'#2998db', destination:'Neptün’e doğru…', welcome:'Neptün’ün neşeli rüzgârlarına hoş geldiniz! Bulut bahçelerini birlikte uyandıralım.', ending:'Rüzgârın iki kaşifi', note:'Uyandırdıkları rüzgâr, büyüttükleri çiçekler ve dokudukları yelken, keşif balonunu göğe taşıdı.', scripts:['neptune.js','family-postcard.js','family-postcard-host.js']},
+    jupiter:{label:'Jüpiter', theme:'#6e52b5', destination:'Jüpiter’e doğru…', welcome:'Jüpiter’in yıldızlı istasyonuna hoş geldiniz! Io ve Europa sizi bekliyor.', ending:'Uyduların iki kaşifi', note:'Io’nun yanardağ örnekleri ve Europa’nın buz keşifleri, birlikte açtıkları müzede buluştu.', scripts:['jupiter.js','family-postcard.js','family-postcard-host.js']},
+    venus:{label:'Venüs', theme:'#e88b55', destination:'Venüs’ün altın bulutlarına doğru…', welcome:'Venüs’ün altın bulutlarına hoş geldiniz! Cam kubbeli aracınız keşfe hazır.', ending:'Bulutların iki kaşifi', note:'Çektikleri bulut görüntüleri ve hazırladıkları örnekler, birlikte açtıkları gözlemevini canlandırdı.', scripts:['venus.js','family-postcard.js','family-postcard-host.js']}
   };
   M.planet = Object.hasOwn(planets, requested) ? requested : 'mars';
   M.destination = planets[M.planet];
@@ -80,6 +80,8 @@
     // when a connection drops before this optional bank has arrived.
     const voices = M.planet === 'mars' ? 'voices.js' : 'orbit-voices.js';
     load(voices, true).catch(() => {});
+    // Load the storybook toon engine first so every planet and prop script can use M.toon immediately.
+    await load('toon-style.js');
     // Fetch the scene scripts together and execute in insertion order, even from file://.
     await Promise.all([...M.destination.scripts,'planet-details.js'].map(src => load(src)));
     if (!returning) await load('main.js');

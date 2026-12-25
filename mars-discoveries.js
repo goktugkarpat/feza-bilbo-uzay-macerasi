@@ -11,12 +11,12 @@
     const T = THREE, tau = Math.PI * 2;
     const group = (parent) => {const result=new T.Group();parent.add(result);return result;};
     const mat = (color, metalness=.15, roughness=.55) => new T.MeshStandardMaterial({color,metalness,roughness});
-    const amber=mat(0xf7ba46,.3), enamel=mat(0xf1ead9,.18), strut=mat(0x36535b,.5), rubber=mat(0x363248,.1);
-    const turquoise=mat(0x45c6b0,.35), copper=mat(0xb56c46,.48), deep=mat(0x263f64,.26),silver=mat(0xb9c8ce,.65,.28);
+    const amber=mat(0xffce45,.22,.42), enamel=mat(0xfff7e6,.14,.46), strut=mat(0x4b4372,.4,.48), rubber=mat(0x3a2454,.1,.52);
+    const turquoise=mat(0x30e0cd,.28,.40), copper=mat(0xff8c5a,.38,.44), deep=mat(0x34427a,.22,.48),silver=mat(0xd2e4ec,.58,.26);
     for(const material of[enamel,strut,turquoise,copper,deep]) M.WorkshopArt.paint(material,material===copper||material===strut?'metal':'enamel');
-    const leaf=mat(0x68c571,.03),terra=mat(0xcf7048,.06);
-    const lamp=new T.MeshStandardMaterial({color:0xffe598,emissive:0xf5a14e,emissiveIntensity:.42});
-    const glass=new T.MeshStandardMaterial({color:0x82cfdd,transparent:true,opacity:.16,roughness:.22,depthWrite:false});
+    const leaf=mat(0x52db70,.03,.50),terra=mat(0xf27d58,.06,.56);
+    const lamp=new T.MeshStandardMaterial({color:0xfff08a,emissive:0xffb838,emissiveIntensity:.62});
+    const glass=new T.MeshStandardMaterial({color:0x9ef0ff,transparent:true,opacity:.18,roughness:.18,depthWrite:false});
     // A soft rim keeps the glass readable against the blue ice, while the flowers
     // remain visible inside. No refraction buffer or additional render pass.
     glass.onBeforeCompile=shader=>{
@@ -95,7 +95,7 @@
     let plugged=false,plugAmount=0,plugSelected=false;
     const plugGesture={owner:null,moved:false,startX:0,startY:0,offsetX:0,offsetY:0},plugPoint=new T.Vector3();
     function unpluggedPoint(p){const c=M.camera,z=solar.position.z+solarPlug.position.z,k=(c.position.z-z)/c.position.z;plugPoint.set(c.position.x+(p.x-c.position.x)*k-solar.position.x,c.position.y+(p.y-c.position.y)*k-solar.position.y,solarPlug.position.z);return plugPoint;}
-    function connectPower(){if(plugged)return;plugged=true;plugSelected=false;plugGesture.owner=null;complete('power',95);M.sfx('success');M.celebrate(95,solar.position.y+2);}
+    function connectPower(){if(plugged)return;plugged=true;plugSelected=false;plugGesture.owner=null;complete('power',95);M.sfx('success');M.sfx?.('star-pop');M.burst?.(95,solar.position.y+2,{count:26,palette:'rainbow',spread:1.3});M.celebrate(95,solar.position.y+2);}
     function releasePlug(){plugGesture.owner=null;plugGesture.moved=false;}
     function solarPointer(type,p,event){const id=event?.pointerId??'primary';if(type==='cancel'){if(!event||plugGesture.owner===id)releasePlug();return false;}if(plugGesture.owner!==null){if(id!==plugGesture.owner)return true;if(type==='move'||type==='up'){if(p){if(Math.hypot(p.x-plugGesture.startX,p.y-plugGesture.startY)>.10)plugGesture.moved=true;if(plugGesture.moved){const v=unpluggedPoint(p);solarPlug.position.x=M.clamp(v.x+plugGesture.offsetX,.75,4.2);solarPlug.position.y=M.clamp(v.y+plugGesture.offsetY,.65,2.4);}if(type==='up'&&plugGesture.moved&&controlHit(p,solarSocket,.82,.92))connectPower();}if(type==='up')releasePlug();return true;}return true;}if(type!=='down'||!p||player.locked||plugged||!solarWings.every(q=>q.on)||Math.abs(player.x-95)>10)return false;if(plugSelected&&controlHit(p,solarSocket,.82,.92)){connectPower();return true;}if(!M.touchPlayPart(p,solarPlug,.17))return false;const v=unpluggedPoint(p);plugGesture.owner=id;plugGesture.moved=false;plugGesture.startX=p.x;plugGesture.startY=p.y;plugGesture.offsetX=solarPlug.position.x-v.x;plugGesture.offsetY=solarPlug.position.y-v.y;plugSelected=true;M.sfx('select');return true;}
     function solarTouch(p){
@@ -147,7 +147,7 @@
     const controlCenter=new T.Vector3();
     function controlHit(p,node,rx,ry){node.getWorldPosition(controlCenter);const c=M.camera,k=c.position.z/(c.position.z-controlCenter.z),x=c.position.x+(controlCenter.x-c.position.x)*k,y=c.position.y+(controlCenter.y-c.position.y)*k;return Math.hypot((p.x-x)/rx,(p.y-y)/ry)<1;}
     function waterAngle(p){valve.getWorldPosition(waterPoint);const c=M.camera,k=c.position.z/(c.position.z-waterPoint.z);return Math.atan2(p.y-c.position.y-(waterPoint.y-c.position.y)*k,p.x-c.position.x-(waterPoint.x-c.position.x)*k);}
-    function sealWater(){if(waterState.sealed||waterState.fill<.88)return false;waterState.sealed=true;capSelected=false;waterGesture.owner=null;waterGesture.kind='';complete('water',366);M.sfx('snap');M.celebrate(367.8,waterLab.position.y+1.7);return true;}
+    function sealWater(){if(waterState.sealed||waterState.fill<.88)return false;waterState.sealed=true;capSelected=false;waterGesture.owner=null;waterGesture.kind='';complete('water',366);M.sfx('snap');M.sfx?.('star-pop');M.burst?.(367.8,waterLab.position.y+1.7,{count:24,palette:'rainbow',spread:1.3});M.celebrate(367.8,waterLab.position.y+1.7);return true;}
     function releaseWater(){waterGesture.owner=null;waterGesture.kind='';waterGesture.moved=false;}
     function waterPointer(type,p,event){const id=event?.pointerId??'primary';if(type==='cancel'){if(!event||waterGesture.owner===id)releaseWater();return false;}if(waterGesture.owner!==null){if(id!==waterGesture.owner)return true;if(type==='move'||type==='up'){if(p&&waterGesture.kind==='valve'){let d=waterAngle(p)-waterGesture.startAngle;while(d>Math.PI)d-=tau;while(d<-Math.PI)d+=tau;valveAmount=M.clamp(Math.abs(d)/1.35,0,1);if(valveAmount>.45){waterState.valve=true;releaseWater();M.sfx('water');}}else if(p&&waterGesture.kind==='cap'){if(Math.hypot(p.x-waterGesture.startX,p.y-waterGesture.startY)>.10)waterGesture.moved=true;if(waterGesture.moved){const c=M.camera,z=waterLab.position.z+vessel.position.z+cap.position.z,k=(c.position.z-z)/c.position.z;cap.position.x=M.clamp(c.position.x+(p.x-c.position.x)*k-waterLab.position.x-vessel.position.x+waterGesture.offsetX,-1.1,1.35);cap.position.y=M.clamp(c.position.y+(p.y-c.position.y)*k-waterLab.position.y-vessel.position.y+waterGesture.offsetY,.25,2.5);}if(type==='up'&&waterGesture.moved&&controlHit(p,capDock,.61,.66))sealWater();}if(type==='up')releaseWater();return true;}return true;}if(type!=='down'||!p||player.locked||waterState.sealed||Math.abs(player.x-366)>10)return false;if(waterState.mirror&&!waterState.valve&&M.touchPlayPart(p,valve,.16)){waterGesture.owner=id;waterGesture.kind='valve';waterGesture.startAngle=waterAngle(p);M.sfx('select');return true;}if(waterState.valve&&waterState.fill>.88){if(capSelected&&controlHit(p,capDock,.61,.66)&&!M.touchPlayPart(p,cap,.10))return sealWater();if(M.touchPlayPart(p,cap,.18)){const c=M.camera,z=waterLab.position.z+vessel.position.z+cap.position.z,k=(c.position.z-z)/c.position.z;waterGesture.owner=id;waterGesture.kind='cap';waterGesture.moved=false;waterGesture.startX=p.x;waterGesture.startY=p.y;waterGesture.offsetX=cap.position.x-(c.position.x+(p.x-c.position.x)*k-waterLab.position.x-vessel.position.x);waterGesture.offsetY=cap.position.y-(c.position.y+(p.y-c.position.y)*k-waterLab.position.y-vessel.position.y);capSelected=true;M.sfx('select');return true;}}return false;}
     function waterTouch(p){
@@ -297,8 +297,11 @@
       g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(shades,3));
       g.setIndex(idx);g.computeVertexNormals();return g;
     };
-    const leafG=botany(.112,.58,.12,0x6dba68),petalGs=[0xffce63,0xed9d80,0xc9e5cd].map(c=>botany(.084,.39,.044,c));
-    const plantMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.76});
+    const leafG=botany(.145,.72,.15,0x4ce06c),petalGs=[0xff6ca8,0xffe04a,0xc28cff].map(c=>botany(.115,.52,.06,c));
+    const plantMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.58});
+    const fruitMats=[0xff5a7e,0xffc838,0x3cf0d8,0xd084ff,0x78f06a].map(c=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.32,roughness:.26,metalness:.06}));
+    const flowerEyeW=new T.MeshBasicMaterial({color:0xffffff}),flowerEyeInk=new T.MeshBasicMaterial({color:0x2b1540});
+    const rainbowFruits=[],leafClusters=[];
     // Bake only four rigid leaves under each still-animated plant. Vertex colours,
     // UVs and mirrored-face winding remain equivalent to the original meshes.
     // Constructor-only buffers; seed, stem, bloom and all petal motion stay original.
@@ -333,24 +336,47 @@
       const x=(i-1)*.87, plant=group(greenhouse);plant.position.set(x,.59,.08);
       mesh(greenhouseFixed,geometry.tube,terra,x,.47,.08,.33,.28,.31);
       potRims.push(mesh(greenhouse,geometry.torus,seedColours[i],x,.63,.08,.33,.15,.30));potRims[i].rotation.x=Math.PI/2;
-      const height=i===1?1.6:1.18;
-      rod(plant,leaf,0,0,0,.06,height,0,.035);
+      const height=i===1?1.75:1.32;
+      rod(plant,leaf,0,0,0,.06,height,0,.042);
+      const leafGroup=group(plant);leafClusters.push(leafGroup);
       const fixedLeaves=[];
       for(let j=0;j<4;j++){
         const side=j%2?1:-1;
-        const o=mesh(plant,leafG,plantMat,.03,height*(.2+j*.16),.03);
-        o.rotation.z=side>0?.30:Math.PI-.43;o.rotation.x=.09*Math.sin(j);o.scale.y=side;o.scale.x=j===3?.72:1;fixedLeaves.push(o);
+        const o=mesh(leafGroup,leafG,plantMat,.03,height*(.2+j*.16),.03);
+        o.rotation.z=side>0?.30:Math.PI-.43;o.rotation.x=.09*Math.sin(j);o.scale.y=side;o.scale.x=j===3?.78:1.05;fixedLeaves.push(o);
       }
-      batchGardenLeaves(plant,fixedLeaves);
-      const bloom=group(plant);bloom.position.set(.06,height,.04);const bloomFixed=group(bloom);bloomFixed.name='Çiçeğin sabit merkezi ve poleni';
+      batchGardenLeaves(leafGroup,fixedLeaves);
+      // Glowing rainbow space-fruits tucked under the giant storybook blossoms!
+      const fruitCluster=group(plant);fruitCluster.position.set(.04,height*.66,.08);
+      for(let f=0;f<3;f++){
+        const fa=(f-1)*1.05,fx=Math.sin(fa)*.24,fy=-.06-Math.abs(f-1)*.08,fz=.10+Math.cos(fa)*.06;
+        body(fruitCluster,fruitMats[(i*2+f)%fruitMats.length],fx,fy,fz,.115,.13,.115);
+      }
+      rainbowFruits.push(fruitCluster);
+      const bloom=group(plant);bloom.position.set(.06,height,.05);const bloomFixed=group(bloom);bloomFixed.name='Çiçeğin sabit merkezi ve poleni';
       const flower=[];
-      for(let j=0;j<11;j++){const angle=j*tau/11,o=group(bloom);o.rotation.z=angle;const petal=mesh(o,petalGs[i],plantMat,.046,0,.02);petal.scale.x=j%2?.88:1;flower.push(petal);}
-      blossoms.push(flower);body(bloomFixed,copper,0,0,.13,.115,.115,.065);
-      for(let j=0;j<6;j++){const a=j*tau/6;body(bloomFixed,amber,.073*Math.cos(a),.073*Math.sin(a),.176,.027,.027,.018);}
+      for(let j=0;j<11;j++){const angle=j*tau/11,o=group(bloom);o.rotation.z=angle;const petal=mesh(o,petalGs[i],plantMat,.052,0,.02);petal.scale.x=j%2?.92:1.08;flower.push(petal);}
+      blossoms.push(flower);body(bloomFixed,amber,0,0,.13,.175,.175,.075);
+      for(let j=0;j<6;j++){const a=j*tau/6;body(bloomFixed,copper,.115*Math.cos(a),.115*Math.sin(a),.176,.028,.028,.018);}
+      // Adorable happy smiling face on each giant storybook flower!
+      for(const s of [-1,1]){
+        body(bloom,flowerEyeW,s*.058,.035,.195,.036,.042,.02);
+        body(bloom,flowerEyeInk,s*.058,.033,.212,.021,.025,.014);
+        body(bloom,flowerEyeW,s*.058-.01,.045,.224,.009,.009,.008);
+      }
+      {const sm=new T.CatmullRomCurve3([new T.Vector3(-.055,-.038,.205),new T.Vector3(0,-.072,.218),new T.Vector3(.055,-.038,.205)]);
+       mesh(bloom,new T.TubeGeometry(sm,8,.012,5,false),flowerEyeInk,0,0,0);}
       if(world.batchStation)world.batchStation(bloomFixed);
-stemGroups.push(plant);flowerGroups.push(bloom);
+      stemGroups.push(plant);flowerGroups.push(bloom);
     }
     if(world.batchStation)world.batchStation(greenhouseFixed);
+    if(M.toon?.stylizeObject)M.toon.stylizeObject(greenhouse,{outline:true});
+    // Pooled floating heart & star sparkles around the blooming greenhouse (zero per-frame allocations)
+    const gardenSparkles=new T.InstancedMesh(new T.OctahedronGeometry(.095,0),new T.MeshBasicMaterial({color:0xffffff}),16);
+    gardenSparkles.name='Sera parıltı kalpleri ve yıldızları';gardenSparkles.frustumCulled=false;gardenSparkles.visible=false;greenhouse.add(gardenSparkles);
+    const gardenSparkPose=new T.Object3D(),gardenSparkCol=new T.Color(),sparkPalette=[0xff74a8,0xffe055,0x4cf5e4,0xd696ff];
+    for(let i=0;i<16;i++){gardenSparkPose.scale.setScalar(.0001);gardenSparkPose.updateMatrix();gardenSparkles.setMatrixAt(i,gardenSparkPose.matrix);gardenSparkles.setColorAt(i,gardenSparkCol.setHex(sparkPalette[i%4]));}
+    const plantPop=[0,0,0];let pumpBounce=0;
     M.WorkshopArt.sign(garden,['seed','water','flower'],-.8,3.95,-1.5,4.6,1.5);
     const pump=group(garden);pump.position.set(-1.72,.03,.28);
     mesh(pump,geometry.tube,copper,0,.16,0,.59,.28,.56);
@@ -358,7 +384,8 @@ stemGroups.push(plant);flowerGroups.push(bloom);
     for(let i=0;i<4;i++)mesh(bellows,geometry.tube,i%2?enamel:turquoise,0,i*.13+.1,0,.44+i*.02,.11,.43+i*.02);
     const handle=body(pump,turquoise,0,.94,0,.70,.24,.60);body(handle,lamp,0,.76,0,.2,.22,.2);
     rod(garden,copper,-1.7,.23,-.17,-.21,.23,-.17,.082);
-    for(let i=0;i<8;i++)drops.push(body(garden,turquoise,0,0,0,.046,.075,.046));
+    const dropGlowMat=new T.MeshStandardMaterial({color:0x66f5ff,emissive:0x28c8e8,emissiveIntensity:.65,roughness:.18});
+    for(let i=0;i<10;i++)drops.push(body(garden,dropGlowMat,0,0,0,.072,.11,.072));
     const seedTray=group(garden);seedTray.position.set(-3.9,.28,.5);box(seedTray,enamel,0,0,0,2.4,.16,.76);
     // A real seed box: dark soil bed, copper boards and three soft soil mounds where the seeds wait; merged per material.
     {const trayFixed=group(seedTray);box(trayFixed,rubber,0,.09,0,2.26,.035,.64);
@@ -394,9 +421,10 @@ stemGroups.push(plant);flowerGroups.push(bloom);
     let watered=0,growth=0,pumpedAt=-10,gardenDoneAt=-10;
     function plantSeed(i){
       if(seedsPlanted[i])return;
-      seedsPlanted[i]=true;if(seedGesture.index===i&&seedGesture.moved)seedFlight[i]=1;selectedSeed=-1;hintedSeed=-1;seedHint=0;seedReturns[i].age=1;M.sfx('snap');
+      seedsPlanted[i]=true;if(seedGesture.index===i&&seedGesture.moved)seedFlight[i]=1;selectedSeed=-1;hintedSeed=-1;seedHint=0;seedReturns[i].age=1;M.sfx('snap');M.sfx?.('star-pop');
       // 4 yaş: tek tohum yeter, diğer ikisi kendiliğinden saksılarına uçar.
-      for(let j=0;j<3;j++)if(!seedsPlanted[j]){seedsPlanted[j]=true;seedReturns[j].age=1;}
+      for(let j=0;j<3;j++){if(!seedsPlanted[j]){seedsPlanted[j]=true;seedReturns[j].age=1;}plantPop[j]=1;}
+      M.burst?.(gardenX+1.25,garden.position.y+1.1,{count:18,palette:'rainbow'});M.puff?.(gardenX+1.25,garden.position.y+.7,0);
     }
     function releaseSeed(){
       if(seedGesture.index>=0&&seedGesture.moved&&!seedsPlanted[seedGesture.index]){
@@ -405,50 +433,70 @@ stemGroups.push(plant);flowerGroups.push(bloom);
       seedGesture.owner=null;seedGesture.index=-1;seedGesture.moved=false;
     }
     function water(){
-      if(clock-pumpedAt<.44)return;pumpedAt=clock;watered=3;
-      M.sfx(watered===3&&growth<.96?'bloom':'water');
+      if(clock-pumpedAt<.44)return;pumpedAt=clock;watered=3;pumpBounce=1;
+      for(let j=0;j<3;j++)plantPop[j]=1;
+      M.sfx(watered===3&&growth<.96?'bloom':'water');M.sfx?.('star-pop');
+      M.burst?.(gardenX+1.25,garden.position.y+1.8,{count:24,palette:'rainbow',spread:1.3});M.puff?.(gardenX-1.72,garden.position.y+1.0,1);
     }
     function gardenTouch(point){
-      if(player.locked||mission.garden||Math.abs(player.x-gardenX)>11)return false;
+      if(player.locked||mission.garden||Math.abs(player.x-gardenX)>12)return false;
       const x=point?point.x-gardenX:0,y=point?point.y-garden.position.y:0;
       if(!point){const i=seedsPlanted.indexOf(false);if(i>=0){if(selectedSeed===i){plantSeed(i);}else{selectedSeed=i;M.sfx('select');}return true;}if(watered<3){water();return true;}if(!shadeOpen){shadeOpen=true;M.sfx('select');return true;}water();return true;}
-      for(let i=0;i<3;i++)if(!seedsPlanted[i]&&Math.abs(x-(-4.7+i*.8))<.40&&Math.abs(y-.65)<.65){selectedSeed=i;hintedSeed=-1;seedHint=0;M.sfx('select');return true;}
-      for(let i=0;i<3;i++)if(!seedsPlanted[i]&&Math.abs(x-(1.25+(i-1)*.87))<.43&&Math.abs(y-.68)<.8){
+      for(let i=0;i<3;i++)if(!seedsPlanted[i]&&Math.abs(x-(-4.7+i*.8))<.58&&Math.abs(y-.65)<.85){selectedSeed=i;hintedSeed=-1;seedHint=0;M.sfx('select');return true;}
+      for(let i=0;i<3;i++)if(!seedsPlanted[i]&&Math.abs(x-(1.25+(i-1)*.87))<.62&&Math.abs(y-.68)<1.0){
         if(selectedSeed===i)plantSeed(i);
         else{hintedSeed=selectedSeed>=0?selectedSeed:i;seedHint=3;M.sfx('select');}return true;
       }
-      if(watered<3&&M.touchPlayPart(point,pump,.14)){water();return true;}
-      if(!shadeOpen&&controlHit(point,crank,.54,.54)){shadeOpen=true;M.sfx('select');return true;}
+      if(watered<3&&M.touchPlayPart(point,pump,.28)){water();return true;}
+      if(!shadeOpen&&controlHit(point,crank,.72,.72)){shadeOpen=true;for(let j=0;j<3;j++)plantPop[j]=1;M.sfx('select');M.sfx?.('star-pop');M.burst?.(gardenX+1.25,garden.position.y+2.4,{count:24,palette:'rainbow'});return true;}
       return false;
     }
     function grow(dt){
-      seedHint=Math.max(0,seedHint-dt);if(watered===3&&!shadeOpen&&clock-pumpedAt>.6)shadeOpen=true;
-      growth=M.damp(growth,shadeOpen?watered/3:watered/9,2.7,dt);shadeAmount=M.damp(shadeAmount,shadeOpen?1:0,3,dt);shade.rotation.z=0;awning.scale.y=Math.max(.035,1-shadeAmount*.97);awning.position.z=-.82*shadeAmount;crank.rotation.z=shadeAmount*3.6;gardenSun.scale.setScalar(1+shadeAmount*.06);
-      if(seedsPlanted.every(Boolean)&&watered===3&&shadeOpen&&!mission.garden){complete('garden',gardenX);gardenDoneAt=clock;}
+      seedHint=Math.max(0,seedHint-dt);if(watered===3&&!shadeOpen&&clock-pumpedAt>.6){shadeOpen=true;for(let j=0;j<3;j++)plantPop[j]=1;M.burst?.(gardenX+1.25,garden.position.y+2.3,{count:26,palette:'rainbow',spread:1.35});}
+      growth=M.damp(growth,shadeOpen?watered/3:watered/9,2.7,dt);shadeAmount=M.damp(shadeAmount,shadeOpen?1:0,3,dt);shade.rotation.z=0;awning.scale.y=Math.max(.035,1-shadeAmount*.97);awning.position.z=-.82*shadeAmount;crank.rotation.z=shadeAmount*3.6;gardenSun.scale.setScalar(1+shadeAmount*.12+Math.sin(clock*3)*shadeAmount*.05);
+      if(seedsPlanted.every(Boolean)&&watered===3&&shadeOpen&&!mission.garden){complete('garden',gardenX);gardenDoneAt=clock;M.celebrate?.(gardenX+1.25,garden.position.y+2.6);M.burst?.(gardenX+1.25,garden.position.y+2.6,{count:32,palette:'rainbow',spread:1.4,vy:2.2});M.sfx?.('star-pop');}
       // Let an idle child actually see the three blooms finish opening. Starting
       // to walk immediately returns control to the usual following camera.
       if(mission.garden&&clock-gardenDoneAt<6&&player.grounded&&!player.locked&&Math.abs(player.vx)<.35&&Math.abs(player.x-gardenX)<11)frameStation(gardenX-5.8,gardenX+4.8,garden.position.y+1.88,1.12,false);
       const since=clock-pumpedAt,stroke=since<.45?Math.sin(Math.PI*since/.45):0;
-      bellows.scale.y=1-stroke*.55;handle.position.y=.94-stroke*.32+(!watered?.035*Math.sin(clock*2.5):0);
+      pumpBounce=Math.max(0,pumpBounce-dt*2.6);const pb=Math.sin(pumpBounce*Math.PI*3)*pumpBounce*.16;
+      bellows.scale.set(1+stroke*.22+pb,1-stroke*.55-pb*.8,1+stroke*.22+pb);handle.position.y=.94-stroke*.32+(!watered?.045*Math.sin(clock*2.8):0);
       for(let i=0;i<3;i++){
         const g=seedsPlanted[i]?Math.max(0,Math.min(1,growth*3-i)):0;
+        plantPop[i]=Math.max(0,plantPop[i]-dt*2.2);
+        const sq=Math.sin(plantPop[i]*Math.PI*3)*plantPop[i]*.26;
         seedFlight[i]=M.damp(seedFlight[i],seedsPlanted[i]?1:0,4.1,dt);const move=seedFlight[i],seed=seedObjects[i];seed.visible=move<.98;
-        seed.position.set((-4.7+i*.8)*(1-move)+(1.25+(i-1)*.87)*move,.65+.65*Math.sin(move*Math.PI),.5-move*.8);seed.rotation.z=move*Math.PI*2;
+        seed.position.set((-4.7+i*.8)*(1-move)+(1.25+(i-1)*.87)*move,.65+.78*Math.sin(move*Math.PI),.5-move*.8);seed.rotation.z=move*Math.PI*2;
         const back=seedReturns[i];back.age=Math.min(1,back.age+dt);
         if(seedGesture.owner!==null&&seedGesture.index===i&&seedGesture.moved)seed.position.set(seedGesture.x,seedGesture.y,.70);
         else if(!seedsPlanted[i]&&back.age<.42){const u=back.age/.42,v=u*u*(3-2*u);seed.position.set(back.x+(-4.7+i*.8-back.x)*v,back.y+(.65-back.y)*v,.70-.20*v);}
-        const invite=seedHint>0&&hintedSeed===i?1+.17*(.5+.5*Math.sin(clock*5)):1;seed.scale.set(.23*invite,.34*invite,.19*invite);
+        const invite=seedHint>0&&hintedSeed===i?1+.19*(.5+.5*Math.sin(clock*5)):1;seed.scale.set(.25*invite,.36*invite,.21*invite);
         potRims[i].material=seedsPlanted[i]?lamp:seedColours[i];stemGroups[i].visible=seedsPlanted[i];
-        stemGroups[i].scale.set(.52+.48*g,.19+.81*g,.52+.48*g);stemGroups[i].rotation.z=Math.sin(clock*1.7+i)*.043*g;
-        flowerGroups[i].scale.setScalar(.12+.88*g);flowerGroups[i].rotation.z=Math.sin(clock*.95+i*.9)*.025*g;
-        // Petals open in a small spiral, easing out of the bud and settling
-        // into a soft cup. All original meshes and the same draw calls remain.
-        for(let j=0;j<blossoms[i].length;j++){const petal=blossoms[i][j],delay=.035*(j%4)+.014*Math.floor(j/4),u=M.clamp((g-.055-delay)/(.80-delay),0,1),open=u*u*(3-2*u),settle=Math.sin(Math.PI*open)*.075;petal.rotation.y=-1.48*(1-open)-.08-settle;petal.rotation.z=.025*Math.sin(clock*1.35+j*.56)*open*g;}
+        stemGroups[i].scale.set((.54+.56*g)*(1-sq*.7),(.20+.88*g)*(1+sq),(.54+.56*g)*(1-sq*.7));
+        stemGroups[i].rotation.z=Math.sin(clock*2.4+i*1.3)*.075*g;
+        if(leafClusters[i])leafClusters[i].rotation.z=Math.sin(clock*3.8+i*1.7)*.09*g;
+        if(rainbowFruits[i]){const fg=M.clamp((g-.35)/.65,0,1);const fBounce=fg*(1+.28*Math.sin(fg*Math.PI)+.08*Math.sin(clock*4.2+i));rainbowFruits[i].scale.setScalar(Math.max(.0001,fBounce));rainbowFruits[i].rotation.z=Math.sin(clock*3.1+i)*.12*fg;}
+        flowerGroups[i].scale.setScalar((.14+1.02*g)*(1+sq*.55+.05*Math.sin(clock*3.2+i)));flowerGroups[i].rotation.z=Math.sin(clock*1.8+i*.9)*.08*g;
+        // Petals open in a joyful spiral, easing out of the bud and wiggling happily.
+        for(let j=0;j<blossoms[i].length;j++){const petal=blossoms[i][j],delay=.035*(j%4)+.014*Math.floor(j/4),u=M.clamp((g-.055-delay)/(.80-delay),0,1),open=u*u*(3-2*u),settle=Math.sin(Math.PI*open)*.10;petal.rotation.y=-1.48*(1-open)-.08-settle;petal.rotation.z=.045*Math.sin(clock*2.2+j*.56)*open*g;}
+      }
+      // Floating shimmering heart/star sparkles around the blooming greenhouse
+      const sparkShow=growth>.15||since<1.5;
+      gardenSparkles.visible=sparkShow;
+      if(sparkShow){
+        for(let i=0;i<16;i++){
+          const u=(clock*.42+i/16)%1,s=Math.sin(u*Math.PI);
+          gardenSparkPose.position.set(Math.sin(i*2.3+clock*.8)*1.55,.65+u*2.45,.35+Math.cos(i*1.9)*.55);
+          gardenSparkPose.rotation.set(clock*3+i,clock*4+i,0);
+          gardenSparkPose.scale.setScalar(s*(.65+.45*growth));
+          gardenSparkPose.updateMatrix();gardenSparkles.setMatrixAt(i,gardenSparkPose.matrix);
+        }
+        gardenSparkles.instanceMatrix.needsUpdate=true;
       }
       seedGhost.visible=!M.playGuideActive&&selectedSeed>=0&&!seedsPlanted[selectedSeed]&&!seedGesture.moved;if(seedGhost.visible){const i=selectedSeed,u=(clock*.45)%1,v=u*u*(3-2*u);seedGhost.position.set((-4.7+i*.8)*(1-v)+(1.25+(i-1)*.87)*v,.7+.55*Math.sin(u*Math.PI),.65);}
       for(let i=0;i<drops.length;i++){
-        const u=(since-i*.042)/.82,drop=drops[i];drop.visible=u>=0&&u<=1;
-        if(drop.visible){const target=1.25+(i%3-1)*.87,dx=target+1.48,dy=.02+6.2*(1-2*u);drop.position.set(-1.48+u*dx,.62+.02*u+6.2*u*(1-u),.44);drop.rotation.z=-Math.atan2(dx,dy);}
+        const u=(since-i*.038)/.82,drop=drops[i];drop.visible=u>=0&&u<=1;
+        if(drop.visible){const target=1.25+(i%3-1)*.87,dx=target+1.48,dy=.02+6.2*(1-2*u);drop.position.set(-1.48+u*dx,.62+.02*u+6.2*u*(1-u),.44);drop.rotation.z=-Math.atan2(dx,dy);const ds=Math.sin(u*Math.PI);drop.scale.set(.072*(.7+.5*ds),.11*(.7+.5*ds),.072*(.7+.5*ds));}
       }
     }
     // A constellation Feza and Bilbo light together from a pair of boot and paw plates.
@@ -564,7 +612,7 @@ stemGroups.push(plant);flowerGroups.push(bloom);
     // The crystals grow from a dark rind that stays on the ground as the halves open.
     const cradle=mesh(mineral,new T.IcosahedronGeometry(1,0),mat(0x665766,.06,.86),0,.065,0,1.04,.24,.65);
     cradle.rotation.y=.4;
-    const crystalPose=new T.Object3D(),tint=new T.Color(),palette=[0x66ede1,0x9fbbff,0xffbb7d];
+    const crystalPose=new T.Object3D(),tint=new T.Color(),palette=[0x46f5e2,0xc896ff,0xff7ea8];
     for(let i=0;i<13;i++){
       const a=i*2.4,r=i===0?0:.18+.46*Math.sqrt(i/12),x=Math.cos(a)*r,z=Math.sin(a)*r*.63;
       crystalPose.position.set(x,.23-Math.abs(x)*.16,z);
@@ -580,17 +628,21 @@ stemGroups.push(plant);flowerGroups.push(bloom);
     crystalPose.scale.setScalar(0);crystalPose.updateMatrix();
     for(let i=0;i<glints.count;i++)glints.setMatrixAt(i,crystalPose.matrix);
     mineral.scale.setScalar(.16);
-    let openedAt=-Infinity,ringAt=-Infinity;
+    let openedAt=-Infinity,ringAt=-Infinity,geodeBounce=0;
     function ringStone(offset=0){
-      if(clock-ringAt<.75)return;
-      ringAt=clock;
-      if(!Number.isFinite(openedAt)){openedAt=clock;M.sfx('bloom');}
-      else M.sfx('saturn-chime-'+(offset<-.38?0:offset>.38?2:1));
+      if(clock-ringAt<.28)return;
+      ringAt=clock;geodeBounce=1;
+      if(!Number.isFinite(openedAt)){openedAt=clock;M.sfx('bloom');M.sfx?.('star-pop');}
+      else{M.sfx('saturn-chime-'+(offset<-.35?0:offset>.35?2:1));M.sfx?.('star-pop');}
+      M.burst?.(154+offset*.5,geode.position.y+1.1,{count:16,palette:'rainbow'});
     }
-    function updateGeode(){
+    function updateGeode(dt){
       geode.visible=Math.abs(player.x-geode.position.x)<37;
       if(!geode.visible)return;
       if(!Number.isFinite(openedAt)&&!player.locked&&Math.min(Math.abs(player.x-154),Math.abs(dog.x-154))<3.3)ringStone();
+      geodeBounce=Math.max(0,geodeBounce-dt*3.0);
+      const sq=Math.sin(geodeBounce*Math.PI*3)*geodeBounce*.22;
+      crystalMat.emissiveIntensity=.32+geodeBounce*.85;
       const age=clock-openedAt,shake=Number.isFinite(openedAt)&&age<.42?Math.sin(age*36)*Math.sin(Math.PI*age/.42)*.047:0;
       const amount=Number.isFinite(openedAt)?M.clamp((age-.16)/1.25,0,1):0;
       const open=amount*amount*(3-2*amount);
@@ -600,7 +652,8 @@ stemGroups.push(plant);flowerGroups.push(bloom);
         o.position.y=stoneOrigin-.15*open;
         o.rotation.set(-.15*open,sign*.90*open,sign*(-.21*open+shake));
       }
-      mineral.scale.setScalar(.16+.84*open);
+      const ms=.16+.84*open;
+      mineral.scale.set(ms*(1-sq*.65),ms*(1+sq),ms*(1-sq*.65));
       const echo=clock-ringAt;
       glints.visible=echo<2.1 && open>.06;
       if(!glints.visible)return;
@@ -609,10 +662,120 @@ stemGroups.push(plant);flowerGroups.push(bloom);
         const flash=Math.sin(Math.PI*u);
         crystalPose.position.set(Math.cos(a)*(.24+u*.91),.91+u*1.22+.28*Math.sin(a),.30+Math.sin(a)*.35);
         crystalPose.rotation.set(0,0,a+u*.8);
-        crystalPose.scale.set(.054*flash,.123*flash,.045*flash);
+        crystalPose.scale.set(.068*flash,.15*flash,.055*flash);
         crystalPose.updateMatrix();glints.setMatrixAt(i,crystalPose.matrix);
       }
       glints.instanceMatrix.needsUpdate=true;
+    }
+
+    // === MAGICAL MARS SURPRISES (musical xylophone crystal rocks + bouncy dust-puff craters!) ===
+    // 1. Musical Xylophone Crystal Clusters (open stretches x=33 and x=392, never blocking lessons)
+    const xyloNotes=['saturn-chime-0','saturn-chime-1','saturn-chime-2','wind-harp-1','wind-harp-2','wind-harp-3'];
+    const xyloColors=[0xff6ca8,0xffe04a,0x3cf0e0];
+    const xylophones=[33,392].map((xx,ci)=>{
+      const g=group(scene);g.name='Müzikli Mars kristalleri '+(ci+1);g.position.set(xx,world.ground(xx),-2.2);
+      const base=mesh(g,geometry.tube,terra,0,.12,0,1.05,.24,.62);
+      const bars=[];
+      for(let b=0;b<3;b++){
+        const bm=new T.MeshStandardMaterial({color:xyloColors[b],emissive:xyloColors[b],emissiveIntensity:.28,roughness:.22,metalness:.1,flatShading:true});
+        const h=.72+b*.32,bar=mesh(g,facet,bm,(b-1)*.52,.22,0,.28,h,.26);
+        bar.rotation.z=(b-1)*-.12;
+        bars.push({mesh:bar,mat:bm,h,bounce:0,note:xyloNotes[(ci*3+b)%xyloNotes.length]});
+      }
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(g,{outline:true});
+      return {x:xx,g,bars};
+    });
+    function tapXylophone(point){
+      for(const xy of xylophones){
+        if(Math.abs(player.x-xy.x)>12)continue;
+        for(let b=0;b<xy.bars.length;b++){
+          const bar=xy.bars[b];
+          if(point&&M.touchPlayPart(point,bar.mesh,.26)){
+            bar.bounce=1;M.sfx(bar.note);M.sfx?.('star-pop');
+            M.burst?.(xy.x+(b-1)*.52,xy.g.position.y+bar.h+.25,{count:16,palette:'rainbow'});
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    // 2. Cute Bouncy Martian Dust-Puff Craters that giggle & pop shimmering rainbow pebbles!
+    const pebblePoolSize=24,pebbleMesh=new T.InstancedMesh(new T.DodecahedronGeometry(.11,0),new T.MeshStandardMaterial({color:0xffffff,roughness:.35,emissive:0x32183a,emissiveIntensity:.25}),pebblePoolSize);
+    pebbleMesh.name='Gökkuşağı krater çakılları';pebbleMesh.frustumCulled=false;pebbleMesh.visible=false;scene.add(pebbleMesh);
+    const pebblePose=new T.Object3D(),pebbleCol=new T.Color(),pebblePalette=[0xff6ca8,0xffe04a,0x3cf0e0,0xc68cff,0xff9652,0x78f06a];
+    const pebbles=[];
+    for(let i=0;i<pebblePoolSize;i++){
+      pebbles.push({life:0,x:0,y:-20,z:0,vx:0,vy:0,vz:0,spin:0});
+      pebblePose.position.set(0,-20,0);pebblePose.scale.setScalar(.0001);pebblePose.updateMatrix();
+      pebbleMesh.setMatrixAt(i,pebblePose.matrix);pebbleMesh.setColorAt(i,pebbleCol.setHex(pebblePalette[i%pebblePalette.length]));
+    }
+    function popRainbowPebbles(x,y,z){
+      let spawned=0;
+      for(let i=0;i<pebbles.length&&spawned<8;i++){
+        const p=pebbles[i];if(p.life>0)continue;
+        const a=(spawned/8)*tau+.35;p.life=1.15;p.x=x;p.y=y+.35;p.z=z;
+        p.vx=Math.cos(a)*(1.1+(spawned%3)*.45);p.vy=3.2+(spawned%3)*.75;p.vz=Math.sin(a)*.55;p.spin=(spawned%2?1:-1)*7;
+        spawned++;
+      }
+      if(spawned)pebbleMesh.visible=true;
+    }
+    const craters=[24,136].map((xx,ci)=>{
+      const g=group(scene);g.name='Zıplayan neşeli Mars krateri '+(ci+1);g.position.set(xx,world.ground(xx),-2.25);
+      const cone=mesh(g,new T.CylinderGeometry(.48,.92,.44,14),terra,0,.22,0);
+      const rim=mesh(g,geometry.torus,amber,0,.44,0,.52,.52,.95);rim.rotation.x=Math.PI/2;
+      // Cute peeking eyes on the bubbly crater!
+      const eyes=group(g);eyes.position.set(0,.48,.42);
+      for(const s of [-1,1]){
+        body(eyes,flowerEyeW,s*.16,0,0,.095,.11,.06);
+        body(eyes,flowerEyeInk,s*.16,0,.045,.055,.065,.035);
+        body(eyes,flowerEyeW,s*.16-.02,.03,.07,.022,.022,.015);
+      }
+      if(M.toon?.stylizeObject)M.toon.stylizeObject(g,{outline:true});
+      return {x:xx,g,eyes,bounce:0,cool:-5};
+    });
+    function popCrater(cr){
+      if(clock-cr.cool<.55)return;
+      cr.cool=clock;cr.bounce=1;
+      popRainbowPebbles(cr.x,cr.g.position.y,cr.g.position.z);
+      M.puff?.(cr.x,cr.g.position.y+.55,0);
+      M.burst?.(cr.x,cr.g.position.y+.75,{count:16,palette:'rainbow'});
+      M.sfx('jump');M.sfx?.('star-pop');
+    }
+    function updateSurprises(dt){
+      for(const xy of xylophones){
+        xy.g.visible=Math.abs(player.x-xy.x)<36;if(!xy.g.visible)continue;
+        for(const bar of xy.bars){
+          if(bar.bounce>0){
+            bar.bounce=Math.max(0,bar.bounce-dt*2.8);
+            const sq=Math.sin(bar.bounce*Math.PI*3)*bar.bounce*.26;
+            bar.mesh.scale.set(.28*(1-sq*.65),bar.h*(1+sq),.26*(1-sq*.65));
+            bar.mat.emissiveIntensity=.28+bar.bounce*.95;
+          }else{bar.mat.emissiveIntensity=.28+.10*Math.sin(clock*2.5+xy.x);}
+        }
+      }
+      for(const cr of craters){
+        cr.g.visible=Math.abs(player.x-cr.x)<36;if(!cr.g.visible)continue;
+        if(!player.locked&&Math.abs(player.x-cr.x)<1.55&&Math.abs(player.vx)>.25&&clock-cr.cool>2.2)popCrater(cr);
+        if(cr.bounce>0){
+          cr.bounce=Math.max(0,cr.bounce-dt*2.4);
+          const sq=Math.sin(cr.bounce*Math.PI*3)*cr.bounce*.28;
+          cr.g.scale.set(1+sq*.75,1-sq,1+sq*.75);
+          cr.eyes.position.y=.48+cr.bounce*.22;
+        }else{cr.g.scale.setScalar(1);cr.eyes.position.y=.48+.04*Math.sin(clock*3+cr.x);}
+      }
+      if(pebbleMesh.visible){
+        let any=false;
+        for(let i=0;i<pebbles.length;i++){
+          const p=pebbles[i];if(p.life<=0)continue;
+          p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=6.5*dt;
+          const sc=p.life>0?Math.min(1,p.life*2.4):.0001;
+          pebblePose.position.set(p.x,p.y,p.z);pebblePose.rotation.set(clock*p.spin,clock*p.spin*.7,0);pebblePose.scale.setScalar(sc);
+          pebblePose.updateMatrix();pebbleMesh.setMatrixAt(i,pebblePose.matrix);
+          if(p.life>0)any=true;
+        }
+        pebbleMesh.instanceMatrix.needsUpdate=true;
+        if(!any)pebbleMesh.visible=false;
+      }
     }
 
 
@@ -621,13 +784,15 @@ stemGroups.push(plant);flowerGroups.push(bloom);
       if(player.locked)return false;
       if(solarTouch(point)||waterTouch(point)||aerostat.touch(point)||samples.touch(point))return true;
       const near=(g)=>Math.abs(player.x-g.position.x)<11;
-      // The geode is scenery, never a touch target.
-      if(near(pad))for(let i=0;i<surveyTargets.length;i++){const q=surveyTargets[i];if(!q.seen&&(!point||M.touchPlayPart(point,q.specimen,.22))){launch(i);return true;}}
-      if(near(pad)&&!mission.heli&&(!point||M.touchPlayPart(point,craft,.20))){launch();return true;}
+      if(point&&Math.abs(player.x-154)<12&&M.touchPlayPart(point,geode,.28)){ringStone(point.x-154);return true;}
+      if(point&&tapXylophone(point))return true;
+      if(point)for(const cr of craters){if(Math.abs(player.x-cr.x)<12&&M.touchPlayPart(point,cr.g,.26)){popCrater(cr);return true;}}
+      if(near(pad))for(let i=0;i<surveyTargets.length;i++){const q=surveyTargets[i];if(!q.seen&&(!point||M.touchPlayPart(point,q.specimen,.30))){launch(i);return true;}}
+      if(near(pad)&&!mission.heli&&(!point||M.touchPlayPart(point,craft,.28))){launch();return true;}
       if(gardenTouch(point))return true;
       if(near(projector)&&!mission.constellation){
         if(!point){const i=constellationParts.indexOf(false);if(i>=0){if(selectedStar===i)placeStarTile(i);else{selectedStar=i;M.sfx('select');}return true;}}
-        if(constellationParts.every(Boolean)&&(!point||controlHit(point,bootPad,.75,.50))){showStars();return true;}
+        if(constellationParts.every(Boolean)&&(!point||controlHit(point,bootPad,.92,.66))){showStars();return true;}
       }
       return false;
     }
@@ -646,16 +811,16 @@ stemGroups.push(plant);flowerGroups.push(bloom);
         if(seedGesture.moved){seedGesture.x=M.clamp(p.x-gardenX,-5.7,4.3);seedGesture.y=M.clamp(p.y-garden.position.y,.40,3.65);}
         if(type==='up'){
           const i=seedGesture.index,x=p.x-gardenX,y=p.y-garden.position.y;
-          if(seedGesture.moved&&Math.abs(x-(1.25+(i-1)*.87))<.58&&Math.abs(y-.68)<.95)plantSeed(i);
+          if(seedGesture.moved&&Math.abs(x-1.25)<1.85&&Math.abs(y-.75)<1.35)plantSeed(i);
           releaseSeed();
         }
         return true;
       }
       if(type!=='down'||!p)return false;
       if(seedGesture.owner!==null)return true;
-      if(!player.locked&&Math.abs(player.x-gardenX)<=11){
+      if(!player.locked&&Math.abs(player.x-gardenX)<=12){
         const x=p.x-gardenX,y=p.y-garden.position.y;let best=-1,score=Infinity;
-        for(let i=0;i<3;i++)if(!seedsPlanted[i]){const seed=seedObjects[i],dx=(x-seed.position.x)/.44,dy=(y-seed.position.y)/.68,d=dx*dx+dy*dy;if(Math.abs(dx)<1&&Math.abs(dy)<1&&d<score){best=i;score=d;}}
+        for(let i=0;i<3;i++)if(!seedsPlanted[i]){const seed=seedObjects[i],dx=(x-seed.position.x)/.62,dy=(y-seed.position.y)/.88,d=dx*dx+dy*dy;if(Math.abs(dx)<1&&Math.abs(dy)<1&&d<score){best=i;score=d;}}
         if(best>=0){selectedSeed=best;hintedSeed=-1;seedHint=0;seedReturns[best].age=1;seedGesture.owner=id;seedGesture.index=best;seedGesture.startX=p.x;seedGesture.startY=p.y;seedGesture.x=seedObjects[best].position.x;seedGesture.y=seedObjects[best].position.y;seedGesture.moved=false;M.sfx('select');return true;}
       }
       return tryHere(p);
@@ -690,7 +855,7 @@ stemGroups.push(plant);flowerGroups.push(bloom);
     const discoveryState={power:false,water:false,samples:false,solarWings:[false,false],seedsPlanted,watered:0,shadeOpen:false,garden:false,constellationParts,constellation:false,heliVisited:[false,false,false],heli:false,waterMirror:false,waterValve:false,waterSealed:false};
     return {lessons,touch:tryHere,pointer,dispose(){releaseSeed();releasePlug();releaseWater();releaseStar();aerostat.dispose();},weatherPost:aerostat.state,interact:()=>tryHere(null),state(){discoveryState.power=mission.power;discoveryState.water=mission.water;discoveryState.samples=mission.samples;discoveryState.watered=watered;discoveryState.shadeOpen=shadeOpen;discoveryState.garden=!!mission.garden;discoveryState.constellation=!!mission.constellation;discoveryState.heli=!!mission.heli;for(let i=0;i<3;i++)discoveryState.heliVisited[i]=surveyTargets[i].seen;for(let i=0;i<2;i++)discoveryState.solarWings[i]=solarWings[i].on;discoveryState.waterMirror=waterState.mirror;discoveryState.waterValve=waterState.valve;discoveryState.waterSealed=waterState.sealed;return discoveryState;},update(dt,t){
       teachingIdle=Math.abs(player.vx)>.4?0:teachingIdle+dt;teaching.visible=false;
-      clock=t;solarUpdate(dt);waterUpdate(dt);aerostat.update(dt,t);samples.update(dt,t);updateGeode();
+      clock=t;solarUpdate(dt);waterUpdate(dt);aerostat.update(dt,t);samples.update(dt,t);updateGeode(dt);updateSurprises(dt);
       pad.visible=Math.abs(player.x-pad.position.x)<33;garden.visible=Math.abs(player.x-garden.position.x)<33;projector.visible=Math.abs(player.x-projector.position.x)<33;
       if(pad.visible)fly(dt);if(garden.visible)grow(dt);if(!player.locked&&!mission.garden&&Math.abs(player.x-gardenX)<8){const tx=Math.max(gardenX-6.6,player.x-3.6);M.parkForActivity(tx,tx-1.6,1);}if(projector.visible)stargaze(dt);
       if(!player.locked){

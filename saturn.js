@@ -57,9 +57,9 @@
         float t=-p.y/sun.y;float r=length((p+sun*t).xz);
         float shadow=(t>0.&&r>15.65&&r<32.18)?texture2D(ringProfile,vec2((r-15.65)/16.53,.5)).a:0.;
         float limb=pow(1.-max(0.,v.z),3.9);
-        vec3 lit=albedo*(.125+1.28*diffuse*(1.-.62*shadow));
-        lit+=vec3(.015,.022,.05)*(1.-diffuse)+limb*mix(vec3(.07,.10,.2),vec3(.27,.21,.13),diffuse);
-        lit+=albedo*vec3(.32,.14,.02)*diffuse*(1.-diffuse)*(1.-.62*shadow);
+        vec3 lit=albedo*(.24+1.30*diffuse*(1.-.54*shadow));
+        lit+=vec3(.07,.06,.14)*(1.-diffuse)+limb*mix(vec3(.24,.18,.42),vec3(.44,.34,.22),diffuse);
+        lit+=albedo*vec3(.36,.20,.08)*diffuse*(1.-diffuse)*(1.-.54*shadow);
         gl_FragColor=vec4(lit,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -78,13 +78,12 @@
         vec3 sun=normalize(vec3(-.67,.34,.71)),p=vec3(xy.x,0.,-xy.y);
         float ray=-dot(p,sun);float dist=length(p+ray*sun);
         float eclipse=ray>0.?1.-smoothstep(12.4,14.7,dist):0.;
-        // Fine ringlets and a warm-to-icy tint give the rings crisp detail.
-        // Ringlets finer than about two pixels fade out instead of shimmering.
-        float lets=.86+.14*sin(r*23.)*sin(r*7.3+1.7)*(1.-smoothstep(.05,.12,fwidth(r)));
-        vec3 tint=mix(vec3(3.3,2.72,2.18),vec3(2.7,2.85,3.05),smoothstep(24.,31.,r));
-        vec3 col=(icy.rgb*tint+vec3(.05,.045,.05))*lets;
-        col*=1.-.82*eclipse;
-        gl_FragColor=vec4(col,min(1.,icy.a*1.15));
+        // Fine ringlets and a luminous golden-cream to pastel-turquoise tint!
+        float lets=.88+.12*sin(r*23.)*sin(r*7.3+1.7)*(1.-smoothstep(.05,.12,fwidth(r)));
+        vec3 tint=mix(vec3(3.5,2.95,2.35),vec3(2.85,3.25,3.45),smoothstep(23.,31.,r));
+        vec3 col=(icy.rgb*tint+vec3(.08,.07,.11))*lets;
+        col*=1.-.74*eclipse;
+        gl_FragColor=vec4(col,min(1.,icy.a*1.18));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -92,56 +91,55 @@
     root.userData.atlas=atlas;
     const rings=mesh(axis,new T.RingGeometry(15.67,32.16,208),ringMaterial);
     rings.rotation.x=-1.28;
-    // A soft golden haze just outside the globe (one small sprite, 128 px).
+    // A soft pastel golden-lavender halo just outside the globe (one small sprite, 128 px).
     const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=128;
     const hc=haloCanvas.getContext('2d'),haze=hc.createRadialGradient(64,64,0,64,64,64);
-    haze.addColorStop(0,'rgba(255,214,160,0)');haze.addColorStop(.6,'rgba(255,214,160,0)');haze.addColorStop(.665,'rgba(255,218,168,.5)');
-    haze.addColorStop(.78,'rgba(255,196,140,.17)');haze.addColorStop(1,'rgba(255,190,140,0)');hc.fillStyle=haze;hc.fillRect(0,0,128,128);
+    haze.addColorStop(0,'rgba(255,232,188,0)');haze.addColorStop(.58,'rgba(255,232,188,0)');haze.addColorStop(.66,'rgba(255,232,185,.62)');
+    haze.addColorStop(.78,'rgba(218,186,255,.26)');haze.addColorStop(1,'rgba(160,240,255,0)');hc.fillStyle=haze;hc.fillRect(0,0,128,128);
     const haloMap=new T.CanvasTexture(haloCanvas);haloMap.colorSpace=T.SRGBColorSpace;
-    const halo=new T.Sprite(new T.SpriteMaterial({map:haloMap,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:.8}));
-    halo.scale.set(42.5,42.5,1);halo.renderOrder=-1;root.add(halo);
+    const halo=new T.Sprite(new T.SpriteMaterial({map:haloMap,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:.92}));
+    halo.scale.set(45,45,1);halo.renderOrder=-1;root.add(halo);
     return root;
   }
   // Small local derivatives of the Mars pack's ambientCG Ice002 (CC0).
   const iceImages=['data:image/webp;base64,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','data:image/webp;base64,UklGRrQBAABXRUJQVlA4IKgBAABwFQCdASoAAQABPpFGnU0loyMioHVZALASCWluu8AOWPOzbBACgKKAIPWBZdmK1t+C8WM5Xw8iEjx9u1fcEhme5RT7R9iBIBTXLjGpMfL0+5UkSO3stWBEmBRRAqUooAg9VSTGrBsDA6NDhKfrE1LYG43U0ErxluyD1RfNUGMjeK03rAge/YzaYLd08ILbK1WbW8x9B8TPV2ZPfmBVfSmsCvW3zApofXuIvqr4vQMhzTqPTAAA/sjP//5Kf/n9/vK49/QfGTDJ3uuTegNoboEyiLaWo8L82A3nFNoSKJzGRSiP8AUx6FZcypUYy/FQtdYrOtVoJdL06SDJWLa4I8zBVeIZqaIXmlygYroZlkfprinvm1KCHgmnlyBuKnQ4TTbNQawKtEeCtcAKpxfND+nCIUjftOBLl8xTSwFTTZOcjldyJwPkOFGrX+m1kWo4Dy5rLDE9k/igjlZwIuDIFCHbwCVBPLXprLumWdN9QPQR/pGKo647yYIf8AQpVKfbOblbiksBB/Rm0snD3uzHmSQEPypf5xiz2UxzION7b7cbiqD2UNguQAAA'];
   function icyRockGeometry() {
     const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position,c=[];
-    const cool=new T.Color(0x869cba),warm=new T.Color(0xe6e0cc),mix=new T.Color();
+    const cool=new T.Color(0x88e8f5),warm=new T.Color(0xf8ecff),mix=new T.Color();
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
       const knurl=1+.14*Math.sin(x*6+z*4)*Math.sin(y*4-x)+.09*Math.sin(z*4+y);
       p.setXYZ(i,x*knurl,y*knurl,z*knurl);
-      mix.copy(cool).lerp(warm,.52+.22*y+.15*Math.sin(x*5+y*9+z*3));
+      mix.copy(cool).lerp(warm,.55+.24*y+.15*Math.sin(x*5+y*9+z*3));
       c.push(mix.r,mix.g,mix.b);
     }
     g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;
   }
   function deckTexture(rand) {
     const c=document.createElement('canvas');c.width=512;c.height=512;const p=c.getContext('2d');
-    p.fillStyle='#8998a2';p.fillRect(0,0,512,512);
-    p.fillStyle='#a6b1b4';p.beginPath();p.moveTo(13,15);p.lineTo(493,15);p.lineTo(501,25);p.lineTo(501,485);p.lineTo(487,499);p.lineTo(20,499);p.lineTo(11,488);p.closePath();p.fill();
-    for(let i=0;i<16000;i++){p.fillStyle=i%2?'rgba(244,245,233,.10)':'rgba(36,58,74,.08)';p.fillRect(rand()*510,rand()*510,1+rand()*3,1);}
+    // Storybook pastel lavender-cream & luminous turquoise walkway with golden trim!
+    p.fillStyle='#b8b2e8';p.fillRect(0,0,512,512);
+    p.fillStyle='#f7f0ff';p.beginPath();p.moveTo(13,15);p.lineTo(493,15);p.lineTo(501,25);p.lineTo(501,485);p.lineTo(487,499);p.lineTo(20,499);p.lineTo(11,488);p.closePath();p.fill();
+    for(let i=0;i<10000;i++){p.fillStyle=i%2?'rgba(255,252,240,.14)':'rgba(130,115,190,.07)';p.fillRect(rand()*510,rand()*510,1+rand()*3,1);}
     for(const y of [33,477]){
-      p.fillStyle='#72828b';p.fillRect(18,y,477,2);
-      for(const x of [24,485]){p.fillStyle='#526873';p.beginPath();p.arc(x,y+4,4.4,0,TAU);p.fill();p.fillStyle='#b6c2be';p.fillRect(x-2,y+3.4,4,1);}
+      p.fillStyle='#968ed6';p.fillRect(18,y,477,2.5);
+      for(const x of [24,485]){p.fillStyle='#ffd066';p.beginPath();p.arc(x,y+4,5,0,TAU);p.fill();p.fillStyle='#fff9dc';p.fillRect(x-2,y+3.2,4,1.2);}
     }
-    p.fillStyle='#728591';p.fillRect(22,63,470,2);p.fillRect(22,67,470,2);
-    p.fillStyle='#ceb478';p.fillRect(24,70,256,4);p.fillRect(286,70,64,4);
-    p.fillStyle='#84949b';for(let i=0;i<10;i++){p.fillRect(24+i*7,436,4,18);}
-    // Machined footplate with blue non-slip tile, bevels and sunken latches.
-    // All small machining detail is baked once, not another projected layer.
-    const plate=p.createLinearGradient(0,105,500,395);plate.addColorStop(0,'#5f7c85');plate.addColorStop(.44,'#829ca2');plate.addColorStop(1,'#506e7d');
+    p.fillStyle='#78d8e6';p.fillRect(22,63,470,2.5);p.fillRect(22,67,470,2.5);
+    p.fillStyle='#ffc85c';p.fillRect(24,70,256,5);p.fillRect(286,70,64,5);
+    p.fillStyle='#b2a8e8';for(let i=0;i<10;i++){p.fillRect(24+i*7,436,4,18);}
+    const plate=p.createLinearGradient(0,105,500,395);plate.addColorStop(0,'#6fdbe8');plate.addColorStop(.48,'#aaf8f0');plate.addColorStop(1,'#84d0f5');
     const platePath=off=>{p.beginPath();p.moveTo(38+off,111+off);p.lineTo(450-off,111+off);p.lineTo(473-off,137+off);
       p.lineTo(473-off,365-off);p.lineTo(449-off,396-off);p.lineTo(52+off,396-off);p.lineTo(38+off,379-off);p.closePath();};
-    platePath(0);p.fillStyle='#526975';p.fill();platePath(3);p.fillStyle='#acb9b6';p.fill();platePath(6);p.fillStyle=plate;p.fill();
+    platePath(0);p.fillStyle='#6c5eb0';p.fill();platePath(3);p.fillStyle='#fff6dc';p.fill();platePath(6);p.fillStyle=plate;p.fill();
     p.save();p.clip();
     for(let x=-270;x<500;x+=19){
-      p.beginPath();p.moveTo(x,387);p.lineTo(x+182,121);p.strokeStyle='rgba(35,58,68,.19)';p.lineWidth=2;p.stroke();
-      p.beginPath();p.moveTo(x+2,387);p.lineTo(x+184,121);p.strokeStyle='rgba(201,221,218,.18)';p.lineWidth=1;p.stroke();
+      p.beginPath();p.moveTo(x,387);p.lineTo(x+182,121);p.strokeStyle='rgba(92,155,200,.18)';p.lineWidth=2;p.stroke();
+      p.beginPath();p.moveTo(x+2,387);p.lineTo(x+184,121);p.strokeStyle='rgba(255,255,255,.32)';p.lineWidth=1.2;p.stroke();
     }p.restore();
     for(const z of [91,418])for(const x of [82,408]){
-      p.strokeStyle='#786b52';p.lineWidth=3;p.strokeRect(x-19,z-5,37,10);p.fillStyle='#6d8490';p.fillRect(x-17,z-3,33,6);
-      p.fillStyle='#d6bf88';p.fillRect(x-13,z-2,12,3);
+      p.strokeStyle='#ffc254';p.lineWidth=3;p.strokeRect(x-19,z-5,37,10);p.fillStyle='#9e8fe8';p.fillRect(x-17,z-3,33,6);
+      p.fillStyle='#fff0a6';p.fillRect(x-13,z-2,12,3);
     }
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
   }
@@ -157,18 +155,62 @@
       shooting:{every:[18,34],duration:2.6,color:'#fff4dc'},
       bodies:[{preset:'titan',screen:[.34,.10],size:.07,light:[1,.3]},{preset:'enceladus',screen:[.46,.06],size:.032,light:[1,.3]}]});}catch(err){spaceSky=null;}
     const skyBody=putPlanet(root);
-    // Warm low sun, cool ring-light from behind: more depth, same three lights.
-    const hemi=new T.HemisphereLight(0xffe6d2,0x5a6a96,1.72);
-    const key=new T.DirectionalLight(0xffd29c,2.6);key.position.set(-8,15,10);
-    const fill=new T.DirectionalLight(0x7fe0ff,1.12);fill.position.set(8,7,-12);
+    // Bright, vivid shimmering pastel aurora ribbons dancing visibly in the upper sky behind Saturn!
+    const auroraUniforms={uTime:{value:0}};
+    const auroraMat=new T.ShaderMaterial({
+      uniforms:auroraUniforms,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
+      vertexShader:`uniform float uTime;varying vec2 vUv;void main(){
+        vUv=uv;vec3 p=position;
+        float w=sin(p.x*.048+uTime*.52)*3.0+cos(p.x*.095-uTime*.38)*1.6;
+        p.y+=w*(.30+.70*uv.y);p.z+=sin(p.x*.036+uTime*.40)*4.2;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+      fragmentShader:`uniform float uTime;varying vec2 vUv;void main(){
+        float h=sin(vUv.x*3.14159);
+        float ribbon1=exp(-pow((vUv.y-.30-.13*sin(vUv.x*8.5+uTime*.65))*3.6,2.));
+        float ribbon2=exp(-pow((vUv.y-.56-.12*cos(vUv.x*7.2-uTime*.52))*3.8,2.));
+        float ribbon3=exp(-pow((vUv.y-.78-.10*sin(vUv.x*10.5+uTime*.45+1.4))*4.2,2.));
+        float curtain=.68+.32*sin(vUv.x*58.+uTime*1.15)*sin(vUv.x*26.-uTime*.55);
+        float verticalFade=smoothstep(0.,.18,vUv.y)*smoothstep(1.,.82,vUv.y);
+        vec3 mint=vec3(.34,1.,.90),lav=vec3(.82,.54,1.),pink=vec3(1.,.56,.90),gold=vec3(1.,.93,.62);
+        vec3 c1=mix(mint,lav,.5+.5*sin(vUv.x*5.5+uTime*.42));
+        vec3 c2=mix(pink,lav,.5+.5*cos(vUv.x*6.2-uTime*.36));
+        vec3 c3=mix(mint,gold,.5+.5*sin(vUv.x*4.8-uTime*.30));
+        vec3 col=c1*ribbon1*1.15+c2*ribbon2*1.08+c3*ribbon3*.85;
+        float a=(ribbon1*1.05+ribbon2*.95+ribbon3*.72)*h*pow(h,.5)*verticalFade*curtain*.84;
+        gl_FragColor=vec4(col,clamp(a,0.,.92));
+      }`
+    });
+    const auroraMesh=mesh(root,new T.PlaneGeometry(178,36,64,10),auroraMat,0,18.5,-114);
+    auroraMesh.name='saturn-aurora';auroraMesh.userData.noOutline=true;auroraMesh.renderOrder=-2;auroraMesh.raycast=()=>{};
+    // Luminous mint-turquoise, pastel lavender & golden-cream storybook lighting!
+    const hemi=new T.HemisphereLight(0xfff3ff,0x9b8fe0,1.92);
+    const key=new T.DirectionalLight(0xffe7b8,2.65);key.position.set(-8,15,10);
+    const fill=new T.DirectionalLight(0x8efcf5,1.35);fill.position.set(8,7,-12);
     root.add(hemi,key,key.target,fill);key.castShadow=true;key.shadow.mapSize.set(1024,1024);
     const shadow=key.shadow.camera;shadow.left=-13;shadow.right=13;shadow.top=12;shadow.bottom=-10;shadow.near=.4;shadow.far=43;key.shadow.normalBias=.025;key.shadow.bias=-.0004;key.shadow.radius=2;
+    // Defensive storybook toon & comic-effect helpers.
+    function stylize(obj,opts){if(M.toon?.stylizeObject)try{M.toon.stylizeObject(obj,opts);}catch(_){}}
+    function addOutline(obj,thick=.032,col=0x2b1540){if(M.toon?.addOutline)try{M.toon.addOutline(obj,thick,col);}catch(_){}}
+    const faceInkMat=new T.MeshBasicMaterial({color:0x2b1540}),faceWhiteMat=new T.MeshBasicMaterial({color:0xffffff}),faceBlushMat=new T.MeshBasicMaterial({color:0xff98c4});
+    const faceEyeGeo=new T.SphereGeometry(1,10,8),faceSmileGeo=new T.TorusGeometry(1,.18,6,14,Math.PI*.85);
+    function makeCuteFace(radius=.07,spacing=.13){
+      if(M.toon?.makeCuteEyes){try{const sc=Math.max(.18,radius/.15);const r=M.toon.makeCuteEyes(sc,{spacing:clamp(spacing/sc,.24,.48),mouth:true,blush:true});if(r&&r.isObject3D)return r;}catch(_){}}
+      const g=new T.Group();
+      for(const s of [-1,1]){
+        const e=new T.Mesh(faceEyeGeo,faceInkMat);e.position.set(s*spacing,.025,0);e.scale.set(radius,radius*1.16,radius*.55);g.add(e);
+        const hi=new T.Mesh(faceEyeGeo,faceWhiteMat);hi.position.set(s*spacing-radius*.26,.025+radius*.35,radius*.48);hi.scale.set(radius*.38,radius*.38,radius*.24);g.add(hi);
+        const bl=new T.Mesh(faceEyeGeo,faceBlushMat);bl.position.set(s*(spacing+radius*.9),-.045,-.01);bl.scale.set(radius*.78,radius*.45,radius*.24);g.add(bl);
+      }
+      const sm=new T.Mesh(faceSmileGeo,faceInkMat);sm.position.set(0,-.042,.01);sm.rotation.z=Math.PI*1.08;sm.scale.setScalar(radius*.85);g.add(sm);
+      return g;
+    }
     const mats={
-      porcelain:metal(0xe4d8bb,.47), ink:metal(0x23364c,.54), petrol:metal(0x426572,.48), steel:metal(0x8898a6,.39,.48),
-      brass:metal(0xd59b5a,.36,.53), coral:metal(0xcc7856,.47), milk:glow(0xffe5a9), light:glow(0xb1fcf5),
-      gem:[metal(0x64d8de,.24,.17),metal(0xf0ba6d,.23,.15),metal(0xd496d8,.24,.15)],
-      shine:[glow(0xbdfff3),glow(0xffe5a5),glow(0xffc6ed)],
-      frost:metal(0xa2c6d4,.6,.07)
+      porcelain:metal(0xfff5e2,.40,.08), ink:metal(0x2b1540,.46,.14), petrol:metal(0x3bb8c8,.40,.14), steel:metal(0xbcbcf0,.35,.32),
+      brass:metal(0xffc658,.32,.42), coral:metal(0xff8278,.42,.08), milk:glow(0xfff4b8), light:glow(0xa6fff8),
+      gem:[metal(0x5ef2f5,.20,.14),metal(0xffd266,.20,.12),metal(0xe89eff,.20,.12)],
+      shine:[glow(0xc8fff9),glow(0xfff0aa),glow(0xffccfa)],
+      frost:metal(0xc8f4ff,.46,.05)
     };
     for(const key of['porcelain','ink','petrol','steel','brass','coral'])M.WorkshopArt.paint(mats[key],key==='steel'||key==='brass'?'metal':'enamel');
     const shapes={box:new T.BoxGeometry(1,1,1),sphere:new T.SphereGeometry(1,16,12),cyl:new T.CylinderGeometry(1,1,1,18),stone:new T.IcosahedronGeometry(1,0),nub:new T.IcosahedronGeometry(1,1),ring:new T.TorusGeometry(1,.040,7,48),rod:new T.CylinderGeometry(1,1,1,8)};
@@ -177,13 +219,12 @@
     glazeTexture.colorSpace=T.SRGBColorSpace;glazeTexture.wrapS=glazeTexture.wrapT=T.RepeatWrapping;glazeTexture.anisotropy=4;
     iceAlbedo.colorSpace=T.SRGBColorSpace;
     for(const t of [iceAlbedo,iceNormal]){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,1.4);t.anisotropy=2;}
-    // Polished, faintly glowing ring ice: a wet sheen under the sun and a
-    // deep teal light in the shadows (no extra textures or draw calls).
-    mats.ice=metal(0xacd3ed,.44,.06);mats.ice.vertexColors=true;
-    mats.ice.map=iceAlbedo;mats.ice.normalMap=iceNormal;mats.ice.normalScale=new T.Vector2(.64,.64);
-    mats.ice.emissive.setHex(0x0d3a4a);mats.ice.emissiveIntensity=.42;
-    mats.frost.roughness=.42;mats.frost.emissive.setHex(0x0b2e3c);mats.frost.emissiveIntensity=.3;
-    for(const m of mats.gem){m.map=iceAlbedo;m.normalMap=iceNormal;m.normalScale=new T.Vector2(.11,.11);m.emissive.copy(m.color);m.emissiveIntensity=.16;}
+    // Luminous pastel ring ice: mint-turquoise sheen and dreamy lavender-cyan inner glow!
+    mats.ice=metal(0xc8f4ff,.38,.05);mats.ice.vertexColors=true;
+    mats.ice.map=iceAlbedo;mats.ice.normalMap=iceNormal;mats.ice.normalScale=new T.Vector2(.54,.54);
+    mats.ice.emissive.setHex(0x286e96);mats.ice.emissiveIntensity=.46;
+    mats.frost.roughness=.38;mats.frost.emissive.setHex(0x3a6a9c);mats.frost.emissiveIntensity=.38;
+    for(const m of mats.gem){m.map=iceAlbedo;m.normalMap=iceNormal;m.normalScale=new T.Vector2(.11,.11);m.emissive.copy(m.color);m.emissiveIntensity=.32;}
     shapes.iceRock=icyRockGeometry();
     const staticParts=new Map(), dummy=new T.Object3D(),a=new T.Vector3(),b=new T.Vector3(),up=new T.Vector3(0,1,0);
     // Keep a small length of the ring in each batch. The camera can then cull
@@ -262,12 +303,12 @@
     }
     const iceSpans=[[9,55],[76,130],[174,232],[250,277],[294,304]];
     function iceAt(x){for(const span of iceSpans)if(x>=span[0]&&x<span[1])return true;return false;}
-    const polished=metal(0xc9f1ee,.41,.065);
-    polished.vertexColors=true;polished.map=glazeTexture;polished.normalMap=iceNormal;polished.normalScale=new T.Vector2(.35,.35);
+    const polished=metal(0xd8fbf6,.35,.06);
+    polished.vertexColors=true;polished.map=glazeTexture;polished.normalMap=iceNormal;polished.normalScale=new T.Vector2(.30,.30);
     polished.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-        outgoingLight+=vec3(.026,.13,.18)*edge;
+        float edge=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.5);
+        outgoingLight+=vec3(.12,.30,.36)*edge;
         #include <opaque_fragment>`);
     };
     function shelfEdge(x,side) {
@@ -279,7 +320,7 @@
     function vertex(x,y,z,u,v,color){
       icePos.push(x,y,z);iceCol.push(color.r,color.g,color.b);iceUV.push(u,v);
     }
-    const topWarm=new T.Color(0xe5f6ef),topBlue=new T.Color(0x9cdbeb),sideBlue=new T.Color(0x4685a4),ocean=new T.Color(0x22547e),seam=new T.Color(0xbcebe4),tmpC=new T.Color();
+    const topWarm=new T.Color(0xf7fff9),topBlue=new T.Color(0x9cf5f0),sideBlue=new T.Color(0x6cb8ec),ocean=new T.Color(0x5c6bc0),seam=new T.Color(0xffe8fb),tmpC=new T.Color();
     for(const [start,end] of iceSpans){
       const slices=Math.round((end-start)*1.5);
       const offset=icePos.length/3;
@@ -397,7 +438,7 @@
     }
     // Fractured ice arches are lofted around a curved spine; the hollow really
     // opens onto the rings. One mesh handles the whole chain of distant ridges.
-    const cliffP=[],cliffC=[],cliffUV=[],cliffI=[],snowCap=new T.Color(0xf4fcff),glacierFace=new T.Color(0x86eef6);
+    const cliffP=[],cliffC=[],cliffUV=[],cliffI=[],snowCap=new T.Color(0xfff6ff),glacierFace=new T.Color(0x94fbfc);
     function iceSpine(center,z,span,lift,girth) {
       const base=cliffP.length/3,steps=21,facets=9;
       for(let i=0;i<=steps;i++){
@@ -429,12 +470,12 @@
     iceSpine(222,-22,10.8,7.6,1.48);
     iceSpine(273,-25,13,8.3,1.6);
     const cliffG=new T.BufferGeometry();cliffG.setAttribute('position',new T.Float32BufferAttribute(cliffP,3));cliffG.setAttribute('color',new T.Float32BufferAttribute(cliffC,3));cliffG.setAttribute('uv',new T.Float32BufferAttribute(cliffUV,2));cliffG.setIndex(cliffI);cliffG.computeVertexNormals();
-    const cliffM=polished.clone();cliffM.side=T.DoubleSide;cliffM.color.set(0xb9e2ee);cliffM.emissive.setHex(0x0c4152);cliffM.emissiveIntensity=.55;
-    // Glacier glow: a bright cyan rim and soft light inside the ice (same single draw).
+    const cliffM=polished.clone();cliffM.side=T.DoubleSide;cliffM.color.set(0xd2f4ff);cliffM.emissive.setHex(0x2d5e8e);cliffM.emissiveIntensity=.58;
+    // Glacier glow: a bright pastel cyan-lavender rim and soft luminous light inside the ice.
     cliffM.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4);
-        outgoingLight+=vec3(.09,.32,.40)*rim+diffuseColor.rgb*vec3(.03,.09,.11);
+        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.2);
+        outgoingLight+=vec3(.18,.42,.48)*rim+diffuseColor.rgb*vec3(.06,.12,.18);
         #include <opaque_fragment>`);
     };
     const broken=cliffG.toNonIndexed();broken.computeVertexNormals();cliffG.dispose();mesh(root,broken,cliffM);
@@ -796,7 +837,7 @@
         moonMat.color.setRGB(lit*.85+.009,lit*.91+.011,lit+.014);
         uniforms.moonX.value=position;uniforms.alignment.value=alignment;uniforms.seconds.value=t;
         const total=Math.abs(position)<.095;
-        if(total&&!wasTotal){if(!seen)M.celebrate(x,baseY+1.2);seen=true;M.sfx('saturn-cradle');}
+        if(total&&!wasTotal){if(!seen){M.celebrate(x,baseY+1.2);comicBurst(x,baseY+1.2,.2,0xffdc64,22);spawnNoteRing(x,baseY+1.2,.2,0x6ef8ee);}seen=true;M.sfx('saturn-cradle');}
         wasTotal=total;
       }
       update(0,0);
@@ -898,7 +939,7 @@
       const sign=direction||1;spin=sign*Math.min(7,Math.max(strong?4.3:2.2,Math.abs(spin)+(strong?2.8:1.2)));
       shine=1;if(strong)wheelTurned=true;M.sfx('ring');
     }
-    function addTurn(a){if(wheelTurned)return;const before=wheelTurn;wheelTurn+=a;if(Math.floor(before/1.05)<Math.floor(wheelTurn/1.05))M.sfx('saturn-magnet');if(wheelTurn>3.0){wheelTurned=true;shine=1;M.sfx('saturn-cradle');M.celebrate(wheelX,ground(wheelX)+3.2);}}
+    function addTurn(a){if(wheelTurned)return;const before=wheelTurn;wheelTurn+=a;if(Math.floor(before/1.05)<Math.floor(wheelTurn/1.05))M.sfx('saturn-magnet');if(wheelTurn>3.0){wheelTurned=true;shine=1;M.sfx('saturn-cradle');M.celebrate(wheelX,ground(wheelX)+3.2);comicBurst(wheelX,ground(wheelX)+3.2,.2,0x6ef8ee,22);spawnNoteRing(wheelX,ground(wheelX)+3.2,.2,0xffdc64);}}
     function grabWheel(id,e,p){
       if(spinPointer!==null||Math.abs(player.x-wheelX)>7.8||!onRing(e,p))return false;
       if(wheelLocal.x*wheelLocal.x+wheelLocal.y*wheelLocal.y>3.0*3.0)return false;
@@ -993,6 +1034,54 @@
     const fc=fleck.getContext('2d'),falloff=fc.createRadialGradient(16,16,0,16,16,16);
     falloff.addColorStop(0,'#fff');falloff.addColorStop(.29,'rgba(255,255,255,1)');falloff.addColorStop(.59,'rgba(255,255,255,.61)');falloff.addColorStop(1,'rgba(255,255,255,0)');
     fc.fillStyle=falloff;fc.fillRect(0,0,32,32);const grainMap=new T.CanvasTexture(fleck);
+    // Pre-allocated zero-allocation storybook feedback pools: comic sparkles & glowing musical note rings!
+    const fxDummy=new T.Object3D(),fxCol=new T.Color();
+    const sparkleN=36,sparklePool=[],sparklePalette=[0x6ef8ee,0xff9cd8,0xffdc64,0xc89eff,0x9effc2,0xfff3a8];
+    const sparkleMesh=new T.InstancedMesh(new T.OctahedronGeometry(.13,0),new T.MeshBasicMaterial({color:0xffffff}),sparkleN);
+    sparkleMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);sparkleMesh.frustumCulled=false;sparkleMesh.raycast=()=>{};root.add(sparkleMesh);
+    for(let i=0;i<sparkleN;i++){sparklePool.push({life:0,max:.8,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,s:.1});fxDummy.scale.setScalar(0);fxDummy.updateMatrix();sparkleMesh.setMatrixAt(i,fxDummy.matrix);sparkleMesh.setColorAt(i,fxCol.setHex(sparklePalette[i%sparklePalette.length]));}
+    const noteRingPool=[],noteRingGeo=new T.TorusGeometry(.48,.042,6,28);
+    for(let i=0;i<8;i++){
+      const m=new T.MeshBasicMaterial({color:0xfff2a8,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+      const ring=new T.Mesh(noteRingGeo,m);ring.visible=false;ring.raycast=()=>{};root.add(ring);
+      noteRingPool.push({ring,mat:m,life:0,max:.72,baseY:0});
+    }
+    function spawnNoteRing(x,y,z,hex=0xfff0aa){
+      const nr=noteRingPool.find(n=>n.life<=0)||noteRingPool[0];
+      nr.life=nr.max=.72;nr.baseY=y;nr.ring.visible=true;nr.ring.position.set(x,y,z);nr.ring.scale.setScalar(.32);nr.mat.color.setHex(hex);nr.mat.opacity=.95;
+    }
+    function comicBurst(x,y,z,hex=0xffdc64,n=14){
+      if(M.burst)try{M.burst(x,y,z,hex,n);}catch(_){}
+      let left=n;
+      for(let i=0;i<sparkleN&&left>0;i++){
+        const p=sparklePool[i];if(p.life>0)continue;
+        const a=Math.random()*TAU,sp=1.1+Math.random()*2.5;
+        p.life=p.max=.68+Math.random()*.45;p.x=x;p.y=y;p.z=z;
+        p.vx=Math.cos(a)*sp;p.vy=1.5+Math.sin(a)*sp*.65+Math.random()*1.4;p.vz=(Math.random()-.5)*.9;p.r=Math.random()*6;p.s=.65+Math.random()*.7;
+        sparkleMesh.setColorAt(i,fxCol.setHex(sparklePalette[(i+Math.floor(Math.random()*6))%sparklePalette.length]));left--;
+      }
+      if(sparkleMesh.instanceColor)sparkleMesh.instanceColor.needsUpdate=true;
+    }
+    function updateComicFx(dt){
+      let dirty=false;
+      for(let i=0;i<sparkleN;i++){
+        const p=sparklePool[i];if(p.life<=0)continue;
+        p.life-=dt;dirty=true;
+        if(p.life<=0){fxDummy.scale.setScalar(0);fxDummy.updateMatrix();sparkleMesh.setMatrixAt(i,fxDummy.matrix);continue;}
+        const u=1-p.life/p.max;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=4.5*dt;p.r+=7*dt;
+        const sc=p.s*(1-u*.75);
+        fxDummy.position.set(p.x,p.y,p.z);fxDummy.rotation.set(p.r,p.r*.8,p.r*.4);fxDummy.scale.set(sc,sc*1.3,sc*.5);fxDummy.updateMatrix();
+        sparkleMesh.setMatrixAt(i,fxDummy.matrix);
+      }
+      if(dirty)sparkleMesh.instanceMatrix.needsUpdate=true;
+      for(const nr of noteRingPool){
+        if(nr.life<=0)continue;
+        nr.life-=dt;
+        if(nr.life<=0){nr.ring.visible=false;continue;}
+        const u=1-nr.life/nr.max;
+        nr.ring.position.y=nr.baseY+u*1.15;nr.ring.scale.setScalar(.32+u*2.3);nr.ring.rotation.x=.45+u*.5;nr.ring.rotation.z=u*1.4;nr.mat.opacity=(1-u)*.92;
+      }
+    }
     // Frozen flower buds wait in real pots. Their own touch melts the ice
     // and unfolds the petals; a short sparkle joins the neighbouring flower.
     function createIceGarden() {
@@ -1034,7 +1123,8 @@
         const b=blooms[i];
         if(b.age<.27)return true;
         if(!b.opened){b.opened=true;collected++;}
-        b.age=0;b.wave=1;b.receiver=i===0?1:i===2?1:player.facing<0?0:2;
+        b.age=0;b.wave=1;b.bounce=1;b.receiver=i===0?1:i===2?1:player.facing<0?0:2;
+        comicBurst(b.x,b.y+1.45,-1.1,hues[i],16);spawnNoteRing(b.x,b.y+1.45,-1.1,hues[i]);
         M.sfx('saturn-chime-'+i);
         return true;
       }
@@ -1045,8 +1135,10 @@
         if(player.locked)return false;
         for(let i=0;i<blooms.length;i++){
           const b=blooms[i];if(b.opened)continue; // an open flower must not swallow a tap meant for the taxi beside it
-          if(Math.abs(player.x-b.x)<14&&Math.abs(p.x-b.x)<1.55&&Math.abs(p.y-b.flower.position.y)<1.5){
-            melting={i,id,x:p.x,y:p.y};b.melt=Math.max(b.melt,.12);b.wave=.5;M.sfx('saturn-chime-'+i);return true;
+          if(Math.abs(player.x-b.x)<14&&Math.abs(p.x-b.x)<1.85&&Math.abs(p.y-b.flower.position.y)<1.75){
+            melting={i,id,x:p.x,y:p.y};b.melt=Math.max(b.melt,.22);b.wave=.6;b.bounce=.55;
+            if(M.puff)try{M.puff(b.x,b.y+1.45,-1.2,0xc8fff9);}catch(_){}
+            M.sfx('saturn-chime-'+i);return true;
           }
         }
         return false;
@@ -1073,7 +1165,10 @@
           const previous=b.age;b.age+=dt;b.wave=Math.max(0,b.wave-dt*1.05);
           b.openness=M.damp(b.openness,b.opened?1:0,3.8,dt);
           const open=b.openness,sway=Math.sin(time*1.7+i),head=b.flower;
-          head.position.y=b.y+1.35+.12*open+.025*sway+b.wave*.07;
+          b.bounce=Math.max(0,(b.bounce||0)-dt*2.2);
+          const bSq=b.bounce?Math.sin(b.bounce*Math.PI*2.5)*b.bounce*.28:0;
+          head.position.y=b.y+1.35+.14*open+.025*sway+b.wave*.09;
+          head.scale.set(1+bSq,1-bSq*.55,1+bSq);
           head.rotation.set(.035*sway,.04*Math.sin(time*.86+i),.045*Math.sin(time*.69+i));
           // Each petal unfolds from the little bud into its own radial place;
           // staggered easing and a brief settling motion keep the blossom soft.
@@ -1128,7 +1223,10 @@
       const x=harpX+off,y=harpY+heights[i];
       beam(x,harpY+4.06,-1.15,x,y+.42,-.65,.035,mats.brass);
       const hanger=group(root,x,y+.54,-.58),gem=group(hanger,0,-.54,0);
-      const shell=mesh(gem,chimeGeometry,metal([0xc99561,0xc4b485,0x7aa9a3][i],.34,.50));shell.name='Asılı çan '+i;const clapper=fit(gem,shapes.sphere,mats.brass,0,-.49,.08,.12,.17,.12);fit(gem,shapes.rod,mats.ink,0,-.19,.05,.024,.58,.024);
+      const bellHex=[0xffcb5c,0x68f2ea,0xec9cff][i];
+      const bellMat=metal(bellHex,.28,.35);bellMat.emissive.setHex(bellHex);bellMat.emissiveIntensity=.18;
+      const shell=mesh(gem,chimeGeometry,bellMat);shell.name='Asılı çan '+i;addOutline(shell,.032,0x2b1540);
+      const clapper=fit(gem,shapes.sphere,mats.brass,0,-.49,.08,.12,.17,.12);fit(gem,shapes.rod,mats.ink,0,-.19,.05,.024,.58,.024);
       const cap=mesh(gem,shapes.cyl,mats.brass,0,.49,0);cap.scale.set(.13,.14,.13);
       const ang=mesh(gem,shapes.ring,mats.brass,0,.37,0);ang.scale.set(.36,.36,.36);ang.rotation.x=1.1;ang.rotation.z=.18;
       const rim=fit(gem,shapes.ring,mats.brass,0,-.40,0,.57,.57,.57);rim.rotation.x=Math.PI*.5;
@@ -1137,12 +1235,12 @@
       const wavePath=new T.CatmullRomCurve3([new T.Vector3(off,heights[i]-1.32,.12),new T.Vector3(off*.9,heights[i]-.65,.20),new T.Vector3(off*.72,moonHeights[i]-1.65,.10),new T.Vector3(off*.64,moonHeights[i]-1.32,.04)]);
       const pathPos=new Float32Array(14*3),pathGeometry=new T.BufferGeometry();
       pathGeometry.setAttribute('position',new T.BufferAttribute(pathPos,3).setUsage(T.DynamicDrawUsage));
-      const pathColor=new T.PointsMaterial({size:.13,map:grainMap,color:mats.shine[i].color,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending});
+      const pathColor=new T.PointsMaterial({size:.15,map:grainMap,color:mats.shine[i].color,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending});
       const sparkle=new T.Points(pathGeometry,pathColor);sparkle.frustumCulled=false;pump.add(sparkle);
       const mallet=group(root,x+.48,y-.68,-.15);mallet.rotation.z=-.42;
       fit(mallet,shapes.rod,mats.brass,0,-.10,0,.038,.76,.038);
       fit(mallet,shapes.sphere,mats.coral,0,.31,0,.19,.14,.14);
-      harp.push({x,y,gem,hanger,ang,mallet,hit:false,energy:0,pump,wavePath,pathGeometry,pathPos,pathColor});
+      harp.push({x,y,gem,hanger,ang,mallet,hit:false,energy:0,bounce:0,hex:bellHex,pump,wavePath,pathGeometry,pathPos,pathColor});
     });
     piece(shapes.cyl,mats.petrol,harpX,harpY+.72,-.76,.22,.79,.22);
     const globeSkin=metal(0xffe7c3,.63,.04);globeSkin.map=skyBody.userData.atlas;
@@ -1357,7 +1455,9 @@
       }
       function place(q){
         if(q.placed)return;
-        q.placed=true;q.hollow.visible=false;q.targetX=q.x;q.targetY=q.y;count++;selected=null;owner=null;
+        q.placed=true;q.hollow.visible=false;q.targetX=q.x;q.targetY=q.y;q.bounce=1;count++;selected=null;owner=null;
+        comicBurst(q.x,q.y+1.1,.2,[0x6ef8ee,0xffdc64,0xe89eff][seeds.indexOf(q)%3],18);
+        spawnNoteRing(q.x,q.y+1.1,.2,[0x6ef8ee,0xffdc64,0xe89eff][seeds.indexOf(q)%3]);
         M.sfx('saturn-cradle');M.celebrate(q.x,q.y+1.1);
       }
       function pointer(type,p,e){
@@ -1368,11 +1468,11 @@
         if(owner!==null&&id!==owner)return type==='down';
         if(type==='down'){
           if(selected){
-            if(Math.abs(p.x-selected.x)<1.1&&Math.abs(p.y-selected.y)<1.1){place(selected);return true;}
+            if(Math.abs(p.x-selected.x)<1.35&&Math.abs(p.y-selected.y)<1.35){place(selected);return true;}
             for(const q of seeds)if(q!==selected&&Math.abs(p.x-q.x)<1.0&&Math.abs(p.y-q.y)<.85)return false;
           }
           for(const q of seeds){
-            if(!q.placed&&Math.abs(p.x-q.seed.position.x)<1.0&&Math.abs(p.y-q.seed.position.y)<1.07){
+            if(!q.placed&&Math.abs(p.x-q.seed.position.x)<1.25&&Math.abs(p.y-q.seed.position.y)<1.25){
               selected=q;owner=id;dragged=false;q.pressX=p.x;q.pressY=p.y;q.pulse=1;M.sfx('saturn-magnet');return true;
             }
           }
@@ -1383,18 +1483,20 @@
           if(Math.hypot(p.x-selected.pressX,p.y-selected.pressY)>.09)dragged=true;
           if(dragged){selected.targetX=clamp(p.x,nurseryX-5.2,nurseryX+5.2);selected.targetY=clamp(p.y,y+.48,y+3.6);}
         }else if(type==='up'){
-          if(dragged&&Math.abs(p.x-selected.x)<1.05&&Math.abs(p.y-selected.y)<1.15)place(selected);
+          if(dragged&&Math.abs(p.x-selected.x)<1.35&&Math.abs(p.y-selected.y)<1.35)place(selected);
           owner=null;
         }
         return true;
       }
       function update(dt,t){
         for(const q of seeds){
-          q.pulse=Math.max(0,q.pulse-dt);
+          q.pulse=Math.max(0,q.pulse-dt);q.bounce=Math.max(0,(q.bounce||0)-dt*2.1);
           q.seed.position.x=M.damp(q.seed.position.x,q.targetX,15,dt);
           q.seed.position.y=M.damp(q.seed.position.y,q.targetY,15,dt);
           q.seed.rotation.y=.10*Math.sin(t*.75+q.x);
-          q.amount=M.damp(q.amount,q.placed?1:0,2.2,dt);q.crown.scale.setScalar(.02+.98*q.amount);
+          q.amount=M.damp(q.amount,q.placed?1:0,2.8,dt);
+          const nb=q.bounce?Math.sin(q.bounce*Math.PI*2.5)*q.bounce*.26:0;
+          const sc=.02+.98*q.amount;q.crown.scale.set(sc*(1+nb),sc*(1-nb*.55),sc*(1+nb));
           const waiting=q===selected&&!q.placed;
           q.rim.scale.setScalar(1-.28*q.amount+(waiting?.10*Math.sin(t*3):0)+q.pulse*.08);
           q.rim.position.y=y+.84-.55*q.amount;q.rim.rotation.x=.22+1.04*q.amount;
@@ -1591,12 +1693,12 @@
       dummy.position.set(x,y+.08,z);dummy.scale.set(.09,.16,.09);dummy.updateMatrix();posts.setMatrixAt(i*3+1,dummy.matrix);dummy.position.set(x,y+1.31,z);dummy.scale.set(.15,.04,.15);dummy.updateMatrix();posts.setMatrixAt(i*3+2,dummy.matrix);
       dummy.position.set(x,y+1.17,z);dummy.scale.setScalar(.11);dummy.updateMatrix();caps.setMatrixAt(i,dummy.matrix);
     });
-    const gemTints=[0x7ff4ff,0x7ff4ff,0xd8a6ff,0xffc977,0x9fffe0].map(h=>new T.Color(h)),gemGeo=new T.OctahedronGeometry(1,0);
-    const gemMat=new T.MeshStandardMaterial({color:0x8a8f96,roughness:.2,metalness:.1});
+    const gemTints=[0x6ef8ff,0xff9ce3,0xc89eff,0xffdf68,0x8effd0].map(h=>new T.Color(h)),gemGeo=new T.OctahedronGeometry(1,0);
+    const gemMat=new T.MeshStandardMaterial({color:0xb8c8d8,roughness:.18,metalness:.10});
     gemMat.onBeforeCompile=shader=>{
       shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
-        outgoingLight+=vColor*vColor*(.42+.9*rim);
+        float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),1.9);
+        outgoingLight+=vColor*(.52+1.05*rim);
         #include <opaque_fragment>`);
     };
     const crystalSpots=[];for(let x=10;x<length-2;x+=2.6+rand()*2.2)if(iceAt(x)&&!nearBusy(x))crystalSpots.push(x);
@@ -1631,14 +1733,142 @@
     }
     for(const m of [posts,caps,crystals,farRocks,gemCluster]){m.raycast=noPick;m.castShadow=false;m.receiveShadow=false;m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();}
     decor.add(posts,caps,crystals);farBand.add(farRocks);
-    function decorTick(time){
-      lanternMat.color.setRGB(1,.86+.06*Math.sin(time*1.3),.58+.08*Math.sin(time*1.3));
+    // Interactive Translucent Musical Rainbow-Ice Crystals along the walkable ice lanes!
+    // Walking near or tapping any crystal plays a pentatonic chime, bounces with squash-and-stretch,
+    // emits a glowing musical note ring and explodes with colorful comic sparkles!
+    const musicalCrystals=[],rainbowHex=[0x5ef6f8,0xff9ce6,0xffe068,0xc89eff,0x8affc8,0xff9c84];
+    const musicalSpireGeo=new T.ConeGeometry(.22,1.0,6);musicalSpireGeo.translate(0,.5,0);
+    const musicalMatCache=rainbowHex.map(hex=>{
+      const m=new T.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:.34,roughness:.16,metalness:.08,transparent:true,opacity:.86});
+      return m;
+    });
+    const musicalSpots=[10.5,21,34,51,71,82,104,124,143,149,179,198,224,237,255,274];
+    musicalSpots.forEach((cx,idx)=>{
+      if(nearBusy(cx))return;
+      const cy=ground(cx),cz=-1.35-(idx%2)*.45,hex=rainbowHex[idx%rainbowHex.length];
+      const cg=group(root,cx,cy,cz);cg.name='Müzikli buz kristali '+(idx+1);
+      const m=musicalMatCache[idx%musicalMatCache.length];
+      const mainSpire=mesh(cg,musicalSpireGeo,m,0,0,0);mainSpire.scale.set(1.05,1.25+(idx%3)*.18,1.05);addOutline(mainSpire,.03,0x2b1540);
+      const leftSpire=mesh(cg,musicalSpireGeo,m,-.24,0,.08);leftSpire.scale.set(.74,.82,.74);leftSpire.rotation.z=.36;
+      const rightSpire=mesh(cg,musicalSpireGeo,m,.24,0,-.06);rightSpire.scale.set(.68,.74,.68);rightSpire.rotation.z=-.34;
+      musicalCrystals.push({group:cg,x:cx,y:cy,z:cz,hex,idx,bounce:0,cool:0});
+    });
+    function ringMusicalCrystal(mc){
+      mc.bounce=1;mc.cool=2.2;
+      comicBurst(mc.x,mc.y+.95,mc.z+.3,mc.hex,14);
+      spawnNoteRing(mc.x,mc.y+.95,mc.z+.3,mc.hex);
+      M.sfx?.('chime');
+    }
+    // Shared soft radial glow texture for cozy ice-lanterns & crystal butterfly sparkle halos.
+    const softGlowCanvas=document.createElement('canvas');softGlowCanvas.width=softGlowCanvas.height=64;
+    const sgc=softGlowCanvas.getContext('2d'),sgg=sgc.createRadialGradient(32,32,0,32,32,32);
+    sgg.addColorStop(0,'rgba(255,255,255,1)');sgg.addColorStop(.32,'rgba(255,248,255,.58)');sgg.addColorStop(1,'rgba(255,240,255,0)');
+    sgc.fillStyle=sgg;sgc.fillRect(0,0,64,64);
+    const softGlowTex=new T.CanvasTexture(softGlowCanvas);softGlowTex.colorSpace=T.SRGBColorSpace;
+    // Cute glowing pastel ice-lanterns along the opening dock railing (x = 3..11) framing the landing pier!
+    const dockLanterns=[],dockLanternHex=[0xfff099,0xffa6e2,0x78fff4,0xd6b0ff,0xffcc80];
+    const dockLanternGlobeGeo=new T.OctahedronGeometry(.20,1),dockLanternCapGeo=new T.ConeGeometry(.24,.18,8);
+    [3.2,5.2,7.2,9.2,11.0].forEach((lx,i)=>{
+      const ly=ground(lx),lz=(iceAt(lx)?shelfEdge(lx,-1)+.58:back(lx)+.22),hex=dockLanternHex[i%dockLanternHex.length];
+      const lg=group(root,lx,ly,lz);lg.name='Açılış buz feneri '+(i+1);
+      const pole=mesh(lg,shapes.rod,mats.brass,0,.78,0);pole.scale.set(.042,1.56,.042);addOutline(pole,.022,0x2b1540);
+      const foot=mesh(lg,shapes.cyl,mats.petrol,0,.10,0);foot.scale.set(.12,.20,.12);
+      const arm=mesh(lg,shapes.rod,mats.brass,0,1.52,.16);arm.scale.set(.032,.36,.032);arm.rotation.x=Math.PI*.5;
+      const hang=group(lg,0,1.46,.32);
+      const cap=mesh(hang,dockLanternCapGeo,i%2?mats.coral:mats.petrol,0,.04,0);addOutline(cap,.024,0x2b1540);
+      const finial=mesh(hang,shapes.sphere,mats.brass,0,.15,0);finial.scale.setScalar(.052);
+      const globeMat=new T.MeshBasicMaterial({color:hex,transparent:true,opacity:.92,toneMapped:false});
+      const globe=mesh(hang,dockLanternGlobeGeo,globeMat,0,-.18,0);globe.scale.set(1,1.22,1);globe.userData.noOutline=true;
+      const core=mesh(hang,shapes.sphere,mats.milk,0,-.18,0);core.scale.setScalar(.10);core.userData.noOutline=true;
+      const baseRing=mesh(hang,shapes.cyl,mats.brass,0,-.38,0);baseRing.scale.set(.12,.06,.12);
+      const haloSp=new T.Sprite(new T.SpriteMaterial({map:softGlowTex,color:hex,transparent:true,opacity:.62,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+      haloSp.position.set(0,-.18,0);haloSp.scale.setScalar(1.35);haloSp.raycast=noPick;hang.add(haloSp);
+      dockLanterns.push({group:lg,hang,halo:haloSp,x:lx,y:ly+1.28,z:lz+.32,hex,i,bounce:0});
+    });
+    function chimeLantern(l){
+      l.bounce=1;comicBurst(l.x,l.y,l.z+.2,l.hex,12);spawnNoteRing(l.x,l.y,l.z+.2,l.hex);M.sfx?.('chime');
+    }
+    // Cute Fluttering Crystal Butterflies / Glowing Ice-Sprites with expressive comic eyes!
+    // Three right near the opening dock (x = 4..16, y = 2.0..4.0) so Feza sees living sparkling buddies on Frame 1!
+    const sprites=[],spriteWingGeo=new T.CircleGeometry(.31,10);spriteWingGeo.translate(.26,0,0);
+    const spriteBodyColors=[0x8effec,0xffb6e8,0xfff099,0xd8b4ff,0x8ef2ff];
+    const spriteDefs=[
+      [5.2,2.45,-1.05,1.18],[10.2,3.15,-1.45,1.24],[14.8,2.55,-1.15,1.16],
+      [39,2.55,-1.5,1.0],[60,2.95,-2.3,1.0],[86,2.45,-1.5,1.0],[112,2.85,-2.3,1.0],
+      [140,2.55,-1.5,1.0],[165,2.95,-2.3,1.0],[194,2.55,-1.5,1.0],[234,2.85,-2.3,1.0],[271,2.65,-1.5,1.0]
+    ];
+    spriteDefs.forEach(([sx,dy,sz,sc],i)=>{
+      const sy=ground(sx)+dy,hex=spriteBodyColors[i%spriteBodyColors.length];
+      const sg=group(root,sx,sy,sz);sg.name='Buz perisi '+(i+1);sg.scale.setScalar(sc);
+      const bodyMat=new T.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:.55,roughness:.20,metalness:.05});
+      const body=mesh(sg,shapes.sphere,bodyMat,0,0,0);body.scale.set(.23,.26,.21);addOutline(body,.024,0x2b1540);
+      const face=makeCuteFace(.054,.082);face.position.set(0,.02,.20);sg.add(face);
+      const wingHex=rainbowHex[(i+1)%rainbowHex.length];
+      const wingMat=new T.MeshBasicMaterial({color:wingHex,transparent:true,opacity:.86,side:T.DoubleSide,toneMapped:false});
+      const wingsPair=[];
+      for(const side of [-1,1]){
+        const pivot=group(sg,side*.13,.04,-.06);
+        const upper=mesh(pivot,spriteWingGeo,wingMat,0,.05,0);upper.scale.set(side,1.18,1);upper.userData.noOutline=true;
+        const lower=mesh(pivot,spriteWingGeo,wingMat,0,-.11,0);lower.scale.set(side*.74,.80,1);lower.userData.noOutline=true;
+        wingsPair.push(pivot);
+      }
+      for(const side of [-1,1]){
+        const ant=mesh(sg,shapes.rod,mats.brass,side*.06,.29,0);ant.scale.set(.016,.18,.016);ant.rotation.z=-side*.32;
+        const tip=mesh(sg,shapes.sphere,mats.milk,side*.11,.38,0);tip.scale.setScalar(.040);tip.userData.noOutline=true;
+      }
+      const spGlow=new T.Sprite(new T.SpriteMaterial({map:softGlowTex,color:wingHex,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+      spGlow.scale.setScalar(1.25);spGlow.raycast=noPick;sg.add(spGlow);
+      sprites.push({root:sg,wings:wingsPair,face,glow:spGlow,x:sx,y:sy,z:sz,scale:sc,hex,i,twirl:0,cool:0});
+    });
+    function cheerSprite(sp){
+      sp.twirl=1;sp.cool=1.5;
+      comicBurst(sp.root.position.x,sp.root.position.y,sp.root.position.z+.2,sp.hex,12);
+      spawnNoteRing(sp.root.position.x,sp.root.position.y,sp.root.position.z+.2,sp.hex);
+      M.sfx?.('chime');
+    }
+    function decorTick(time,dt){
+      lanternMat.color.setRGB(1,.92+.06*Math.sin(time*1.3),.66+.08*Math.sin(time*1.3));
       farBand.position.set(Math.sin(time*.035)*3.5,Math.sin(time*.11)*.35,0);
+      for(const l of dockLanterns){
+        const nearL=Math.abs(player.x-l.x)<28;l.group.visible=nearL;if(!nearL)continue;
+        if(l.bounce>0)l.bounce=Math.max(0,l.bounce-dt*2.4);
+        const sq=l.bounce?Math.sin(l.bounce*Math.PI*3)*l.bounce*.26:0;
+        l.hang.rotation.z=.07*Math.sin(time*1.7+l.i*1.3)+sq*.5;
+        l.hang.scale.set(1+sq,1-sq*.45,1+sq);
+        const pulse=1.28+.18*Math.sin(time*2.8+l.i*1.5)+l.bounce*.45;
+        l.halo.scale.setScalar(pulse);l.halo.material.opacity=.55+.16*Math.sin(time*2.8+l.i*1.5)+l.bounce*.25;
+      }
+      for(const mc of musicalCrystals){
+        if(mc.cool>0)mc.cool-=dt;
+        if(mc.bounce>0){
+          mc.bounce=Math.max(0,mc.bounce-dt*2.4);
+          const sq=Math.sin(mc.bounce*Math.PI*3)*mc.bounce*.32;
+          mc.group.scale.set(1+sq,1-sq*.55,1+sq);
+        }else mc.group.scale.set(1,1,1);
+        if(mc.cool<=0&&!player.locked&&Math.abs(player.x-mc.x)<1.55)ringMusicalCrystal(mc);
+      }
+      for(const sp of sprites){
+        if(sp.cool>0)sp.cool-=dt;
+        const nearSp=Math.abs(player.x-sp.x)<28;
+        sp.root.visible=nearSp;
+        if(!nearSp)continue;
+        if(sp.twirl>0)sp.twirl=Math.max(0,sp.twirl-dt*1.5);
+        const flap=Math.sin(time*(11+sp.twirl*9)+sp.i*1.9)*.72;
+        sp.wings[0].rotation.y=flap;sp.wings[1].rotation.y=-flap;
+        const loop=Math.sin(sp.twirl*Math.PI)*.75;
+        sp.root.position.set(sp.x+Math.sin(time*.85+sp.i)*(.75+(sp.i<3?0:.3)),sp.y+Math.sin(time*1.8+sp.i)*.32+loop,sp.z+.30*Math.cos(time*.9+sp.i));
+        sp.root.rotation.y=Math.sin(time*.85+sp.i)*.22+sp.twirl*TAU;
+        sp.root.rotation.z=Math.sin(time*1.4+sp.i)*.10;
+        sp.glow.scale.setScalar(1.18+.22*Math.sin(time*3.4+sp.i*1.7)+sp.twirl*.45);
+        sp.face?.userData?.updateEyes?.(time,sp.twirl>0?'happy':'idle');
+        if(sp.cool<=0&&!player.locked&&!player.grounded&&Math.abs(player.x-sp.root.position.x)<2.0)cheerSprite(sp);
+      }
     }
     dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.position.set(0,0,0);
     flush();
     weldToy(scout);for(const wing of wings)weldToy(wing);for(const claw of claws)weldToy(claw);
     weldToy(lens);weldToy(paw);weldToy(boat);weldToy(direction);weldToy(pawMark);
+    stylize(scout);stylize(lens);stylize(boat);stylize(familyBed);
     const sails=M.createRingSails({root,player,dog,ground,mats,shapes,glazeTexture,weldToy,routeLength:length});
     const tasks=[false,false,false];
     const view={active:'',tasks,finished:false,chimes:0,samples:0,scout:'docked',cue:'',endingDelay:4.1,endingPhotoDelay:1.9};
@@ -1659,14 +1889,16 @@
     function close(x,range=10){return Math.abs(player.x-x)<range;}
     function finishTask(i,x,y){
       if(tasks[i])return;
-      tasks[i]=true;M.celebrate(x,y);M.sfx('complete');
+      tasks[i]=true;M.celebrate(x,y);comicBurst(x,y,.2,0xffdc64,24);spawnNoteRing(x,y,.2,0xff9cd8);M.sfx('complete');
     }
     // Echo game: the waiting bell sings and sways by itself; answering that
     // same bell lights its moon. Any other bell simply sings (no penalty).
     const harpOrder=[1,0,2];let harpCallT=1.2;
     function harpNext(){return harp[harpOrder[Math.min(view.chimes,2)]];}
     function chime(i) {
-      const q=harp[i];q.energy=1;M.sfx('saturn-chime-'+i);
+      const q=harp[i];q.energy=1;q.bounce=1;
+      comicBurst(q.x,q.y,0,q.hex,18);spawnNoteRing(q.x,q.y,0,q.hex);
+      M.sfx('saturn-chime-'+i);
       if(q.hit||q!==harpNext())return;harpCallT=-1.4;
       q.hit=true;toyRings[i].visible=true;moonLights[i].material.color.copy(mats.shine[i].color);view.chimes++;
       if(view.chimes===3)finishTask(0,harpX,harpY+1.55);
@@ -1693,7 +1925,7 @@
       flight.phase='place';flight.time=0;flight.id=null;flight.fromX=q.g.position.x;flight.fromY=q.g.position.y;
       view.scout='place';M.sfx('saturn-magnet');
     }
-    function inBerth(p,q){return Math.abs(p.x-q.jarX)<.78&&Math.abs(p.y-q.jarY)<.78;}
+    function inBerth(p,q){return Math.abs(p.x-q.jarX)<1.15&&Math.abs(p.y-q.jarY)<1.15;}
     function nudgeTarget(){if(flight){flight.pulse=1;M.sfx('ring');}}
     function launchScout(){
       if(flight){nudgeTarget();return;}
@@ -1831,7 +2063,7 @@
       const arm=feza.rig.armL,elbow=feza.rig.foreL,hand=feza.rig.handL,head=bilbo.rig.head;
       const armBefore=arm.rotation.clone(),elbowBefore=elbow.rotation.clone(),handBefore=hand.rotation.clone(),tiltBefore=head.rotation.z,beforeTarget=renderer.getRenderTarget();
       try{
-        for(const o of root.children)if(o.visible&&o!==skyBody&&o!==shelf&&o!==deckSurface&&!o.isLight&&o!==key.target){o.visible=false;omitted.push(o);}
+        for(const o of root.children)if(o.visible&&o!==skyBody&&o!==auroraMesh&&o!==shelf&&o!==deckSurface&&!o.isLight&&o!==key.target){o.visible=false;omitted.push(o);}
         feza.rig.root.rotation.y=dog.x<player.x?-.23:.23;bilbo.model.root.rotation.y=dog.x<player.x?.29:-.29;
         arm.rotation.set(-1.90,.08,.64);elbow.rotation.set(-.98,-.18,.02);hand.rotation.z=.20;head.rotation.z=tiltBefore-.13;
         const depth=113,halfHeight=depth*Math.tan(portrait.fov*Math.PI/360);
@@ -1920,8 +2152,9 @@
       panorama.repeat.set(crop,cropY);
       panorama.offset.set((1-crop)*(.14+.72*clamp(x/length,0,1)),(1-cropY)*.5);
       animateWheel(dt,time);spaceSky?.update(dt);
+      auroraUniforms.uTime.value=time;auroraMesh.position.x=x;
       key.position.set(x-8,15,10);key.target.position.set(x,ground(x),0);
-      motes.position.y=Math.sin(time*.38)*.15;glintUniforms.time.value=time;decorTick(time);
+      motes.position.y=Math.sin(time*.38)*.15;glintUniforms.time.value=time;decorTick(time,dt);updateComicFx(dt);
     }
     // A game's framing always keeps the pair in the picture. Right after the
     // first sail lands by the bells, Feza used to wait off-screen on the left.
@@ -1988,10 +2221,13 @@
         if(harpCallT>3.1){harpCallT=0;const c=harpNext();c.energy=Math.max(c.energy,.62);c.calling=1.6;M.sfx('saturn-chime-'+harp.indexOf(c));}
       }
       for(let i=0;i<3;i++){
-        const q=harp[i];q.energy=Math.max(0,q.energy-dt*.65);q.calling=Math.max(0,(q.calling||0)-dt);
+        const q=harp[i];q.energy=Math.max(0,q.energy-dt*.65);q.calling=Math.max(0,(q.calling||0)-dt);q.bounce=Math.max(0,(q.bounce||0)-dt*2.4);
+        const hSq=q.bounce?Math.sin(q.bounce*Math.PI*3)*q.bounce*.26:0;
         q.mallet.rotation.z=-.42+q.energy*Math.sin((1-q.energy)*11)*.48;
         q.hanger.rotation.z=Math.sin(clock*1.25+i)*.022+q.energy*Math.sin((1-q.energy)*17)*.34;
-        q.gem.rotation.y=.025*Math.sin(clock*1.2+i);q.ang.scale.setScalar(.34+q.energy*.07+(q.calling>0?.07*Math.sin(clock*12):0));q.gem.scale.setScalar(1+(q.calling>0&&!q.hit?.07*Math.sin(Math.PI*q.calling/1.6):0));moonLights[i].scale.setScalar(1+q.energy*.15*Math.sin((1-q.energy)*8));
+        q.gem.rotation.y=.025*Math.sin(clock*1.2+i);q.ang.scale.setScalar(.34+q.energy*.07+(q.calling>0?.07*Math.sin(clock*12):0));
+        const callS=1+(q.calling>0&&!q.hit?.08*Math.sin(Math.PI*q.calling/1.6):0);
+        q.gem.scale.set(callS*(1+hSq),callS*(1-hSq*.55),callS*(1+hSq));moonLights[i].scale.setScalar(1+q.energy*.18*Math.sin((1-q.energy)*8));
         toyRings[i].rotation.y=.17+.08*Math.sin(clock*.64+i*.36);
         q.pump.visible=q.hit&&q.energy>.011;
         if(q.pump.visible){
@@ -2047,6 +2283,8 @@
           scout.rotation.z=.09*Math.sin(t*Math.PI);
           if(t>=1){
             s.collected=true;s.outline.visible=false;view.samples++;flight=null;
+            comicBurst(s.jarX,s.jarY+.35,.2,[0x6ef8ee,0xffdc64,0xe89eff][f.index%3],18);
+            spawnNoteRing(s.jarX,s.jarY+.35,.2,[0x6ef8ee,0xffdc64,0xe89eff][f.index%3]);
             view.scout=view.samples===3?'docked':'choose';M.sfx('saturn-cradle');
             if(view.samples===3){undocked=false;finishTask(1,dockX,dockY+1.4);}
           }
@@ -2077,19 +2315,29 @@
       if(ride)return Math.abs(p.x-taxiX)<1.9&&Math.abs(p.y-taxi.position.y)<1.05;
       if(taxiOn&&Math.abs(nextStop()-taxiX)>6.6&&close(taxiX,10)&&Math.abs(p.x-taxiX)<1.78&&p.y>=ground(taxiX)-.1&&p.y<ground(taxiX)+3.1){boardTaxi();return true;}
       if(close(harpX,12)){
-        for(let i=0;i<3;i++){const q=harp[i];if(M.touchPlayPart?M.touchPlayPart(p,q.gem,.18):Math.abs(p.x-q.x)<.78&&Math.abs(p.y-q.y)<.72){chime(i);return true;}}
+        for(let i=0;i<3;i++){const q=harp[i];if(M.touchPlayPart?M.touchPlayPart(p,q.gem,.42):Math.abs(p.x-q.x)<1.25&&Math.abs(p.y-q.y)<1.15){chime(i);return true;}}
       }
       if(close(dockX,12)){
         if(flight&&flight.phase!=='place'){
           const q=samples[flight.index];
           if(inBerth(p,q)){placeShard();return true;}
-          if(Math.abs(p.x-q.g.position.x)<1.02&&Math.abs(p.y-q.g.position.y)<1.05){startFlight(flight.index,id,p);return true;}
+          if(Math.abs(p.x-q.g.position.x)<1.25&&Math.abs(p.y-q.g.position.y)<1.25){startFlight(flight.index,id,p);return true;}
         }
         for(let i=0;i<3;i++){
-          const q=samples[i];if(!q.collected&&Math.abs(p.x-q.x)<1.10&&Math.abs(p.y-q.g.position.y)<1.02)return startFlight(i,id,p);
+          const q=samples[i];if(!q.collected&&Math.abs(p.x-q.x)<1.35&&Math.abs(p.y-q.g.position.y)<1.25)return startFlight(i,id,p);
         }
       }
-      if(close(eyeX,10)&&Math.abs(p.x-eyeX)<1.48&&Math.abs(p.y-eyeY-1.72)<1.40){if(!familyReady()){if(!taxiOn||Math.abs(taxiX-eyeX)>6.6){showTaxi();return true;}return false;}if(finalePhase==='ready'&&shutter<0&&!photoPending){capturePhoto();return true;}}
+      if(close(eyeX,10)&&Math.abs(p.x-eyeX)<1.55&&Math.abs(p.y-eyeY-1.72)<1.45){if(!familyReady()){if(!taxiOn||Math.abs(taxiX-eyeX)>6.6){showTaxi();return true;}return false;}if(finalePhase==='ready'&&shutter<0&&!photoPending){capturePhoto();return true;}}
+      // Tap any Musical Rainbow-Ice Crystal, Opening Dock Ice-Lantern or Fluttering Crystal Butterfly for an instant joyful chime!
+      for(const mc of musicalCrystals){
+        if(Math.abs(player.x-mc.x)<15&&Math.abs(p.x-mc.x)<1.65&&Math.abs(p.y-(mc.y+.7))<1.55){ringMusicalCrystal(mc);return true;}
+      }
+      for(const l of dockLanterns){
+        if(l.group.visible&&Math.abs(p.x-l.x)<1.15&&Math.abs(p.y-l.y)<1.25){chimeLantern(l);return true;}
+      }
+      for(const sp of sprites){
+        if(sp.root.visible&&Math.abs(p.x-sp.root.position.x)<1.45&&Math.abs(p.y-sp.root.position.y)<1.45){cheerSprite(sp);return true;}
+      }
       return false;
     }
     function pointer(type,p,e){

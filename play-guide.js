@@ -171,34 +171,155 @@
   // off the page and is never painted. Set SHOW_GOAL_CARD to true to bring it back.
   const SHOW_GOAL_CARD=false;if(SHOW_GOAL_CARD)hud.append(card);
   const style=document.createElement('style');style.textContent='#play-goal{position:absolute;top:calc(env(safe-area-inset-top,0px) + 102px);left:50%;transform:translateX(-50%);width:min(390px,76vw);height:auto;pointer-events:none;filter:drop-shadow(0 5px 9px #10232c55)}@media(max-width:700px){#play-goal{top:calc(env(safe-area-inset-top,0px) + 98px);width:min(330px,76vw)}}';document.head.append(style);
-  const context=card.getContext('2d'),hand=M.WorkshopArt.hand(root,1.55);hand.visible=false;hand.renderOrder=40;
-  const handImage=hand.material.map.image;
-  // Drawn in a 192-unit design space onto 256 px: the ring stays crisp at the sharper iPad resolution.
-  const touchImage=document.createElement('canvas');touchImage.width=touchImage.height=256;const tc=touchImage.getContext('2d');tc.scale(256/192,256/192);{const glow=tc.createRadialGradient(96,96,38,96,96,94);glow.addColorStop(0,'rgba(255,255,255,0)');glow.addColorStop(.2,'rgba(255,255,255,.34)');glow.addColorStop(.48,'rgba(255,255,255,.1)');glow.addColorStop(1,'rgba(255,255,255,0)');tc.fillStyle=glow;tc.fillRect(0,0,192,192);}tc.lineCap='round';tc.strokeStyle='rgba(18,40,52,.5)';tc.lineWidth=16;tc.beginPath();tc.arc(96,96,45,0,Math.PI*2);tc.stroke();tc.strokeStyle='#fff3d6';tc.lineWidth=10;tc.beginPath();tc.arc(96,96,45,0,Math.PI*2);tc.stroke();tc.strokeStyle='#ffffff';tc.lineWidth=3;tc.beginPath();tc.arc(96,96,43,0,Math.PI*2);tc.stroke();for(let i=0;i<4;i++){const a=i*Math.PI*.5+.35;tc.strokeStyle='rgba(18,40,52,.42)';tc.lineWidth=10;tc.beginPath();tc.arc(96,96,72,a,a+.58);tc.stroke();tc.strokeStyle='#d4fff3';tc.lineWidth=6;tc.beginPath();tc.arc(96,96,72,a,a+.58);tc.stroke();}const touchMap=new T.CanvasTexture(touchImage);touchMap.colorSpace=T.SRGBColorSpace;
+  const context=card.getContext('2d');
+
+  // --- Comic-book visual assets (built once, zero per-frame allocations) ---
+  function drawStar(c,cx,cy,R,r,fill,stroke,lw){
+   c.beginPath();
+   for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;c[i?'lineTo':'moveTo'](cx+Math.cos(a)*q,cy+Math.sin(a)*q);}
+   c.closePath();
+   if(fill){c.fillStyle=fill;c.fill();}
+   if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.lineJoin='round';c.stroke();}
+  }
+
+  // Cheerful comic-book cartoon glove with thick #2b1540 ink outline & sunny coral cuff
+  function makeComicHandMap(){
+   const cv=document.createElement('canvas');cv.width=cv.height=256;
+   const c=cv.getContext('2d');c.lineJoin='round';c.lineCap='round';
+   // Soft sunny sparkle glow behind fingertip
+   const g=c.createRadialGradient(104,40,6,104,40,54);
+   g.addColorStop(0,'rgba(255,232,102,.85)');g.addColorStop(.5,'rgba(255,210,74,.28)');g.addColorStop(1,'rgba(255,210,74,0)');
+   c.fillStyle=g;c.fillRect(0,0,256,256);
+   // Cute sparkle rays near fingertip
+   drawStar(c,104,24,14,6,'#fff49e','#2b1540',3.5);
+   // Glove silhouette (pointing finger tip near top-center)
+   c.save();c.translate(16,24);c.scale(1.68,1.52);
+   c.fillStyle='#fff9e8';c.strokeStyle='#2b1540';c.lineWidth=7.5;
+   c.beginPath();
+   c.moveTo(36,88);c.lineTo(36,24);c.bezierCurveTo(36,6,60,6,60,24);c.lineTo(60,60);
+   c.bezierCurveTo(64,48,80,50,80,64);c.bezierCurveTo(86,54,100,58,99,72);
+   c.bezierCurveTo(106,66,115,72,114,84);c.bezierCurveTo(113,106,105,115,99,122);
+   c.lineTo(99,134);c.lineTo(50,134);c.lineTo(50,122);
+   c.bezierCurveTo(36,112,24,99,16,86);c.bezierCurveTo(8,73,24,66,36,88);
+   c.closePath();c.fill();c.stroke();
+   // Soft lavender-cream comic shadow on palm edge
+   c.fillStyle='rgba(168,136,210,.26)';
+   c.beginPath();c.moveTo(82,76);c.lineTo(111,84);c.bezierCurveTo(109,104,103,112,96,120);c.lineTo(96,130);c.lineTo(62,130);c.bezierCurveTo(84,116,84,96,82,76);c.closePath();c.fill();
+   // Finger creases
+   c.strokeStyle='#2b1540';c.lineWidth=4.2;
+   c.beginPath();c.moveTo(60,64);c.lineTo(60,82);c.moveTo(80,66);c.lineTo(80,84);c.moveTo(98,74);c.lineTo(98,88);c.stroke();
+   // Sunny coral-orange astronaut cuff with star badge
+   c.fillStyle='#ff8a45';c.strokeStyle='#2b1540';c.lineWidth=6;
+   c.beginPath();c.roundRect(45,122,59,20,8);c.fill();c.stroke();
+   drawStar(c,74,132,7,3.2,'#ffe45e','#2b1540',2);
+   c.restore();
+   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+  }
+
+  // Warm comic-book golden ring with #2b1540 ink outline & 4 sparkling outer stars
+  function makeComicRingMap(ringHex,arcHex,starHex){
+   const cv=document.createElement('canvas');cv.width=cv.height=256;
+   const c=cv.getContext('2d');c.scale(256/192,256/192);
+   const glow=c.createRadialGradient(96,96,32,96,96,94);
+   glow.addColorStop(0,'rgba(255,244,170,0)');glow.addColorStop(.32,'rgba(255,224,96,.42)');
+   glow.addColorStop(.62,'rgba(255,190,74,.16)');glow.addColorStop(1,'rgba(255,190,74,0)');
+   c.fillStyle=glow;c.fillRect(0,0,192,192);
+   c.lineCap='round';
+   // Crisp dark-purple ink backing ring
+   c.strokeStyle='#2b1540';c.lineWidth=18;c.beginPath();c.arc(96,96,48,0,Math.PI*2);c.stroke();
+   // Bright sunny fill ring
+   c.strokeStyle=ringHex;c.lineWidth=10.5;c.beginPath();c.arc(96,96,48,0,Math.PI*2);c.stroke();
+   // Glossy top-left shine highlight
+   c.strokeStyle='#ffffff';c.lineWidth=3.2;c.beginPath();c.arc(96,96,45.5,-Math.PI*.85,-Math.PI*.2);c.stroke();
+   // Four rotating outer comic arcs + cute twinkling stars!
+   for(let i=0;i<4;i++){
+    const a=i*Math.PI*.5+.26;
+    c.strokeStyle='#2b1540';c.lineWidth=11;c.beginPath();c.arc(96,96,74,a,a+.62);c.stroke();
+    c.strokeStyle=arcHex;c.lineWidth=6;c.beginPath();c.arc(96,96,74,a,a+.62);c.stroke();
+    const sa=i*Math.PI*.5-.08;
+    drawStar(c,96+Math.cos(sa)*76,96+Math.sin(sa)*76,12.5,5.5,starHex,'#2b1540',3);
+   }
+   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+  }
+
+  // Sunny-yellow ink-outlined comic arrow chevron cue for drag/press/turn paths
+  function makeArrowCueMap(){
+   const cv=document.createElement('canvas');cv.width=cv.height=128;
+   const c=cv.getContext('2d');c.lineJoin='round';c.lineCap='round';
+   c.fillStyle='#ffe04a';c.strokeStyle='#2b1540';c.lineWidth=10;
+   c.beginPath();c.moveTo(22,30);c.lineTo(74,30);c.lineTo(74,14);c.lineTo(114,64);c.lineTo(74,114);c.lineTo(74,98);c.lineTo(22,98);c.closePath();
+   c.fill();c.stroke();
+   c.strokeStyle='#ffffff';c.lineWidth=5;c.beginPath();c.moveTo(32,44);c.lineTo(76,44);c.stroke();
+   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+  }
+
+  const comicHandMap=makeComicHandMap();
+  const hand=new T.Sprite(new T.SpriteMaterial({map:comicHandMap,transparent:true,depthWrite:false,depthTest:false}));
+  hand.name='Yardımcı el';hand.scale.setScalar(1.38);hand.visible=false;hand.renderOrder=42;root.add(hand);
+  const handImage=comicHandMap.image;
+
+  const sourceMap=makeComicRingMap('#ffe04a','#fff3a0','#ff8f45');
+  const goalMap=makeComicRingMap('#ff9642','#ffe04a','#5ce8f2');
+  const touchMap=makeComicRingMap('#5fd668','#ffe04a','#ff6f91');
+  const arrowMap=makeArrowCueMap();
+
   const touchPulse=new T.Sprite(new T.SpriteMaterial({map:touchMap,transparent:true,depthWrite:false,depthTest:false}));touchPulse.name='Gerçek dokunma yankısı';touchPulse.renderOrder=43;touchPulse.visible=false;root.add(touchPulse);
-  const touchHand=new T.Sprite(new T.SpriteMaterial({map:hand.material.map,transparent:true,depthWrite:false,depthTest:false}));touchHand.name='Dokunuş onayı';touchHand.renderOrder=44;touchHand.visible=false;touchHand.scale.setScalar(.82);root.add(touchHand);
-  // One soft ring on the real object to touch, one golden ring on the goal (made once).
-  const sourceRing=new T.Sprite(new T.SpriteMaterial({map:touchMap,color:0x2fcfbf,transparent:true,depthWrite:false,depthTest:false}));sourceRing.name='Dokunulacak nesne halkası';sourceRing.renderOrder=41;sourceRing.visible=false;root.add(sourceRing);
-  const goalRing=new T.Sprite(new T.SpriteMaterial({map:touchMap,color:0xffb238,transparent:true,depthWrite:false,depthTest:false}));goalRing.name='Hedef halkası';goalRing.renderOrder=41;goalRing.visible=false;root.add(goalRing);
+  const touchHand=new T.Sprite(new T.SpriteMaterial({map:comicHandMap,transparent:true,depthWrite:false,depthTest:false}));touchHand.name='Dokunuş onayı';touchHand.renderOrder=44;touchHand.visible=false;touchHand.scale.setScalar(.76);root.add(touchHand);
+  // Warm golden comic halo on interactive object, coral-gold beacon on goal!
+  const sourceRing=new T.Sprite(new T.SpriteMaterial({map:sourceMap,transparent:true,depthWrite:false,depthTest:false}));sourceRing.name='Dokunulacak nesne halkası';sourceRing.renderOrder=41;sourceRing.visible=false;root.add(sourceRing);
+  const goalRing=new T.Sprite(new T.SpriteMaterial({map:goalMap,transparent:true,depthWrite:false,depthTest:false}));goalRing.name='Hedef halkası';goalRing.renderOrder=41;goalRing.visible=false;root.add(goalRing);
+  // 3 pooled sunny-yellow comic arrow chevrons that flow along drag/press/turn paths!
+  const arrowCues=Array.from({length:3},(_,i)=>{
+   const sp=new T.Sprite(new T.SpriteMaterial({map:arrowMap,transparent:true,depthWrite:false,depthTest:false}));
+   sp.name='Yön oku '+i;sp.renderOrder=41;sp.visible=false;root.add(sp);return sp;
+  });
+  const cuePtA=new T.Vector3(),cuePtB=new T.Vector3();
+
   let helpKey='',helpAt=0,helpClock=0,helpReal=0,helpGame=0,helpGameAt=0;const helpPoints=Array.from({length:12},()=>new T.Vector3());
   // The same path the demo hand shows, used once by the automatic helper.
   function helpPoint(u,out){out.copy(step.from);if(typeof step.pointAt==='function'){step.pointAt(u,out);return out;}
    if(step.action==='drag'||step.action==='press')return out.lerp(step.to,u);
    if(step.action==='turn'){const px=Number.isFinite(step.pivot.x)?step.pivot.x:Number.isFinite(step.centerX)?step.centerX:(step.from.x+step.to.x)*.5,py=Number.isFinite(step.pivot.y)?step.pivot.y:Number.isFinite(step.centerY)?step.centerY:(step.from.y+step.to.y)*.5;const a=Number.isFinite(step.startAngle)?step.startAngle:Math.atan2(step.from.y-py,step.from.x-px),b=Number.isFinite(step.endAngle)?step.endAngle:Math.atan2(step.to.y-py,step.to.x-px);const da=Number.isFinite(step.startAngle)&&Number.isFinite(step.endAngle)?b-a:Math.atan2(Math.sin(b-a),Math.cos(b-a));const r=Math.hypot(step.from.x-px,step.from.y-py)||step.radius;out.x=px+Math.cos(a+da*u)*r;out.y=py+Math.sin(a+da*u)*r;out.z=step.from.z+(step.to.z-step.from.z)*u;}
    return out;}let touchedAt=-20,contactOwner=null;
-  function feedback(p,owner){successUntil=0;successLesson=null;contactOwner=owner??null;touchedAt=clock;info.acceptedTouches++;touchPulse.position.set(p.x,p.y,.02);touchHand.position.set(p.x-.022,p.y+.33,.02);lastInput=clock;hand.visible=false;}
+  function feedback(p,owner){
+   successUntil=0;successLesson=null;contactOwner=owner??null;touchedAt=clock;info.acceptedTouches++;
+   touchPulse.position.set(p.x,p.y,.04);touchHand.position.set(p.x-.02,p.y+.30,.04);
+   lastInput=clock;hand.visible=false;
+   M.burst?.(p.x,p.y,{count:6,spread:.75,palette:'gold',vy:1.1});
+  }
 
-  // The marker is planted in the world. Only its cloth faces the camera.
-  // Four tiny cloth maps and one instanced metal stake serve every activity.
+  // Cheerful comic-book activity flags with bold #2b1540 ink outline & golden star finial!
   function flagMap(done,side){
-   const cv=document.createElement('canvas');cv.width=256;cv.height=219;const c=cv.getContext('2d');c.scale(256/192,219/164);c.lineJoin='round';c.save();if(side<0){c.translate(192,0);c.scale(-1,1);}c.fillStyle=done?'#559c84':'#327e85';c.beginPath();c.moveTo(12,14);c.quadraticCurveTo(91,-2,179,20);c.lineTo(160,79);c.lineTo(179,145);c.quadraticCurveTo(89,124,12,141);c.closePath();c.fill();c.strokeStyle='#ecd293';c.lineWidth=4;c.stroke();c.restore();const shift=side<0?-14:0;if(done){c.strokeStyle='#fff0c6';c.lineWidth=13;c.lineCap='round';c.beginPath();c.moveTo(63+shift,79);c.lineTo(87+shift,105);c.lineTo(139+shift,51);c.stroke();}else c.drawImage(handImage,49+shift,8,111,134);const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+   const cv=document.createElement('canvas');cv.width=256;cv.height=219;const c=cv.getContext('2d');c.scale(256/192,219/164);c.lineJoin='round';c.lineCap='round';
+   c.save();if(side<0){c.translate(192,0);c.scale(-1,1);}
+   // Pennant fill + bold dark-purple ink outline
+   const grad=c.createLinearGradient(12,10,12,145);
+   if(done){grad.addColorStop(0,'#7ee87e');grad.addColorStop(1,'#38b862');}
+   else{grad.addColorStop(0,'#ffb84d');grad.addColorStop(1,'#ff7a45');}
+   c.fillStyle=grad;
+   c.beginPath();c.moveTo(14,16);c.quadraticCurveTo(92,0,178,22);c.lineTo(158,80);c.lineTo(178,144);c.quadraticCurveTo(90,124,14,140);c.closePath();
+   c.fill();
+   c.strokeStyle='#2b1540';c.lineWidth=8;c.stroke();
+   // Glossy inner highlight stripe
+   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=4;
+   c.beginPath();c.moveTo(26,27);c.quadraticCurveTo(90,14,162,30);c.stroke();
+   c.restore();
+   const shift=side<0?-14:0;
+   if(done){
+    drawStar(c,98+shift,78,34,16,'#ffe04a','#2b1540',5.5);
+    c.strokeStyle='#2b1540';c.lineWidth=13;c.beginPath();c.moveTo(81+shift,80);c.lineTo(94+shift,93);c.lineTo(118+shift,66);c.stroke();
+    c.strokeStyle='#fffdf4';c.lineWidth=7.5;c.beginPath();c.moveTo(81+shift,80);c.lineTo(94+shift,93);c.lineTo(118+shift,66);c.stroke();
+   }else{
+    c.drawImage(handImage,44+shift,12,112,126);
+   }
+   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
   }
   const flagMaps=[flagMap(false,-1),flagMap(true,-1),flagMap(false,1),flagMap(true,1)],flagMaterials=flagMaps.map(map=>new T.SpriteMaterial({map,transparent:true,depthWrite:false}));
   function stakeGeometry(){
-   const parts=[[new T.CylinderGeometry(.15,.19,.085,12).translate(0,.0425,0),0x52616b],[new T.CylinderGeometry(.025,.031,1.56,8).translate(0,.86,0),0xb4c0b7],[new T.SphereGeometry(.058,8,6).translate(0,1.67,0),0xd9b97e]],positions=[],normals=[],colors=[];
+   const parts=[[new T.CylinderGeometry(.16,.21,.10,12).translate(0,.05,0),0x4f3a7a],[new T.CylinderGeometry(.032,.038,1.58,10).translate(0,.87,0),0xfff1cf],[new T.SphereGeometry(.092,10,8).translate(0,1.70,0),0xffd84a]],positions=[],normals=[],colors=[];
    for(const [shape,hex]of parts){const g=shape.toNonIndexed(),p=g.attributes.position,n=g.attributes.normal,c=new T.Color(hex);for(let k=0;k<p.count;k++){positions.push(p.getX(k),p.getY(k),p.getZ(k));normals.push(n.getX(k),n.getY(k),n.getZ(k));colors.push(c.r,c.g,c.b);}g.dispose();shape.dispose();}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));return g;
   }
-  const stakeGeo=stakeGeometry(),stakeMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.69}),stakes=new T.InstancedMesh(stakeGeo,stakeMat,Math.max(1,entries.length)),stakePose=new T.Object3D();stakes.name='Zemine sabitlenmiş oyun direkleri';stakes.instanceMatrix.setUsage(T.DynamicDrawUsage);stakes.frustumCulled=false;stakes.count=0;root.add(stakes);
+  const stakeGeo=stakeGeometry(),stakeMat=new T.MeshToonMaterial({vertexColors:true}),stakes=new T.InstancedMesh(stakeGeo,stakeMat,Math.max(1,entries.length)),stakePose=new T.Object3D();stakes.name='Zemine sabitlenmiş oyun direkleri';stakes.instanceMatrix.setUsage(T.DynamicDrawUsage);stakes.frustumCulled=false;stakes.count=0;root.add(stakes);
   const layout={
    'mars-robot':[-7.5,-1],'mars-rover-build':[-9,-1],'mars-rover-ride':[-9,-1],'mars-rover-stop-0':[-7.6,-1],'mars-rover-stop-1':[-7.6,-1],'mars-rover-stop-2':[-7.6,-1],'mars-rover-stop-3':[-7.6,-1],'mars-greenhouse':[4.2,1],'mars-solar':[5.2,1],'mars-helicopter':[-6.0,-1],'mars-water':[3.4,1],'mars-magnifier':[-4.4,-1],'mars-constellation':[4.5,1],'mars-camp':[6,1],'mars-sled':[3.5,1],'mars-wind-mail':[-6.5,-1],
    'saturn-harp':[-5.3,-1],'saturn-probe-samples':[-6.7,-1],'saturn-orrery':[-3.0,-1],'saturn-eclipse':[-4.1,-1],'saturn-nursery':[-5.3,-1],'saturn-family-photo':[4.3,1],'saturn-taxi-call':[6,1],'saturn-taxi-board':[-3.0,-1],
@@ -254,9 +375,9 @@
    source.updateWorldMatrix(true,true);demoInverse.copy(source.matrixWorld).invert();const meshes=[];let vertices=0;
    source.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&(o.visible||o===source)&&o.geometry?.attributes.position&&!Array.isArray(o.material)){for(let p=o===source?null:o.parent;p&&p!==source;p=p.parent)if(!p.visible)return;meshes.push(o);vertices+=o.geometry.index?.count||o.geometry.attributes.position.count;}});
    if(!meshes.length||vertices>18000||meshes.length>28){ghostBySource.set(source,null);return;}
-   const buckets=new Map();for(const mesh of meshes){const map=mesh.material.map||null,key=map?.uuid||'plain';let b=buckets.get(key);if(!b)buckets.set(key,b={map,p:[],uv:[],c:[],i:[]});const geo=mesh.geometry,a=geo.attributes;demoMatrix.multiplyMatrices(demoInverse,mesh.matrixWorld);const n=geo.index?.count||a.position.count,seen=geo.index?new Map():null;demoColor.copy(mesh.material.color||new T.Color(0xc9e4d9));for(let i=0;i<n;i++){const k=geo.index?geo.index.getX(i):i;let vertex=seen?.get(k);if(vertex===undefined){vertex=b.p.length/3;seen?.set(k,vertex);demoPoint.fromBufferAttribute(a.position,k).applyMatrix4(demoMatrix);b.p.push(demoPoint.x,demoPoint.y,demoPoint.z);b.uv.push(a.uv?a.uv.getX(k):0,a.uv?a.uv.getY(k):0);const v=mesh.material.vertexColors?a.color:null;b.c.push(demoColor.r*(v?v.getX(k):1),demoColor.g*(v?v.getY(k):1),demoColor.b*(v?v.getZ(k):1));}b.i.push(vertex);}}
+   const buckets=new Map();for(const mesh of meshes){const map=mesh.material.map||null,key=map?.uuid||'plain';let b=buckets.get(key);if(!b)buckets.set(key,b={map,p:[],uv:[],c:[],i:[]});const geo=mesh.geometry,a=geo.attributes;demoMatrix.multiplyMatrices(demoInverse,mesh.matrixWorld);const n=geo.index?.count||a.position.count,seen=geo.index?new Map():null;demoColor.copy(mesh.material.color||new T.Color(0xfff0c4));for(let i=0;i<n;i++){const k=geo.index?geo.index.getX(i):i;let vertex=seen?.get(k);if(vertex===undefined){vertex=b.p.length/3;seen?.set(k,vertex);demoPoint.fromBufferAttribute(a.position,k).applyMatrix4(demoMatrix);b.p.push(demoPoint.x,demoPoint.y,demoPoint.z);b.uv.push(a.uv?a.uv.getX(k):0,a.uv?a.uv.getY(k):0);const v=mesh.material.vertexColors?a.color:null;b.c.push(demoColor.r*(v?v.getX(k):1),demoColor.g*(v?v.getY(k):1),demoColor.b*(v?v.getZ(k):1));}b.i.push(vertex);}}
    if(buckets.size>3){ghostBySource.set(source,null);return;}
-   const ghost=new T.Group();ghost.name='Nesneyi taşımayı gösteren saydam örnek';ghost.visible=false;root.add(ghost);for(const b of buckets.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.p.length/3<b.i.length)g.setIndex(b.i);g.computeBoundingSphere();const mat=new T.MeshBasicMaterial({map:b.map,vertexColors:true,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide});const m=new T.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=35;ghost.add(m);ghostMaterials.push(mat);ghostGeometry.push(g);}ghostBySource.set(source,ghost);ghosts.push(ghost);
+   const ghost=new T.Group();ghost.name='Nesneyi taşımayı gösteren saydam örnek';ghost.visible=false;root.add(ghost);for(const b of buckets.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));if(b.p.length/3<b.i.length)g.setIndex(b.i);g.computeBoundingSphere();const mat=new T.MeshBasicMaterial({map:b.map,vertexColors:true,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide});const m=new T.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=35;ghost.add(m);ghostMaterials.push(mat);ghostGeometry.push(g);}ghostBySource.set(source,ghost);ghosts.push(ghost);
   }
   for(const entry of entries)for(const source of entry.demoSources||[])prepareGhost(source);
   let shownGhost=null;
@@ -269,14 +390,15 @@
   let focusOn=false;
   function showCard(on){if(!SHOW_GOAL_CARD)on=false;const hidden=!on;if(card.hidden!==hidden)card.hidden=hidden;info.card=on;}
   function value(v){return typeof v==='function'?v():v;}
-  function updateCard(lesson,complete){if(!SHOW_GOAL_CARD)return;const goal=step.goalIcon||lesson.goal,source=step.sourceIcon||lesson.sourceIcon||({samples:'rock',museum:'rock',flowers:'seed',bridge:'rock',balloon:'wind',kite:'kite',light:'light',ice:'sun',water:'ice',robot:'robot',boat:'wind',camera:'camera'})[goal]||goal;if(paintKey&&paintedLesson===lesson&&paintedGoal===goal&&paintedSource===source&&paintedProgress===step.progress&&paintedTotal===step.total&&paintedComplete===complete)return;paintKey='painted';paintedLesson=lesson;paintedGoal=goal;paintedSource=source;paintedProgress=step.progress;paintedTotal=step.total;paintedComplete=complete;const c=context;c.clearRect(0,0,760,232);c.fillStyle='rgba(24,54,66,.94)';c.beginPath();c.roundRect(8,8,744,215,38);c.fill();c.strokeStyle='#cfb680';c.lineWidth=4;c.stroke();c.strokeStyle='#70999b';c.lineWidth=1;c.beginPath();c.roundRect(17,17,726,197,31);c.stroke();picture(c,source,181,111,157);picture(c,goal,557,111,162,step.progress,step.total);c.strokeStyle=complete?'#a5e9c4':'#f1ce87';c.lineWidth=13;c.lineCap='round';c.lineJoin='round';c.beginPath();if(complete){c.moveTo(337,116);c.lineTo(369,146);c.lineTo(422,80);}else{c.moveTo(326,113);c.lineTo(429,113);c.moveTo(405,88);c.lineTo(431,113);c.lineTo(405,138);}c.stroke();}
-  function update(dt,time){if(disposed)return;focusOn=false;info.walkHint=false;info.demoVisible=false;info.demoAvailable=false;if(shownGhost){shownGhost.visible=false;shownGhost=null;}clock=time;{const now=performance.now();let real=helpReal?(now-helpReal)/1000:dt;helpReal=now;if(!(real>=0)||real>.25)real=dt||0;helpClock+=real;helpGame+=dt>0&&dt<1?dt:0;}if(Math.abs(player.vx)>.4)lastInput=clock;const touchAge=clock-touchedAt;touchPulse.visible=contactOwner!==null||touchAge>=0&&touchAge<.42;touchHand.visible=touchAge>=0&&touchAge<.28;if(touchPulse.visible){touchPulse.scale.setScalar(contactOwner!==null?.48:.22+touchAge*2.5);touchPulse.material.opacity=contactOwner!==null?.55:.72*(1-touchAge/.42);}if(touchHand.visible)touchHand.material.opacity=Math.min(1,(.28-touchAge)*9);let nearest=null,distance=Infinity;
+  function updateCard(lesson,complete){if(!SHOW_GOAL_CARD)return;const goal=step.goalIcon||lesson.goal,source=step.sourceIcon||lesson.sourceIcon||({samples:'rock',museum:'rock',flowers:'seed',bridge:'rock',balloon:'wind',kite:'kite',light:'light',ice:'sun',water:'ice',robot:'robot',boat:'wind',camera:'camera'})[goal]||goal;if(paintKey&&paintedLesson===lesson&&paintedGoal===goal&&paintedSource===source&&paintedProgress===step.progress&&paintedTotal===step.total&&paintedComplete===complete)return;paintKey='painted';paintedLesson=lesson;paintedGoal=goal;paintedSource=source;paintedProgress=step.progress;paintedTotal=step.total;paintedComplete=complete;const c=context;c.clearRect(0,0,760,232);c.fillStyle='#fff6de';c.beginPath();c.roundRect(8,8,744,215,38);c.fill();c.strokeStyle='#2b1540';c.lineWidth=7;c.stroke();picture(c,source,181,111,157);picture(c,goal,557,111,162,step.progress,step.total);c.strokeStyle=complete?'#5fd668':'#ff9a3c';c.lineWidth=14;c.lineCap='round';c.lineJoin='round';c.beginPath();if(complete){c.moveTo(337,116);c.lineTo(369,146);c.lineTo(422,80);}else{c.moveTo(326,113);c.lineTo(429,113);c.moveTo(405,88);c.lineTo(431,113);c.lineTo(405,138);}c.stroke();}
+  function hideArrows(){for(let i=0;i<arrowCues.length;i++)arrowCues[i].visible=false;}
+  function update(dt,time){if(disposed)return;focusOn=false;info.walkHint=false;info.demoVisible=false;info.demoAvailable=false;if(shownGhost){shownGhost.visible=false;shownGhost=null;}clock=time;{const now=performance.now();let real=helpReal?(now-helpReal)/1000:dt;helpReal=now;if(!(real>=0)||real>.25)real=dt||0;helpClock+=real;helpGame+=dt>0&&dt<1?dt:0;}if(Math.abs(player.vx)>.4)lastInput=clock;const touchAge=clock-touchedAt;touchPulse.visible=contactOwner!==null||touchAge>=0&&touchAge<.46;touchHand.visible=touchAge>=0&&touchAge<.30;if(touchPulse.visible){const pulseBeat=1+.12*Math.sin(clock*12);touchPulse.scale.setScalar(contactOwner!==null?.62*pulseBeat:.32+touchAge*2.8);touchPulse.material.rotation=clock*2.2;touchPulse.material.opacity=contactOwner!==null?.78:.9*(1-touchAge/.46);}if(touchHand.visible)touchHand.material.opacity=Math.min(1,(.30-touchAge)*8);let nearest=null,distance=Infinity;
    let stakeCount=0;
    for(let k=0;k<flags.length;k++){
     const flag=flags[k],e=flag.entry;flag.enabled=!e.enabled||!!e.enabled();flag.done=!!e.completed?.();flag.x=Number(value(e.x));if(flag.enabled)flag.seen=true;
     if(flag.result.observedDone===false&&flag.done&&flag.seen&&Math.abs(player.x-flag.x)<(e.range||10)+3)reportResult(e,flag.result,true);flag.result.observedDone=flag.done;
     const planted=markerPosition(flag);flag.sprite.visible=planted&&(flag.enabled||flag.done&&flag.seen||flag.seen&&e===active&&clock-lastValidAt<2.8)&&Math.abs(player.x-flag.poleX)<30;
-    if(flag.poseX!==flag.poleX||flag.poseY!==flag.poleY||flag.poseZ!==flag.poleZ||flag.poseSize!==flag.size){flag.poseX=flag.poleX;flag.poseY=flag.poleY;flag.poseZ=flag.poleZ;flag.poseSize=flag.size;flag.sprite.scale.set(1.15*flag.size,.84*flag.size,1);flag.sprite.position.set(flag.poleX,flag.poleY+1.20*flag.size,flag.poleZ);flag.sprite.updateMatrix();}flag.sprite.center.set(flag.side<0?.935:.065,.5);flag.sprite.material=flagMaterials[(flag.side<0?0:2)+(flag.done?1:0)];
+    if(flag.poseX!==flag.poleX||flag.poseY!==flag.poleY||flag.poseZ!==flag.poleZ||flag.poseSize!==flag.size){flag.poseX=flag.poleX;flag.poseY=flag.poleY;flag.poseZ=flag.poleZ;flag.poseSize=flag.size;flag.sprite.scale.set(1.22*flag.size,.90*flag.size,1);flag.sprite.position.set(flag.poleX,flag.poleY+1.22*flag.size,flag.poleZ);flag.sprite.updateMatrix();}flag.sprite.center.set(flag.side<0?.935:.065,.5);flag.sprite.material=flagMaterials[(flag.side<0?0:2)+(flag.done?1:0)];
     const record=markerInfo[k];record.visible=flag.sprite.visible;record.x=flag.poleX;record.y=flag.poleY;record.z=flag.poleZ;record.scale=flag.size;record.side=flag.side;
     if(!flag.enabled||flag.done)continue;const d=Math.abs(player.x-flag.x);if(d<(e.range||10)&&d<distance){nearest=e;distance=d;}
    }
@@ -290,38 +412,67 @@
    if(active?.completed?.()){successLesson=active;successUntil=clock+2.4;lastSuccessAt=clock;selected=null;successSource=lastValidLesson===active?lastValidSource:'';successGoal=lastValidLesson===active?lastValidGoal:active.goal;if(!successSource){completionStep.sourceIcon=completionStep.goalIcon='';if(active.describe(completionStep)){successSource=completionStep.sourceIcon;successGoal=completionStep.goalIcon||successGoal;}}}
    if(nearest!==active){active=nearest;entered=clock;paintKey='';helpKey='';}
    if(successLesson&&clock<successUntil&&Math.abs(player.x-value(successLesson.x))<(successLesson.range||10)+1)nearest=null;else successLesson=null;
-   hand.visible=false;sourceRing.visible=goalRing.visible=false;info.active=active?.id||null;info.card=false;
+   hand.visible=false;sourceRing.visible=goalRing.visible=false;hideArrows();info.active=active?.id||null;info.card=false;
    if(successLesson){info.action=null;step.sourceIcon=successSource;step.goalIcon=successGoal;info.goal=step.goalIcon;showCard(true);updateCard(successLesson,true);return;}
    if(!active){showCard(false);info.action=null;info.walkHint=lastSuccessAt>=0&&clock-lastSuccessAt>3&&clock-lastInput>3&&!player.locked&&player.grounded&&Math.abs(player.vx)<.4&&player.x<world.length-10;return;}
    step.demoObject=null;step.pointAt=null;step.targetId='';step.action='tap';step.progress=0;step.total=1;step.sourceIcon='';step.goalIcon='';step.radius=.55;step.pivot.set(NaN,NaN,NaN);step.centerX=step.centerY=step.startAngle=step.endAngle=NaN;step.from.set(0,0,0);step.to.set(0,0,0);
    const available=active.describe(step);if(!available){if(lastValidLesson===active&&clock-lastValidAt<2.8){showCard(true);info.action='wait';}else showCard(false);return;}lastValidLesson=active;lastValidAt=clock;lastValidSource=step.sourceIcon;lastValidGoal=step.goalIcon||active.goal;info.demoAvailable=!!(step.demoObject&&ghostBySource.get(step.demoObject));
    const result=results.get(active);if(Number.isFinite(step.progress)){const progressed=Number.isFinite(result.progress)&&step.progress>result.progress&&!result.reported;result.progress=step.progress;if(progressed)reportResult(active,result,false);}result.total=step.total;result.x=step.from.x;result.y=step.from.y;result.sourceIcon=step.sourceIcon;result.goal=step.goalIcon||active.goal;
    info.action=step.action;info.goal=step.goalIcon||active.goal;info.progress=step.progress;info.total=step.total;step.from.toArray(info.source);step.to.toArray(info.target);showCard(true);updateCard(active,false);focusOn=step.action!=='wait'&&Number.isFinite(step.from.x)&&Number.isFinite(step.to.x);
-   if(step.action!=='wait'&&contactOwner===null){const beat=.5+.5*Math.sin(clock*4.2);sourceRing.position.copy(step.from);sourceRing.position.z+=.03;sourceRing.scale.setScalar(1.7+.35*beat);sourceRing.material.opacity=.55+.4*beat;sourceRing.visible=true;
-    if((step.action==='drag'||step.action==='press')&&step.from.distanceToSquared(step.to)>.09){// Keep the gold ring clear of the turquoise one: a near target gets a smaller, softer ring.
-     const gap=step.from.distanceTo(step.to);goalRing.position.copy(step.to);goalRing.position.z+=.03;goalRing.scale.setScalar(Math.min(2.1+.2*beat,Math.max(.8,(gap-.95)/.45)));goalRing.material.opacity=gap<1.3?.6:.85;goalRing.visible=true;}}
+   if(step.action!=='wait'&&contactOwner===null){
+    const beat=.5+.5*Math.sin(clock*4.8);
+    sourceRing.position.copy(step.from);sourceRing.position.z+=.04;
+    sourceRing.scale.setScalar(1.75+.38*beat);
+    sourceRing.material.rotation=clock*.9;
+    sourceRing.material.opacity=.76+.24*beat;
+    sourceRing.visible=true;
+    const hasPath=(step.action==='drag'||step.action==='press'||step.action==='turn')&&step.from.distanceToSquared(step.to)>.09;
+    if((step.action==='drag'||step.action==='press')&&step.from.distanceToSquared(step.to)>.09){
+     const gap=step.from.distanceTo(step.to);
+     goalRing.position.copy(step.to);goalRing.position.z+=.04;
+     goalRing.scale.setScalar(Math.min(2.15+.25*beat,Math.max(.85,(gap-.9)/.45)));
+     goalRing.material.rotation=-clock*1.05;
+     goalRing.material.opacity=gap<1.3?.72:.94;
+     goalRing.visible=true;
+    }
+    if(hasPath){
+     // Flow 3 bright sunny-yellow ink-outlined arrow chevrons along the motion path!
+     for(let i=0;i<arrowCues.length;i++){
+      const u=((clock*.55+i/arrowCues.length)%1);
+      const uNext=Math.min(1,u+.06);
+      helpPoint(u,cuePtA);helpPoint(uNext,cuePtB);
+      const dx=cuePtB.x-cuePtA.x,dy=cuePtB.y-cuePtA.y;
+      if(dx*dx+dy*dy<1e-6)continue;
+      const sp=arrowCues[i];
+      sp.position.set(cuePtA.x,cuePtA.y,cuePtA.z+.05);
+      sp.material.rotation=Math.atan2(dy,dx);
+      const fade=Math.sin(u*Math.PI);
+      sp.scale.setScalar(.42+.18*fade);
+      sp.material.opacity=.92*fade;
+      sp.visible=true;
+     }
+    }
+   }
    // Stuck for about 20 s on the same step: the lesson may help itself (optional lesson.autoHelp).
-   // Real seconds (performance.now), so slow frames do not stretch the wait; update() is not called while paused.
    const key=active.id+':'+step.progress;if(key!==helpKey){helpKey=key;helpAt=helpClock;helpGameAt=helpGame;}
-   // Backup only: planets help themselves after 14-20 s of GAME time, so wait 23 s of both real and game time (slow frames cannot let it overtake them).
    if(helpClock-helpAt>23&&helpGame-helpGameAt>23&&contactOwner===null){helpAt=helpClock;helpGameAt=helpGame;info.backups=(info.backups||0)+1;info.backupKey=key;try{if(typeof active.autoHelp==='function')active.autoHelp(step);else if(autoTouch&&step.action!=='wait'){const n=helpPoints.length-1;for(let i=0;i<=n;i++)helpPoint(i/n,helpPoints[i]);autoTouch(helpPoints);}}catch(err){console.warn('autoHelp',active.id,err);}}
    const demo=contactOwner===null&&step.action!=='wait'&&(clock-entered<3.4||clock-lastInput>3.1)&&clock-lastInput>.7&&Math.abs(player.vx)<3.2;
    if(demo){const tap=step.action==='tap'&&typeof step.pointAt!=='function',shown=tap?4.6:3.25,t=(clock-entered)%(tap?5.2:4.5);hand.visible=t<shown;let u=M.clamp((t-.45)/1.95,0,1);u=u*u*(3-2*u);hand.position.copy(step.from);
     if(typeof step.pointAt==='function')step.pointAt(u,hand.position);
     else if(step.action==='drag'||step.action==='press')hand.position.lerp(step.to,u);
     else if(step.action==='turn'){const px=Number.isFinite(step.pivot.x)?step.pivot.x:Number.isFinite(step.centerX)?step.centerX:(step.from.x+step.to.x)*.5,py=Number.isFinite(step.pivot.y)?step.pivot.y:Number.isFinite(step.centerY)?step.centerY:(step.from.y+step.to.y)*.5;let a=Number.isFinite(step.startAngle)?step.startAngle:Math.atan2(step.from.y-py,step.from.x-px),b=Number.isFinite(step.endAngle)?step.endAngle:Math.atan2(step.to.y-py,step.to.x-px);let da=Number.isFinite(step.startAngle)&&Number.isFinite(step.endAngle)?b-a:Math.atan2(Math.sin(b-a),Math.cos(b-a));const radius=Math.hypot(step.from.x-px,step.from.y-py)||step.radius;hand.position.x=px+Math.cos(a+da*u)*radius;hand.position.y=py+Math.sin(a+da*u)*radius;hand.position.z=step.from.z+(step.to.z-step.from.z)*u;}
-    else hand.position.y-=.18*Math.abs(Math.sin(M.clamp((t-.3)/3.9,0,1)*Math.PI*3));
-    if((step.action==='drag'||step.action==='turn')&&step.demoObject&&hand.visible&&t>.45&&t<2.9){const ghost=ghostBySource.get(step.demoObject);if(ghost){step.demoObject.updateWorldMatrix(true,false);step.demoObject.matrixWorld.decompose(ghost.position,ghost.quaternion,ghost.scale);ghost.position.x+=hand.position.x-step.from.x;ghost.position.y+=hand.position.y-step.from.y;ghost.position.z+=hand.position.z-step.from.z+.025;const fade=Math.min(1,(t-.45)*3,(2.9-t)*4);for(const part of ghost.children)part.material.opacity=.34*Math.max(0,fade);ghost.visible=true;shownGhost=ghost;info.demoVisible=true;}}
-    hand.position.x-=.03;hand.position.y+=.44;hand.material.opacity=Math.min(1,t*4,(shown-t)*4);
+    else hand.position.y-=.20*Math.abs(Math.sin(M.clamp((t-.3)/3.9,0,1)*Math.PI*3));
+    if((step.action==='drag'||step.action==='turn')&&step.demoObject&&hand.visible&&t>.45&&t<2.9){const ghost=ghostBySource.get(step.demoObject);if(ghost){step.demoObject.updateWorldMatrix(true,false);step.demoObject.matrixWorld.decompose(ghost.position,ghost.quaternion,ghost.scale);ghost.position.x+=hand.position.x-step.from.x;ghost.position.y+=hand.position.y-step.from.y;ghost.position.z+=hand.position.z-step.from.z+.025;const fade=Math.min(1,(t-.45)*3,(2.9-t)*4);for(const part of ghost.children)part.material.opacity=.38*Math.max(0,fade);ghost.visible=true;shownGhost=ghost;info.demoVisible=true;}}
+    hand.position.x-=.026;hand.position.y+=.40;hand.material.opacity=Math.min(1,t*4,(shown-t)*4);
    }
   }
-  function pointer(type,p){if(type!=='down'||disposed)return false;lastInput=clock;hand.visible=false;for(const flag of flags){if(flag.done||!flag.enabled||flag.entry.completed?.()||flag.entry.enabled&&!flag.entry.enabled())continue;if(!flag.sprite.visible||Math.abs(player.x-flag.x)>(flag.entry.range||10)+2)continue;if(M.touchPlayPart(p,flag.sprite,0)){selected=flag.entry;entered=clock;lastInput=-20;return true;}}return false;}
-  function moveContact(p,owner){if(contactOwner!==owner)return;touchPulse.position.set(p.x,p.y,.02);touchHand.position.set(p.x-.022,p.y+.33,.02);lastInput=clock;}
+  function pointer(type,p){if(type!=='down'||disposed)return false;lastInput=clock;hand.visible=false;for(const flag of flags){if(flag.done||!flag.enabled||flag.entry.completed?.()||flag.entry.enabled&&!flag.entry.enabled())continue;if(!flag.sprite.visible||Math.abs(player.x-flag.x)>(flag.entry.range||10)+2)continue;if(M.touchPlayPart(p,flag.sprite,0)){selected=flag.entry;entered=clock;lastInput=-20;M.sfx?.('tap');return true;}}return false;}
+  function moveContact(p,owner){if(contactOwner!==owner)return;touchPulse.position.set(p.x,p.y,.04);touchHand.position.set(p.x-.02,p.y+.30,.04);lastInput=clock;}
   function releaseContact(p,owner,cancel=false){if(contactOwner!==owner)return;moveContact(p,owner);contactOwner=null;touchedAt=cancel?-20:clock;}
   function clearContact(){contactOwner=null;touchedAt=-20;touchPulse.visible=touchHand.visible=false;}
   function noticeInput(){lastInput=clock;hand.visible=false;}
-  function dispose(){disposed=true;sourceRing.material.dispose();goalRing.material.dispose();M.playGuideActive=false;card.remove();style.remove();root.removeFromParent();for(const map of flagMaps)map.dispose();stakeGeo.dispose();stakeMat.dispose();for(const g of ghostGeometry)g.dispose();for(const mat of ghostMaterials)mat.dispose();for(const material of flagMaterials)material.dispose();hand.material.dispose();touchMap.dispose();touchPulse.material.dispose();touchHand.material.dispose();}
-  function prepare(renderer){for(const map of[...flagMaps,touchMap,hand.material.map])renderer.initTexture?.(map);for(const ghost of ghosts){ghost.visible=true;renderer.compile(ghost,M.camera,scene);ghost.visible=false;}}
+  function dispose(){disposed=true;sourceRing.material.dispose();goalRing.material.dispose();sourceMap.dispose();goalMap.dispose();arrowMap.dispose();for(const sp of arrowCues)sp.material.dispose();comicHandMap.dispose();M.playGuideActive=false;card.remove();style.remove();root.removeFromParent();for(const map of flagMaps)map.dispose();stakeGeo.dispose();stakeMat.dispose();for(const g of ghostGeometry)g.dispose();for(const mat of ghostMaterials)mat.dispose();for(const material of flagMaterials)material.dispose();hand.material.dispose();touchMap.dispose();touchPulse.material.dispose();touchHand.material.dispose();}
+  function prepare(renderer){for(const map of[...flagMaps,touchMap,sourceMap,goalMap,arrowMap,comicHandMap])renderer.initTexture?.(map);for(const ghost of ghosts){ghost.visible=true;renderer.compile(ghost,M.camera,scene);ghost.visible=false;}}
   function warm(renderer,camera){if(!ghosts.length)return;for(const ghost of ghosts)ghost.visible=true;renderer.render(scene,camera);for(const ghost of ghosts)ghost.visible=false;}
   function frameBounds(){const f=flags.find(f=>f.entry===active&&f.sprite.visible);if(!f)return null;framing.minX=f.poleX+(f.side<0?-1.25*f.size:-.25);framing.maxX=f.poleX+(f.side>0?1.25*f.size:.25);return framing;}
   return{helpNow:()=>{helpAt=helpGameAt=-1e9;},focus:()=>focusOn?step:null,update,pointer,warm,frameBounds,feedback,moveContact,releaseContact,clearContact,prepare,noticeInput,dispose,state:()=>info,lessons:entries};

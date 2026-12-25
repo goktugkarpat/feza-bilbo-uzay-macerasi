@@ -57,10 +57,10 @@
             ${kind==='front'?`
             float folds=.88+.12*sin(tex.x*18.-t*.53+tex.y*4.);
             float alpha=s.a*edge*(.42+.32*wind)*folds;
-            vec3 c=mix(s.rgb,vec3(.70,.40,.26),.24)*(.89+.07*vSeed);
+            vec3 c=mix(s.rgb,vec3(.96,.62,.52),.36)*(.94+.08*vSeed);
             `:`
             float alpha=s.a*edge*(.89+.20*wind);
-            vec3 c=mix(s.rgb*vec3(.91,.88,.84),vec3(.43,.235,.13),.13);
+            vec3 c=mix(s.rgb*vec3(1.06,.92,.86),vec3(.88,.48,.40),.26);
             `}
             alpha*=smoothstep(0.,.18,wind);if(alpha<.014)discard;
             gl_FragColor=vec4(c,alpha);
@@ -167,7 +167,7 @@
             p.x+=dx;p.y+=dx*pace.z+shape.y*sin(3.14159*phase+u*.42)+.064*sin(u*6.+t*1.4+pace.x*29.)+position.y*width;
             p.z+=sin((phase+u*.12)*6.+pace.w*8.)*.13;
           }
-          edge=position.y*2.;opacity=envelope*(.28+.55*wind)*smoothstep(0.,.16,wind);tint=mix(vec3(.48,.22,.10),vec3(1.,.80,.48),shape.w);
+          edge=position.y*2.;opacity=envelope*(.28+.55*wind)*smoothstep(0.,.16,wind);tint=mix(vec3(.96,.52,.44),vec3(1.,.90,.66),shape.w);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
         }`,fragmentShader:`varying float edge,opacity;varying vec3 tint;void main(){float a=(1.-abs(edge)*.8)*opacity;if(a<.013)discard;gl_FragColor=vec4(tint,a);
           #include <colorspace_fragment>
@@ -245,7 +245,7 @@
             float spiral=.63+.37*sin(atan(q.y,q.x)*3.-r*14.+t*2.1);
             float a=(1.-smoothstep(.30,1.,r))*(.15+.19*spiral)*smoothstep(0.,.18,wind);
             if(a<.008)discard;
-            gl_FragColor=vec4(mix(vec3(.54,.29,.13),vec3(.87,.61,.34),spiral),a);
+            gl_FragColor=vec4(mix(vec3(.88,.48,.42),vec3(1.,.78,.62),spiral),a);
             #include <colorspace_fragment>
             return;
           }
@@ -258,7 +258,7 @@
           float fade=smoothstep(.002,.16,v.y)*smoothstep(0.,.10,v.x)*smoothstep(0.,.10,1.-v.x);
           float opacity=soft*curl*fade*wave*(.52+.30*wind)*smoothstep(0.,.16,wind);
           if(opacity<.008)discard;
-          vec3 c=mix(vec3(.50,.285,.145),vec3(.88,.64,.38),curl);
+          vec3 c=mix(vec3(.90,.52,.44),vec3(1.,.82,.64),curl);
           gl_FragColor=vec4(c,opacity);
           #include <colorspace_fragment>
         }`});
@@ -277,7 +277,7 @@
       }
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
       const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{sunbreak},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
-        uniform float sunbreak;varying vec2 v;void main(){float across=sin(v.x*3.14159),a=across*across*pow(sin(v.y*3.14159),1.2)*sunbreak*.13;gl_FragColor=vec4(1.,.78,.48,a);
+        uniform float sunbreak;varying vec2 v;void main(){float across=sin(v.x*3.14159),a=across*across*pow(sin(v.y*3.14159),1.2)*sunbreak*.18;gl_FragColor=vec4(1.,.86,.64,a);
         #include <colorspace_fragment>
         }`});
       const o=mesh(g,m,'Tozun arasından geçen gün ışığı');o.renderOrder=-9;return o;
@@ -287,7 +287,7 @@
     // One static, vertex-coloured body and one spinning cup assembly. A real sock
     // is open at both ends; its fluted cloth is animated directly on its mesh.
     const instrument=new T.Group();instrument.position.set(mastX,deck,mastZ);instrument.name='Rüzgâr Çorabı ve Kepçeli Ölçer';props.add(instrument);
-    const steel=0x57727a,porcelain=0xe0deca,turquoise=0x258e91,copper=0xcd8048,brass=0xeab454,dark=0x31454c;
+    const steel=0x6a7898,porcelain=0xfff6e5,turquoise=0x2ed8cc,copper=0xff8858,brass=0xffd252,dark=0x3a2554;
     const bodyMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.33,roughness:.45});
     const brightMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.29,roughness:.36,side:T.DoubleSide});
     function batch(material) {
@@ -364,12 +364,12 @@
       void main(){
         float u=vUV.y,band=fract(u*3.35);
         float ivory=smoothstep(.58,.605,band)*(1.-smoothstep(.91,.935,band));
-        vec3 c=mix(vec3(.62,.13,.053),vec3(.92,.835,.62),ivory);
+        vec3 c=mix(vec3(.96,.35,.38),vec3(1.,.95,.82),ivory);
         float seam=1.-smoothstep(.006,.024,min(band,1.-band));
-        c*=shade*(1.-seam*.28);
-        float hem=1.-smoothstep(.006,.023,min(u,1.-u));c=mix(c,vec3(.82,.56,.25)*shade,hem*.66);
+        c*=shade*(1.-seam*.24);
+        float hem=1.-smoothstep(.006,.023,min(u,1.-u));c=mix(c,vec3(1.,.78,.36)*shade,hem*.66);
         float pulse=pow(max(0.,cos(u*5.-clock*6.)),9.)*charge;
-        c+=vec3(.36,.22,.075)*pulse;
+        c+=vec3(.42,.28,.12)*pulse;
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`});
@@ -392,16 +392,17 @@
           float billow=.72+.28*sin(tex.x*13.+clock*.9+sin(tex.y*7.)*1.5);
           float a=amount*side*max(body*.86*billow,s.a*.95);
           if(a<.01)discard;
-          vec3 c=mix(vec3(.80,.47,.27),s.rgb*vec3(1.02,.86,.70),s.a*.6)*(.86+.18*tex.y);
+          vec3 c=mix(vec3(.96,.60,.50),s.rgb*vec3(1.08,.90,.82),s.a*.55)*(.90+.18*tex.y);
           gl_FragColor=vec4(c,a);
           #include <colorspace_fragment>
         }`});
     const dustWall=new T.Mesh(new T.PlaneGeometry(52,11,1,1),wallMat);dustWall.name='Yaklaşan kum fırtınası duvarı';
     dustWall.renderOrder=-11;dustWall.frustumCulled=false;dustWall.visible=false;props.add(dustWall);
     function callStorm(){if(stormClock%CYCLE<CALM-.3)stormClock=Math.floor(stormClock/CYCLE)*CYCLE+CALM-.3;}
+    if (M.toon?.stylizeObject) M.toon.stylizeObject(instrument, { outline: true });
     function playInstrument() {
       if(time-lastTap<1.1)return;
-      lastTap=time;state.reading++;M.sfx('windsock');callStorm();
+      lastTap=time;state.reading++;M.sfx('windsock');M.burst?.(mastX+.6,deck+3.1,{count:12,palette:'rainbow',z:mastZ+.4});M.puff?.(mastX+1.4,deck+3.0,1);callStorm();
     }
     function touch(point) {
       if(Math.abs(mastX-currentX)>(point?10.5:4.1))return false;

@@ -15,9 +15,26 @@
     }
     const length=326, finale=315, dockA=64, dockB=172, forwardDock=293;
     const root=new T.Group();root.name='Neptün • Bulut Bahçeleri';scene.add(root);
-    const indigo=0x314d82, navy=0x1d3560, teal=0x2dbfc5, mint=0x92f0db, cream=0xffecd1, brass=0xe9ae61, coral=0xef806b, lilac=0xab92f0;
+    // Joyful pastel sky-blue, cotton-candy pink & sunny-gold storybook palette!
+    const indigo=0x45539e, navy=0x2b1540, teal=0x38d2de, mint=0x9effe8, cream=0xfff5d9, brass=0xffc854, coral=0xff859b, lilac=0xc69eff;
     const clamp=M.clamp, mix=M.lerp, ease=v=>v*v*(3-2*v);
-    const metal=new T.MeshStandardMaterial({roughness:.52,metalness:.26});
+    // Defensive storybook toon & comic-effect helpers.
+    function stylize(obj,opts){if(M.toon?.stylizeObject)try{M.toon.stylizeObject(obj,opts);}catch(_){}}
+    function addOutline(obj,thick=.032,col=0x2b1540){if(M.toon?.addOutline)try{M.toon.addOutline(obj,thick,col);}catch(_){}}
+    const faceInkMat=new T.MeshBasicMaterial({color:0x2b1540}),faceWhiteMat=new T.MeshBasicMaterial({color:0xffffff}),faceBlushMat=new T.MeshBasicMaterial({color:0xff94be});
+    const faceEyeGeo=new T.SphereGeometry(1,10,8),faceSmileGeo=new T.TorusGeometry(1,.18,6,14,Math.PI*.85);
+    function makeCuteFace(radius=.09,spacing=.19){
+      if(M.toon?.makeCuteEyes){try{const sc=Math.max(.22,radius/.14);const r=M.toon.makeCuteEyes(sc,{spacing:clamp(spacing/sc,.26,.46),mouth:true,blush:true});if(r&&r.isObject3D)return r;}catch(_){}}
+      const g=new T.Group();
+      for(const s of [-1,1]){
+        const e=new T.Mesh(faceEyeGeo,faceInkMat);e.position.set(s*spacing,.04,0);e.scale.set(radius,radius*1.16,radius*.52);g.add(e);
+        const hi=new T.Mesh(faceEyeGeo,faceWhiteMat);hi.position.set(s*spacing-radius*.26,.04+radius*.35,radius*.46);hi.scale.set(radius*.38,radius*.38,radius*.24);g.add(hi);
+        const bl=new T.Mesh(faceEyeGeo,faceBlushMat);bl.position.set(s*(spacing+radius*.95),-.05,-.01);bl.scale.set(radius*.82,radius*.46,radius*.24);g.add(bl);
+      }
+      const sm=new T.Mesh(faceSmileGeo,faceInkMat);sm.position.set(0,-.045,.01);sm.rotation.z=Math.PI*1.08;sm.scale.setScalar(radius*.92);g.add(sm);
+      return g;
+    }
+    const metal=new T.MeshStandardMaterial({roughness:.44,metalness:.20});
     const lamp=new T.MeshBasicMaterial();
     const cachedMaterials=new Map(), paintFinish=new Map();
     function paint(color,shiny=true){
@@ -95,12 +112,10 @@
       }
     }
     const sky=new T.TextureLoader().load(bakedSky);sky.colorSpace=T.SRGBColorSpace;sky.wrapS=sky.wrapT=T.ClampToEdgeWrapping;
-    // Cila: the haze now begins just behind the walking strip (worldUpdate keeps it tied to the
-    // camera), so Feza, Bilbo and every toy stay crisp in landscape and portrait while the far
-    // clouds and airships still soften into Neptune's blue.
-    const haze=new T.Fog(0x91bfdc,21,156);scene.background=sky;scene.fog=haze;
-    scene.add(new T.HemisphereLight(0xdcecff,0x888db8,1.52));
-    const sun=new T.DirectionalLight(0xffd9b6,2.66);sun.position.set(-12,17,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:9,bottom:-9,near:1,far:48});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
+    // Dreamy pastel sky-blue & cotton-candy mist keeps foreground crisp while softening distant clouds.
+    const haze=new T.Fog(0xa8dcff,21,158);scene.background=sky;scene.fog=haze;
+    scene.add(new T.HemisphereLight(0xedf8ff,0xffcce8,1.85));
+    const sun=new T.DirectionalLight(0xffe9bc,2.75);sun.position.set(-12,17,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-10,right:10,top:9,bottom:-9,near:1,far:48});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
     const sunOffset=new T.Vector3(-9,15,7),forward=sunOffset.clone().normalize();
     const shadowRight=new T.Vector3(0,1,0).cross(forward).normalize(),shadowUp=forward.clone().cross(shadowRight);
     const shadowStepX=20/1024,shadowStepY=18/1024;
@@ -110,22 +125,122 @@
       sun.target.position.set(x,0,0).addScaledVector(shadowRight,dr).addScaledVector(shadowUp,du);
       sun.position.copy(sun.target.position).add(sunOffset);
     }
-    // Shared magical sky over the painted Neptune plate: twinkling stars only above the
-    // planet's limb, one slow luminous wind ribbon and an occasional slow shooting star.
+    // Shared magical sky over the painted Neptune plate: twinkling stars, pastel rainbow aurora & shooting stars.
     const spaceSky=M.createSpaceSky?M.createSpaceSky({scene,preset:'neptune',dome:false,stars:{count:700,brightness:.95,size:1.05,twinkle:1.25,parallax:.25},
-      aurora:{colors:['#5ee8d2','#7f8cff'],amount:.16,y:.62,height:.2,wave:.06,rays:.3},shooting:{every:[22,40],duration:2.6,color:'#e8fbff'},bodies:[]}):null;
+      aurora:{colors:['#ff9ee6','#7ef8ea'],amount:.24,y:.62,height:.24,wave:.07,rays:.35},shooting:{every:[20,36],duration:2.6,color:'#fff4fc'},bodies:[]}):null;
     {const stars=scene.getObjectByName('space-sky-stars'),pa=stars?.geometry?.attributes?.position;
       if(pa){for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),r=Math.hypot(x,y,z),h=Math.hypot(x,z)||1,el=Math.asin(y/r);
         if(el<.13){const e=.13+((i*.618)%1)*.42;pa.setXYZ(i,x/h*Math.cos(e)*r,Math.sin(e)*r,z/h*Math.cos(e)*r);}}pa.needsUpdate=true;stars.geometry.computeBoundingSphere();}}
-    const rim=new T.DirectionalLight(0x8be5ff,1.15);rim.position.set(13,10,-9);scene.add(rim);
+    const rim=new T.DirectionalLight(0x9cfaff,1.35);rim.position.set(13,10,-9);scene.add(rim);
+
+    // Big bright storybook 7-band Rainbow Arc spanning Neptune's cloud-sea (1 draw call, zero runtime allocs)!
+    const rainbowUniforms={uTime:{value:0}};
+    const rainbowMat=new T.ShaderMaterial({
+      uniforms:rainbowUniforms,transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
+      vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`uniform float uTime;varying vec2 vUv;
+      void main(){
+        vec2 p=vUv*2.-1.;p.y=vUv.y;
+        float r=length(vec2(p.x*.92,p.y));
+        float band=(r-.56)/.34;
+        if(band<-.06||band>1.06)discard;
+        float b=clamp(band,0.,1.)*7.;
+        vec3 c0=vec3(1.,.44,.56),c1=vec3(1.,.68,.40),c2=vec3(1.,.90,.42),c3=vec3(.52,.92,.58),c4=vec3(.38,.86,1.),c5=vec3(.56,.64,1.),c6=vec3(.82,.58,1.);
+        vec3 col=b<1.?mix(c0,c1,smoothstep(.35,.65,b)):b<2.?mix(c1,c2,smoothstep(.35,.65,b-1.)):b<3.?mix(c2,c3,smoothstep(.35,.65,b-2.)):b<4.?mix(c3,c4,smoothstep(.35,.65,b-3.)):b<5.?mix(c4,c5,smoothstep(.35,.65,b-4.)):b<6.?mix(c5,c6,smoothstep(.35,.65,b-5.)):c6;
+        float ang=atan(p.y,p.x)/3.14159;
+        float sparkle=exp(-pow((fract(ang-uTime*.08)-.5)*9.,2.))*.28;
+        col=mix(col,vec3(1.,.99,.94),sparkle);
+        float edge=smoothstep(-.04,.08,band)*smoothstep(1.04,.92,band);
+        float feet=smoothstep(.02,.22,p.y);
+        float ink=max(1.-smoothstep(.0,.025,abs(band)),1.-smoothstep(.0,.025,abs(band-1.)))*.35;
+        col=mix(col,vec3(.17,.08,.25),ink);
+        gl_FragColor=vec4(col,edge*feet*.78);
+      }`
+    });
+    const rainbowArc=mesh(root,new T.PlaneGeometry(76,38,1,1),rainbowMat,20,12,-54);
+    rainbowArc.renderOrder=-6;rainbowArc.raycast=()=>{};
+
+    // Pre-allocated zero-allocation comic burst, puff, confetti & musical ring pools!
+    const fxDummy=new T.Object3D(),fxCol=new T.Color();
+    const confettiN=48,confettiPool=[],confettiPalette=[0xff85b8,0xffdc5e,0x5ef6f0,0xc89eff,0x9effc4,0xff9e74];
+    const confettiMesh=new T.InstancedMesh(new T.OctahedronGeometry(.14,0),new T.MeshBasicMaterial({color:0xffffff}),confettiN);
+    confettiMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);confettiMesh.frustumCulled=false;confettiMesh.raycast=()=>{};root.add(confettiMesh);
+    for(let i=0;i<confettiN;i++){confettiPool.push({life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,s:.1});fxDummy.scale.setScalar(0);fxDummy.updateMatrix();confettiMesh.setMatrixAt(i,fxDummy.matrix);confettiMesh.setColorAt(i,fxCol.setHex(confettiPalette[i%confettiPalette.length]));}
+    const puffN=28,puffPool=[];
+    const puffPoolMesh=new T.InstancedMesh(new T.SphereGeometry(.18,8,6),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.88,depthWrite:false}),puffN);
+    puffPoolMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);puffPoolMesh.frustumCulled=false;puffPoolMesh.raycast=()=>{};root.add(puffPoolMesh);
+    for(let i=0;i<puffN;i++){puffPool.push({life:0,max:.6,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:.1});fxDummy.scale.setScalar(0);fxDummy.updateMatrix();puffPoolMesh.setMatrixAt(i,fxDummy.matrix);puffPoolMesh.setColorAt(i,fxCol.setHex(i%2?0xfff6ff:0xffe2f4));}
+    const fxRings=[],fxRingGeo=new T.TorusGeometry(.55,.048,6,28);
+    for(let i=0;i<8;i++){
+      const m=new T.MeshBasicMaterial({color:0xffdc64,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+      const r=new T.Mesh(fxRingGeo,m);r.visible=false;r.raycast=()=>{};root.add(r);
+      fxRings.push({mesh:r,mat:m,life:0,max:.65});
+    }
+    function ringWaveAt(x,y,z,hex=0xffdc64){
+      const r=fxRings.find(w=>w.life<=0)||fxRings[0];
+      r.life=r.max=.65;r.mesh.visible=true;r.mesh.position.set(x,y,z);r.mesh.scale.setScalar(.35);r.mat.color.setHex(hex);r.mat.opacity=.95;
+    }
+    function puffAt(x,y,z,hex=0xfff2fb,n=4){
+      if(M.puff)try{M.puff(x,y,z,hex);}catch(_){}
+      let left=n;
+      for(let i=0;i<puffN&&left>0;i++){
+        const p=puffPool[i];if(p.life>0)continue;
+        p.life=p.max=.45+Math.random()*.32;p.x=x+(Math.random()-.5)*.4;p.y=y+(Math.random()-.5)*.25;p.z=z+(Math.random()-.5)*.25;
+        p.vx=(Math.random()-.5)*1.4;p.vy=.7+Math.random()*1.1;p.vz=(Math.random()-.5)*.4;p.s=.6+Math.random()*.75;
+        puffPoolMesh.setColorAt(i,fxCol.setHex(hex));left--;
+      }
+      if(puffPoolMesh.instanceColor)puffPoolMesh.instanceColor.needsUpdate=true;
+    }
+    function burstAt(x,y,z,hex=0xffdc64,n=16){
+      if(M.burst)try{M.burst(x,y,z,hex,n);}catch(_){}
+      let left=n;
+      for(let i=0;i<confettiN&&left>0;i++){
+        const c=confettiPool[i];if(c.life>0)continue;
+        const a=Math.random()*TAU,sp=1.2+Math.random()*3.0;
+        c.life=c.max=.78+Math.random()*.55;c.x=x;c.y=y;c.z=z;
+        c.vx=Math.cos(a)*sp;c.vy=1.8+Math.sin(a)*sp*.65+Math.random()*1.6;c.vz=(Math.random()-.5)*1.1;c.r=Math.random()*6;c.s=.65+Math.random()*.8;
+        confettiMesh.setColorAt(i,fxCol.setHex(confettiPalette[(i+Math.floor(Math.random()*6))%confettiPalette.length]));left--;
+      }
+      if(confettiMesh.instanceColor)confettiMesh.instanceColor.needsUpdate=true;
+    }
+    function updateNeptuneFx(dt){
+      let pDirty=false,cDirty=false;
+      for(let i=0;i<puffN;i++){
+        const p=puffPool[i];if(p.life<=0)continue;
+        p.life-=dt;pDirty=true;
+        if(p.life<=0){fxDummy.scale.setScalar(0);fxDummy.updateMatrix();puffPoolMesh.setMatrixAt(i,fxDummy.matrix);continue;}
+        const u=1-p.life/p.max;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy*=.94;
+        const sc=p.s*Math.sin(u*Math.PI)*1.3;
+        fxDummy.position.set(p.x,p.y,p.z);fxDummy.rotation.set(0,0,0);fxDummy.scale.setScalar(Math.max(.001,sc));fxDummy.updateMatrix();
+        puffPoolMesh.setMatrixAt(i,fxDummy.matrix);
+      }
+      if(pDirty)puffPoolMesh.instanceMatrix.needsUpdate=true;
+      for(let i=0;i<confettiN;i++){
+        const c=confettiPool[i];if(c.life<=0)continue;
+        c.life-=dt;cDirty=true;
+        if(c.life<=0){fxDummy.scale.setScalar(0);fxDummy.updateMatrix();confettiMesh.setMatrixAt(i,fxDummy.matrix);continue;}
+        const u=1-c.life/c.max;c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;c.vy-=4.6*dt;c.r+=7.5*dt;
+        const sc=c.s*(1-u*.72);
+        fxDummy.position.set(c.x,c.y,c.z);fxDummy.rotation.set(c.r,c.r*.7,c.r*.4);fxDummy.scale.set(sc,sc*1.35,sc*.45);fxDummy.updateMatrix();
+        confettiMesh.setMatrixAt(i,fxDummy.matrix);
+      }
+      if(cDirty)confettiMesh.instanceMatrix.needsUpdate=true;
+      for(const r of fxRings){
+        if(r.life<=0)continue;
+        r.life-=dt;
+        if(r.life<=0){r.mesh.visible=false;continue;}
+        const u=1-r.life/r.max;
+        r.mesh.scale.setScalar(.35+u*2.6);r.mat.opacity=(1-u)*.92;r.mesh.rotation.z=u*1.3;
+      }
+    }
 
     // Each buoyant raft has a continuous cloth deck, sculpted underbody and a slightly different outline.
     // Short woven bridges dip in the middle. The central walking line uses exactly the same height function.
     const deckPositions=[],deckColors=[],deckIndices=[],deckUv=[],deckSections=[];
     const deckPalette=[
-      [0xc9dccc,0x4c8d9a,0x2e526d],[0xe8c89e,0xe29770,0x89556a],
-      [0xb9d6cb,0x74a497,0x3a6176],[0xc8cee4,0xa291bd,0x645e86],
-      [0xe3c5a8,0xc59e72,0x736170],[0xaed1cf,0x7198a9,0x4d647e],[0xe3d7b2,0xc6a979,0x747277]
+      [0xdcf8f2,0x58c4d6,0x455ea2],[0xffe6cc,0xff9eb0,0xa8669a],
+      [0xd2f5ec,0x7cd6c4,0x4d73a8],[0xebe2ff,0xc2a2f2,0x7868b2],
+      [0xffe8d2,0xffc27c,0x946a92],[0xd4f2fa,0x7ac6e8,0x5a72a8],[0xfff0cc,0xffcf78,0x8e72a4]
     ];
     const ca=new T.Color();
     function quad(a,b,c,d,colors){
@@ -152,11 +267,10 @@
       const w=widthAt(is,x1),w2=widthAt(is,x2);
       pipe(x1,ground(x1)-.31,w+.03,x2,ground(x2)-.31,w2+.03,.045,brass);
     }
-    // Cila: matte cloud puffs hug each raft's underbelly (instanced per 31 m stretch, no shadows).
-    const puffPaint=new T.MeshStandardMaterial({roughness:1,metalness:0,emissive:0x5d7da3,emissiveIntensity:.3}),puffGeo=new T.SphereGeometry(1,16,10);
-    // Cila: sunlit white crowns fade to a soft periwinkle belly (vertex tint × each puff's own tint),
-    // so the cloud bank reads round and deep instead of flat white.
-    {const P=puffGeo.attributes.position,c=[];for(let i=0;i<P.count;i++){const k=Math.pow(clamp(.5-.5*P.getY(i),0,1),1.4);c.push(1-.2*k,1-.15*k,1-.04*k);}
+    // Fluffy pastel lavender-white & cotton-candy cloud puffs hug each raft's underbelly (bright, never dark or muddy!).
+    const puffPaint=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,emissive:0xebdfff,emissiveIntensity:.58}),puffGeo=new T.SphereGeometry(1,16,10);
+    puffPaint.userData.noToon=true;
+    {const P=puffGeo.attributes.position,c=[];for(let i=0;i<P.count;i++){const k=Math.pow(clamp(.5-.5*P.getY(i),0,1),1.4);c.push(1-.04*k,1-.06*k,1);}
       puffGeo.setAttribute('color',new T.Float32BufferAttribute(c,3));puffPaint.vertexColors=true;}
     islands.forEach((is,ii)=>{
       deckSections.push({vertex:deckPositions.length/3,index:deckIndices.length});
@@ -199,9 +313,9 @@
       }
       for(let x=is.a+.8,k=0;x<is.b-.6;x+=1.7,k++){
         const w=widthAt(is,x),sp=w-1.14,y=ground(x),h=Math.sin(k*2.17+ii*1.3);
-        // Rnd2: rounder, taller cumulus lumps with a faint sunrise tint read as a real cloud bank.
-        stamp(puffGeo,[0xf2f7ff,0xe4e2fa,0xfbecef][k%3],x,y-1.24-sp*.63,w*.45,1.14+.24*h,.64+.12*h,.92,0,puffPaint);
-        stamp(puffGeo,[0xfdf2ea,0xf4f8ff,0xebe5fb][(k+ii)%3],x+.85,y-1.04-sp*.40,w*.76,.78+.16*h,.5+.06*h,.62,0,puffPaint);
+        // Rounder, fluffier cotton-candy & cream cumulus lumps!
+        stamp(puffGeo,[0xffffff,0xffe4f3,0xfff6e0][k%3],x,y-1.24-sp*.63,w*.45,1.16+.24*h,.66+.12*h,.94,0,puffPaint);
+        stamp(puffGeo,[0xfff3f8,0xf2faff,0xf0e4ff][(k+ii)%3],x+.85,y-1.04-sp*.40,w*.76,.80+.16*h,.52+.06*h,.64,0,puffPaint);
       }
       if(ii===islands.length-1)return;
       const a=is.b,b=islands[ii+1].a,steps=Math.ceil((b-a)/.34);
@@ -271,7 +385,7 @@
       g.setAttribute('color',new T.Float32BufferAttribute(deckColors.slice(a.vertex*3,b.vertex*3),3));
       g.setAttribute('uv',new T.Float32BufferAttribute(deckUv.slice(a.vertex*2,b.vertex*2),2));
       g.setIndex(deckIndices.slice(a.index,b.index).map(j=>j-a.vertex));g.computeVertexNormals();
-      mesh(root,g,deckMaterial,0,0,0).receiveShadow=true;
+      const deckMesh=mesh(root,g,deckMaterial,0,0,0);deckMesh.receiveShadow=true;deckMesh.userData.noOutline=true;deckMesh.name='cloud-deck';
     }
     // These are bellows, not generic steps. The only horizontal face is the stitched landing sail.
     // Lacing and the raised rim run outside the walking strip so a moving camera cannot reveal a second top.
@@ -563,6 +677,96 @@
       fleet.frustumCulled=false;fleet.raycast=()=>{};root.add(fleet);
     }
 
+    // Vibrant Animated Bunting Flags fluttering happily in Neptune's breeze along every bridge & dock (1 draw call)!
+    {
+      const bp=[],bc=[],bi=[],bCol=new T.Color();
+      const bSwatches=[0xff82a9,0xffd65c,0x58e8f0,0xc89eff,0x8effc2];
+      function addBuntingSpan(x1,y1,z1,x2,y2,z2,sag=.32,count=9){
+        for(let i=0;i<count;i++){
+          const u0=i/count,u1=(i+1)/count,um=(u0+u1)*.5;
+          const ax=mix(x1,x2,u0),ay=mix(y1,y2,u0)-Math.sin(u0*Math.PI)*sag,az=mix(z1,z2,u0);
+          const bx=mix(x1,x2,u1),by=mix(y1,y2,u1)-Math.sin(u1*Math.PI)*sag,bz=mix(z1,z2,u1);
+          const tx=mix(x1,x2,um),ty=mix(y1,y2,um)-Math.sin(um*Math.PI)*sag-.34,tz=mix(z1,z2,um)+.04;
+          const base=bp.length/3;
+          bp.push(ax,ay,az,bx,by,bz,tx,ty,tz);
+          bCol.setHex(bSwatches[i%bSwatches.length]);
+          for(let k=0;k<3;k++)bc.push(bCol.r,bCol.g,bCol.b);
+          bi.push(base,base+1,base+2);
+        }
+      }
+      for(let ii=0;ii<islands.length-1;ii++){
+        const a=islands[ii].b,b=islands[ii+1].a;
+        addBuntingSpan(a,ground(a)+.84,-1.06,b,ground(b)+.84,-1.06,.24,8);
+      }
+      for(const dx of [dockA,dockB,forwardDock,finale]){
+        const y=ground(dx);
+        addBuntingSpan(dx-3.2,y+2.6,-3.2,dx+3.2,y+2.6,-3.2,.55,11);
+      }
+      const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(bp,3));bg.setAttribute('color',new T.Float32BufferAttribute(bc,3));bg.setIndex(bi);bg.computeVertexNormals();
+      const bm=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+      bm.onBeforeCompile=sh=>{sh.uniforms.uCloudWind=cloudWind;sh.vertexShader='uniform float uCloudWind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += .11*sin(uCloudWind*4.2+position.x*1.7); transformed.y += .04*cos(uCloudWind*3.6+position.x*1.3);');};
+      const buntingMesh=new T.Mesh(bg,bm);buntingMesh.raycast=()=>{};root.add(buntingMesh);
+    }
+
+    // Adorable Smiling Background Clouds (like Feza Meyve Şöleni in 3D!) floating across Neptune!
+    // Two smiling fluffy clouds sit right in the opening Frame 1 sky (x = 3..17, y = 3.2..6.2) under the rainbow arc!
+    const smilingClouds=[];
+    const smileCloudMat=new T.MeshStandardMaterial({color:0xffffff,emissive:0xffeef8,emissiveIntensity:.52,roughness:.88,metalness:0});
+    const smileCloudPinkMat=new T.MeshStandardMaterial({color:0xfff0f8,emissive:0xffd4ee,emissiveIntensity:.50,roughness:.88,metalness:0});
+    smileCloudMat.userData.noToon=true;smileCloudPinkMat.userData.noToon=true;
+    const smileCloudSpots=[[5.2,5.15,-7.2,1.14],[15.6,5.55,-8.0,1.20],[46,6.1,-13.0,1.4],[76,5.8,-12.5,1.35],[108,6.5,-14.0,1.45],[138,5.4,-11.8,1.3],[168,6.0,-13.5,1.4],[196,5.6,-12.0,1.3],[226,6.3,-13.5,1.45],[256,5.5,-11.5,1.3],[282,6.2,-13.0,1.4],[306,5.8,-12.2,1.35],[322,6.6,-14.0,1.45]];
+    smileCloudSpots.forEach(([cx,cy,cz,sc],i)=>{
+      const cg=new T.Group();cg.position.set(cx,cy,cz);cg.scale.setScalar(sc);cg.name='Gülen bulut '+(i+1);root.add(cg);
+      const cMat=i%2===1?smileCloudPinkMat:smileCloudMat;
+      const puffs=[[0,0,0,1.15,.85,.82],[-.92,-.18,-.08,.76,.62,.68],[.92,-.16,-.06,.80,.64,.68],[-.44,.52,-.04,.68,.58,.65],[.46,.48,-.04,.64,.56,.62]];
+      for(const [px,py,pz,sx,sy,sz] of puffs){const b=mesh(cg,geo.sphere,cMat,px,py,pz,sx,sy,sz);b.castShadow=false;b.receiveShadow=false;b.userData.noOutline=true;}
+      const face=makeCuteFace(.16,.34);face.position.set(0,.04,.84);cg.add(face);
+      smilingClouds.push({group:cg,face,x:cx,y:cy,z:cz,scale:sc,i,bounce:0,cool:0});
+    });
+    function cheerCloud(c){
+      c.bounce=1;c.cool=1.4;
+      burstAt(c.group.position.x,c.group.position.y,c.group.position.z+1.2,0xffdc64,12);
+      puffAt(c.group.position.x,c.group.position.y-.5,c.group.position.z+1.2,0xffe4f5,4);
+      M.sfx?.('bubble-pop');
+    }
+
+    // Floating Pastel Cosmic Jellyfish drifting gracefully through Neptune's cloud sky!
+    // Two glowing pastel cosmic jellyfish float right in the opening Frame 1 sky (x = 3..17, y = 3.2..6.2)!
+    const jellyGlowCanvas=document.createElement('canvas');jellyGlowCanvas.width=jellyGlowCanvas.height=64;
+    const jgc=jellyGlowCanvas.getContext('2d'),jgg=jgc.createRadialGradient(32,32,0,32,32,32);
+    jgg.addColorStop(0,'rgba(255,255,255,1)');jgg.addColorStop(.35,'rgba(255,244,255,.55)');jgg.addColorStop(1,'rgba(255,240,255,0)');
+    jgc.fillStyle=jgg;jgc.fillRect(0,0,64,64);
+    const jellyGlowTex=new T.CanvasTexture(jellyGlowCanvas);jellyGlowTex.colorSpace=T.SRGBColorSpace;
+    const jellies=[],jellyBellGeo=new T.SphereGeometry(.64,16,12,0,TAU,0,Math.PI*.60);
+    const jellyTentGeo=new T.CylinderGeometry(.034,.012,1.18,6);jellyTentGeo.translate(0,-.59,0);
+    const jellySwatches=[0xff9cd8,0x78f8e8,0xcfa4ff,0xffe084];
+    const jellySpots=[[3.8,3.65,-4.6],[13.8,4.15,-5.0],[24,4.2,-7.8],[58,4.6,-8.6],[90,4.8,-9.2],[122,4.4,-8.2],[152,5.0,-9.0],[182,4.3,-8.0],[210,4.9,-8.8],[238,4.5,-8.4],[270,4.7,-8.6],[298,4.6,-8.2]];
+    jellySpots.forEach(([jx,jy,jz],i)=>{
+      const hex=jellySwatches[i%jellySwatches.length];
+      const jg=new T.Group();jg.position.set(jx,jy,jz);jg.name='Uzay denizanası '+(i+1);root.add(jg);
+      const bellMat=new T.MeshStandardMaterial({color:hex,emissive:hex,emissiveIntensity:.58,roughness:.20,metalness:.05,transparent:true,opacity:.88,side:T.DoubleSide});
+      bellMat.userData.noToon=true;
+      const bell=mesh(jg,jellyBellGeo,bellMat,0,0,0,1,1,1);bell.castShadow=false;bell.receiveShadow=false;addOutline(bell,.028,0x2b1540);
+      const innerCore=mesh(jg,geo.pearl,new T.MeshBasicMaterial({color:0xfff8e6,transparent:true,opacity:.78}),0,.16,0,.34,.26,.34);innerCore.userData.noOutline=true;
+      const face=makeCuteFace(.095,.20);face.position.set(0,.22,.59);jg.add(face);
+      const aura=new T.Sprite(new T.SpriteMaterial({map:jellyGlowTex,color:hex,transparent:true,opacity:.56,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+      aura.position.set(0,.15,-.1);aura.scale.setScalar(2.2);aura.raycast=()=>{};jg.add(aura);
+      const tentacles=[];
+      const tMat=new T.MeshBasicMaterial({color:jellySwatches[(i+1)%jellySwatches.length],transparent:true,opacity:.84});
+      for(let k=0;k<4;k++){
+        const a=k*TAU/4+.4,t=mesh(jg,jellyTentGeo,tMat,Math.cos(a)*.26,-.04,Math.sin(a)*.26,1,1,1);
+        t.userData.noOutline=true;tentacles.push(t);
+      }
+      jellies.push({group:jg,face,aura,tentacles,x:jx,y:jy,z:jz,hex,i,bounce:0,cool:0});
+    });
+    function popJelly(j){
+      j.bounce=1;j.cool=1.2;
+      burstAt(j.group.position.x,j.group.position.y+.2,j.group.position.z+.5,j.hex,14);
+      puffAt(j.group.position.x,j.group.position.y+.1,j.group.position.z+.5,j.hex,4);
+      ringWaveAt(j.group.position.x,j.group.position.y+.2,j.group.position.z+.5,j.hex);
+      M.sfx?.('bubble-pop');
+    }
+
     // Broad, soft spiral cloud bands turn beneath the harbour. Their one small painted
     // strip and shared geometry add movement to Neptune itself without a full-screen effect.
     const stormCanvas=document.createElement('canvas');stormCanvas.width=512;stormCanvas.height=128;
@@ -676,7 +880,7 @@
     }
     waveRoofRibbons(0);roofRibbonGeo.computeVertexNormals();
     const hoop=new T.TorusGeometry(1,.029,6,64);
-    const fanTurns=3.0;
+    const fanTurns=2.2;
     const fans=[25.8,32,38].map((x,i)=>{
       const y=ground(x),height=[1.95,2.20,1.97][i];
       stamp(pedestalGeo,indigo,x,y,-.99,1.05,1.0,.95);stamp(collarGeo,cream,x,y+.43,-.99,.30,.30,.30);
@@ -798,19 +1002,18 @@
     const clothFlex=new Float32Array(silkGeo.attributes.position.count);for(let k=0;k<clothFlex.length;k++){const x=Math.abs(silkGeo.attributes.position.getX(k)),free=clamp(Math.min(Math.abs(x-.9),Math.abs(x-1.99),2.98-x)/.38,0,1);clothFlex[k]=free*free;}
     silkGeo.setAttribute('clothFlex',new T.BufferAttribute(clothFlex,1));
     const fabric=document.createElement('canvas');fabric.width=768;fabric.height=256;const brush=fabric.getContext('2d');
-    // Rnd2: a bright storybook envelope. Cream and lagoon-teal gores, coral nose and tail caps
-    // with scalloped gold trim, a golden side band and Bilbo's brown paw badge facing the deck.
-    const fabricColors=['#f6ead0','#3c9fae'];
+    // Storybook vibrant candy-striped Bilbo Airship envelope!
+    const fabricColors=['#fff5d9','#4cd8e8','#ff92b6','#ffd05b'];
     for(let i=0;i<12;i++){
-      const y=(11-i)*256/12,h=256/12+1;brush.fillStyle=fabricColors[i%2];brush.fillRect(0,y,768,h);
-      const shade=brush.createLinearGradient(0,y,0,y+h);shade.addColorStop(0,'rgba(255,255,255,.2)');shade.addColorStop(.5,'rgba(255,255,255,0)');shade.addColorStop(1,'rgba(20,50,70,.16)');
+      const y=(11-i)*256/12,h=256/12+1;brush.fillStyle=fabricColors[i%fabricColors.length];brush.fillRect(0,y,768,h);
+      const shade=brush.createLinearGradient(0,y,0,y+h);shade.addColorStop(0,'rgba(255,255,255,.26)');shade.addColorStop(.5,'rgba(255,255,255,0)');shade.addColorStop(1,'rgba(43,21,64,.14)');
       brush.fillStyle=shade;brush.fillRect(0,y,768,h);
-      brush.fillStyle='rgba(31,68,78,.22)';brush.fillRect(0,y,768,1.2);
-      brush.fillStyle=i%2?'rgba(255,239,186,.72)':'rgba(60,140,150,.42)';for(let j=0;j<96;j++)brush.fillRect(j*8,y+2,3,.9);
+      brush.fillStyle='rgba(43,21,64,.24)';brush.fillRect(0,y,768,1.5);
+      brush.fillStyle=i%2?'rgba(255,244,200,.82)':'rgba(255,255,255,.45)';for(let j=0;j<96;j++)brush.fillRect(j*8,y+2,3,.9);
     }
     for(const [x0,x1,edge,dir] of [[0,120,120,1],[648,768,648,-1]]){
-      brush.fillStyle='#ee7f69';brush.fillRect(x0,0,x1-x0,256);
-      brush.fillStyle='#f6c35e';brush.fillRect(dir>0?edge:edge-6,0,6,256);
+      brush.fillStyle='#ff7d96';brush.fillRect(x0,0,x1-x0,256);
+      brush.fillStyle='#ffd25a';brush.fillRect(dir>0?edge:edge-6,0,6,256);
       for(let k=0;k<16;k++){brush.beginPath();brush.arc(edge+dir*6,k*16+8,6,0,TAU);brush.fill();}
     }
     for(const u of [.24,.76]){
@@ -861,7 +1064,27 @@
       mesh(rotor,collarGeo,paint(coral),0,0,.03,.105,.105,.105).rotation.x=Math.PI*.5;
       const badge=mesh(rotor,starGeo,paint(cream),0,0,.205,.045,.045,.045);badge.position.z=.205;turbines.push(rotor);
     }
-    groupFittings(ship);turbines.forEach(groupFittings);
+    groupFittings(ship);turbines.forEach(groupFittings);stylize(ship);
+    // Glowing Rainbow Wind-Hoops for the Bilbo Airship Flight!
+    const airHoops=[],airHoopUs=[.23,.35,.46,.57,.66,.78,.86,.95];
+    const airHoopColors=[0xff85b8,0xffd65c,0x58f6ee,0xc89eff,0x9effc4,0xff9e74,0x7cd8ff,0xffa6e8];
+    const airHoopGeo=new T.TorusGeometry(2.15,.14,10,40),airHoopInnerGeo=new T.TorusGeometry(1.92,.06,8,32);
+    for(let i=0;i<airHoopUs.length;i++){
+      const hex=airHoopColors[i%airHoopColors.length];
+      const hg=new T.Group();hg.visible=false;hg.name='Gökkuşağı rüzgâr çemberi '+(i+1);root.add(hg);
+      const outer=mesh(hg,airHoopGeo,new T.MeshBasicMaterial({color:hex,transparent:true,opacity:.86}),0,0,0);outer.rotation.y=Math.PI*.5;
+      const inner=mesh(hg,airHoopInnerGeo,new T.MeshBasicMaterial({color:0xfff9cc,transparent:true,opacity:.92}),0,0,0);inner.rotation.y=Math.PI*.5;
+      const topStar=mesh(hg,starGeo,new T.MeshBasicMaterial({color:0xfff099}),0,2.22,0,.22,.22,.16);
+      airHoops.push({group:hg,outer,inner,topStar,u:airHoopUs[i],hex,idx:i,hit:false,pop:0});
+    }
+    let airHop=0,shipPuffT=0;
+    function popAirHoop(h){
+      if(h.hit)return;
+      h.hit=true;h.pop=1;airHop=1;cheer();
+      const hx=h.group.position.x,hy=h.group.position.y;
+      burstAt(hx,hy,.2,h.hex,22);puffAt(hx,hy,.2,0xfff2fb,6);ringWaveAt(hx,hy,.2,h.hex);
+      M.sfx?.('bubble-pop');
+    }
     // A broad hand-sewn ray kite sleeps on its cradle. Feza can release it and hold the flying line.
     const kiteX=51, kiteFloor=ground(kiteX),kite=new T.Group(),wingHinges=[];
     root.add(kite);
@@ -1447,18 +1670,21 @@
     const corona=new T.Points(haloGeo,new T.PointsMaterial({map:new T.CanvasTexture(beadGlow),color:0xffe7bc,size:.105,transparent:true,opacity:.78,depthWrite:false}));corona.frustumCulled=false;corona.visible=false;organ.add(corona);
     function ringCloudBell(i){
       if(bellStrike[i]>.8||bellNotes[i])return false;
-      bellStrike[i]=1;bellSound[i]=1;bellNotes[i]=true;helpElapsed=0;M.sfx('wind-harp-'+(i+1));
-      if(!songUnlocked&&bellNotes.every(Boolean)){songUnlocked=true;chorus=1;cheer();M.celebrate(organX,ground(organX)+2.5);}
+      bellStrike[i]=1;bellSound[i]=1;bellNotes[i]=true;helpElapsed=0;
+      const bCol=[0xffcf64,0xc89eff,0x5ef6ee][i%3];
+      burstAt(bells[i].x,bells[i].y,-.5,bCol,16);ringWaveAt(bells[i].x,bells[i].y,-.5,bCol);
+      M.sfx('wind-harp-'+(i+1));
+      if(!songUnlocked&&bellNotes.every(Boolean)){songUnlocked=true;chorus=1;cheer();burstAt(organX,ground(organX)+2.5,0,0xffdc64,26);M.celebrate(organX,ground(organX)+2.5);}
       return true;
     }
-    // A bell is pushed sideways by hand; once it swings far enough the clapper rings.
+    // A bell is pushed sideways by hand; once it swings far enough (or tapped once) the clapper rings!
     function swingBell(p){
-      const i=drag.i;bellPush[i]=clamp((p.x-drag.x0)/.95,-1,1);helpElapsed=0;
-      if(Math.abs(bellPush[i])>=.5){drag.rung=true;clearDrag();ringCloudBell(i);}
+      const i=drag.i;bellPush[i]=clamp((p.x-drag.x0)/.75,-1,1);helpElapsed=0;
+      if(Math.abs(bellPush[i])>=.38){drag.rung=true;clearDrag();ringCloudBell(i);}
     }
     function releaseBell(){
       const i=drag?.i;if(i===undefined||bellNotes[i]||Math.abs(bellPush[i])>.2)return;
-      bellPush[i]=.35;bellTaps[i]++;M.sfx('wind-tug');if(bellTaps[i]>=2)ringCloudBell(i);
+      bellPush[i]=.45;bellTaps[i]++;ringCloudBell(i);
     }
     function updateOrgan(dt,t,px){
       chorus=Math.max(0,chorus-dt*.095);
@@ -1471,6 +1697,8 @@
         const energy=bellSound[i],a=(1-energy)*18.0,swing=Math.sin(a)*energy*.34;
         if(drag?.scope!=='bell'||drag.i!==i)bellPush[i]=M.damp(bellPush[i],0,3.2,dt);
         bells[i].pivot.rotation.z=swing+.020*Math.sin(t*1.55+i)+bellPush[i]*.42;
+        const bSq=bellStrike[i]>0?Math.sin(bellStrike[i]*Math.PI*3)*bellStrike[i]*.24:0;
+        bells[i].cup.scale.set(1+bSq,1-bSq*.55,1+bSq);
         bells[i].clapper.rotation.z=-swing*1.92;
         shellMaterials[i].emissiveIntensity=(bellNotes[i]?.18:.018)+.24*energy+.05*chorus;
         shellGroups[i].rotation.z=(i-1)*(.023*Math.sin(t*.7+i)+.064*energy);
@@ -1632,7 +1860,8 @@
     const gardenKiteHanger=rod(loom.group,.1,2.32,-.60,.1,2.70,-.60,.019,paint(cream));
     loom.shuttle=makeShuttle(loom.group,loom.shuttleX,loom.shuttleY,.40);threadSpool(loom.group,-2.55,.91,-.40);rod(loom.group,-2.55,.91,-.40,-1.85,.91,-.60,.045,paint(brass));
     const weavePos=new Float32Array(5*3),weaveG=new T.BufferGeometry();weaveG.setAttribute('position',new T.BufferAttribute(weavePos,3));
-    loom.thread=new T.Line(weaveG,new T.LineBasicMaterial({color:0xffd690}));loom.thread.frustumCulled=false;loom.group.add(loom.thread);
+    loom.thread=new T.Line(weaveG,new T.LineBasicMaterial({color:0xffe488}));loom.thread.frustumCulled=false;loom.group.add(loom.thread);
+    const loomSparkles=new T.InstancedMesh(geo.stud,new T.MeshBasicMaterial({color:0xfff6b8}),8);loomSparkles.instanceMatrix.setUsage(T.DynamicDrawUsage);loomSparkles.frustumCulled=false;loom.group.add(loomSparkles);
     const pump=gardenBase(244,2);pump.phase='idle';pump.clock=0;pump.lever=0;pump.pressure=0;pump.origins=[];
     pump.pad=mesh(pump.group,geo.sphere,paint(coral,false),-1.62,.10,.22,.73,.10,.58);
     // A paw is visible on Bilbo's bellows, matching the paw stitched on the expedition flag.
@@ -1676,6 +1905,7 @@
     const eventDock=mesh(eventFrame,skiffGeometry,skiffMaterial,1.55,.18,-1.70,1.78,1.13,1.55);
     // Rnd2: a small cloud cushion floats under each stop's dock (one instanced draw, ignores touch).
     const eventCloud=new T.InstancedMesh(puffGeo,puffPaint,5);eventCloud.raycast=()=>{};eventCloud.frustumCulled=false;
+    eventCloud.castShadow=false;eventCloud.receiveShadow=false;eventCloud.userData.noOutline=true;eventCloud.name='event-cloud-puffs';
     [[.35,-.36,-1.45,.78,.38,.62,0xf2f7ff],[1.25,-.42,-1.22,.98,.42,.72,0xe7e4fa],[2.2,-.38,-1.38,.86,.4,.64,0xfdf2ea],[3.05,-.3,-1.7,.62,.32,.5,0xf4f8ff],[1.6,-.36,-2.2,.95,.38,.62,0xebe5fb]].forEach(([x,y,z,sx,sy,sz,c],i)=>{
       scratch.position.set(x,y,z);scratch.rotation.set(0,0,0);scratch.scale.set(sx,sy,sz);scratch.updateMatrix();eventCloud.setMatrixAt(i,scratch.matrix);eventCloud.setColorAt(i,ca.set(c));
     });
@@ -1834,6 +2064,9 @@
       if(ride.phase!=='stop'||journey.completed[journey.index])return;
       journey.completed[journey.index]=true;journeySolved[journey.kind]=true;journey.reply=1;if(journey.kind==='windDelivery'||journey.kind==='silkGate'){journey.value=1;journey.handleY=journey.targetY;}if(journey.kind==='sunMirror')souvenirFlower.group.visible=true;if(journey.kind==='windDelivery')shipRibbon.visible=true;clearDrag();helpElapsed=0;
       if(journey.kind==='kiteWeave'){souvenirKite.group.visible=true;}if(journey.kind==='dewShell'){souvenirCup.group.visible=true;fillBeaker(souvenirCup,1);}if(journey.kind==='whaleGuide'){whales.forEach(w=>w.escort=true);greetWhales(1);}
+      burstAt(journey.worldX+journey.targetX,journey.worldY+journey.targetY,.35,0xffdc64,22);
+      puffAt(journey.worldX+journey.targetX,journey.worldY+journey.targetY,.35,0xffe4f5,5);
+      ringWaveAt(journey.worldX+journey.targetX,journey.worldY+journey.targetY,.35,0x58f6ee);
       M.sfx(journey.index===3?'complete':'beacon');M.celebrate(journey.worldX+journey.targetX,journey.worldY+journey.targetY);
     }
     function journeyPlanePoint(p,out){const camera=M.camera,k=camera?.position.z?(camera.position.z-.30)/camera.position.z:1;if(p.z===.30||!camera)return out.set(p.x,p.y,.30);return out.set(camera.position.x+(p.x-camera.position.x)*k,camera.position.y+(p.y-camera.position.y)*k,.30);}
@@ -1914,11 +2147,22 @@
       const x=p.x-prop.x,y=p.y-prop.y;
       if(prop===dew){
         dew.dropX=clamp(x,-2.2,2.4);dew.dropY=clamp(y,.6,2.45);
-        if(Math.hypot(x-1.23,y-.81)<1.1){gardenGoals.dew=true;dew.water=1;dew.flowClock=2.5;clearDrag();cheer();M.sfx('beacon');M.celebrate(dew.x+1.2,dew.y+1.3);}
+        if(Math.hypot(x-1.23,y-.81)<1.45){
+          gardenGoals.dew=true;dew.water=1;dew.flowClock=2.5;dew.flowerBounce=1;clearDrag();cheer();
+          burstAt(dew.x+1.23,dew.y+1.45,-.8,0xff85b8,24);burstAt(dew.x+.23,dew.y+1.35,-1.1,0xc89eff,14);
+          ringWaveAt(dew.x+1.23,dew.y+1.4,-.6,0x9effe8);puffAt(dew.x+1.23,dew.y+1.1,-.6,0xffe8f6,5);
+          M.sfx('bloom');M.celebrate(dew.x+1.2,dew.y+1.3);
+        }
       }else if(prop===loom){
         loom.shuttleX=clamp(x,-2.1,2.2);loom.shuttleY=clamp(y,.55,2.4);
         const next=loom.points[loom.step];
-        if(next&&Math.hypot(x-next[0],y-next[1])<.95){loom.step++;M.sfx('ring');if(loom.step<3)M.celebrate(prop.x+next[0],prop.y+next[1]);if(loom.step===3){gardenGoals.loom=true;clearDrag();M.sfx('complete');cheer();M.celebrate(loom.x,loom.y+2.2);}}
+        if(next&&Math.hypot(x-next[0],y-next[1])<1.32){
+          loom.step++;loom.pinBounce=1;
+          burstAt(prop.x+next[0],prop.y+next[1],.25,[0x58f6ee,0xffdc64,0xff85b8][(loom.step-1)%3],16);
+          ringWaveAt(prop.x+next[0],prop.y+next[1],.25,0xffdc64);
+          M.sfx?.('chime');if(loom.step<3)M.celebrate(prop.x+next[0],prop.y+next[1]);
+          if(loom.step===3){gardenGoals.loom=true;clearDrag();M.sfx('complete');cheer();burstAt(loom.x,loom.y+2.2,.2,0xff85b8,26);M.celebrate(loom.x,loom.y+2.2);}
+        }
       }else if(prop===pump){
         pump.lever=Math.max(pump.lever,clamp((Math.atan2(y-1.01,x-.63)-.1095)/.93,0,1));
       }
@@ -1947,12 +2191,16 @@
       dewFeed.visible=dewFlow.visible;if(dewFeed.visible){for(let i=0;i<9;i++){const u=(t*.65+Math.floor(i/3)/3)%1,sink=dewSinks[i%3];if(u<.4)scratch.position.set(1.23,mix(.43,.26,u/.4),mix(-.25,-.82,u/.4));else scratch.position.set(mix(1.23,sink.x,(u-.4)/.6),mix(.26,sink.y,(u-.4)/.6),mix(-.82,sink.z,(u-.4)/.6));scratch.scale.setScalar(.075);scratch.updateMatrix();dewFeed.setMatrixAt(i,scratch.matrix);}dewFeed.instanceMatrix.needsUpdate=true;}
       for(let i=0;i<4;i++){const u=(t*.42+i/4)%1,r=.035+.015*u;scratch.position.set(-1.85,3.18-u*.35,-.72);scratch.scale.set(r,r*1.4,r);scratch.rotation.set(0,0,0);scratch.updateMatrix();dewRain.setMatrixAt(i,scratch.matrix);}dewRain.instanceMatrix.needsUpdate=true;
       dew.drop.visible=!gardenGoals.dew;dew.drop.position.set(dew.dropX,dew.dropY+.05*Math.sin(t*2),.24);
+      dew.flowerBounce=Math.max(0,(dew.flowerBounce||0)-dt*1.8);
       for(let i=0;i<dew.flowers.length;i++){
         const f=dew.flowers[i],b=clamp(dew.bloom*1.45-i*.2,0,1);
-        f.group.scale.set(.72+.28*b,.72+.28*b,.72+.28*b);f.head.scale.set(.58+.42*b,.70+.30*b,.65+.35*b);f.head.rotation.z=.08*b*Math.sin(t*1.5+i);
+        const fb=dew.flowerBounce?Math.sin(dew.flowerBounce*Math.PI*3-i*.7)*dew.flowerBounce*.34:0;
+        const sc=.72+.28*b;
+        f.group.scale.set(sc*(1+fb),sc*(1-fb*.52),sc*(1+fb));f.head.scale.set((.58+.42*b)*(1+fb*.5),(.70+.30*b)*(1-fb*.35),.65+.35*b);f.head.rotation.z=.08*b*Math.sin(t*1.5+i);
         f.setOpening(b);
       }
-      loom.weave=M.damp(loom.weave,loom.step/3,2.1,dt);loom.cloth.geometry.setDrawRange(0,loom.step===3?12:loom.step*3);
+      loom.weave=M.damp(loom.weave,loom.step/3,2.4,dt);loom.cloth.geometry.setDrawRange(0,loom.step===3?12:loom.step*3);
+      loom.pinBounce=Math.max(0,(loom.pinBounce||0)-dt*2.4);
       loom.launch=M.damp(loom.launch,gardenGoals.loom?1:0,1.5,dt);
       gardenKite.group.position.set(.10+loom.launch*(1.52+.20*Math.sin(t*.9)),1.55+loom.launch*(2.05+.18*Math.sin(t*1.3)),-.65-loom.launch*.75);
       gardenKite.group.rotation.z=loom.launch*.13*Math.sin(t*1.7);gardenKiteHanger.visible=loom.launch<.10;
@@ -1960,7 +2208,21 @@
       const attr=weaveG.attributes.position;
       attr.setXYZ(0,-2.55,.91,-.16);
       for(let i=0;i<4;i++){const u=(i+1)/4,v=i<loom.step?loom.points[Math.min(i,2)]:null;if(gardenGoals.loom)attr.setXYZ(i+1,mix(-1.72,gardenKite.group.position.x,u),mix(.91,gardenKite.group.position.y-.98,u)-.24*Math.sin(u*Math.PI),mix(.26,gardenKite.group.position.z+.08,u));else attr.setXYZ(i+1,v?v[0]:loom.shuttleX,v?v[1]:loom.shuttleY,.26);}attr.needsUpdate=true;
-      loom.rings.forEach((ring,i)=>{ring.visible=i<=loom.step;ring.scale.setScalar(M.playGuideActive?.8:i<loom.step?.8:1.2+.1*Math.sin(t*3));ring.rotation.y=.09*Math.sin(t+i);});
+      // Sparkly traveling star beads along the woven thread!
+      loomSparkles.visible=loom.group.visible&&(loom.step>0||drag?.prop===loom);
+      if(loomSparkles.visible){
+        for(let i=0;i<8;i++){
+          const s=((t*.55+i/8)%1)*4,idx0=Math.min(3,Math.floor(s)),f=s-idx0;
+          const x0=attr.getX(idx0),y0=attr.getY(idx0),z0=attr.getZ(idx0);
+          const x1=attr.getX(idx0+1),y1=attr.getY(idx0+1),z1=attr.getZ(idx0+1);
+          scratch.position.set(mix(x0,x1,f),mix(y0,y1,f),mix(z0,z1,f)+.06);
+          scratch.scale.setScalar(.055+.025*Math.sin(t*8+i));scratch.rotation.set(0,0,0);scratch.updateMatrix();
+          loomSparkles.setMatrixAt(i,scratch.matrix);
+        }
+        loomSparkles.instanceMatrix.needsUpdate=true;
+      }
+      const lSq=loom.pinBounce?Math.sin(loom.pinBounce*Math.PI*3)*loom.pinBounce*.28:0;
+      loom.rings.forEach((ring,i)=>{ring.visible=i<=loom.step;ring.scale.setScalar((M.playGuideActive?.8:i<loom.step?.85:1.25+.12*Math.sin(t*3))*(1+(i===loom.step-1?lSq:0)));ring.rotation.y=.09*Math.sin(t+i);});
       // Own gentle help: after ~16 s near an unfinished shell or loom, the drop/shuttle finds its home.
       for(const prop of [dew,loom]){
         const goal=prop===dew?gardenGoals.dew:gardenGoals.loom;
@@ -2088,7 +2350,7 @@
         else setGuide(finale-.08,finaleY+1.01);
       }else if(phase==='release'){
         finalLift=Math.min(1,finalLift+dt*.15);player.mode=dog.mode='wave';player.emote=dog.emote='happy';
-        if(finaleState.clock>1.1){tasks[2]=status.finished=true;finaleState.phase='done';finaleState.complete=true;M.sfx('complete');M.celebrate(finale,finaleY+2.5);M.notify('Birlikte büyüttüğünüz bahçe gökyüzüne açıldı!');}
+        if(finaleState.clock>1.1){tasks[2]=status.finished=true;finaleState.phase='done';finaleState.complete=true;burstAt(finale,finaleY+2.6,0,0xffdc64,34);puffAt(finale,finaleY+1.6,0,0xffe4f5,8);ringWaveAt(finale,finaleY+2.4,0,0x58f6ee);M.sfx('complete');M.celebrate(finale,finaleY+2.5);M.notify('Birlikte büyüttüğünüz bahçe gökyüzüne açıldı!');}
       }else if(phase==='done'){
         finalLift=Math.min(1,finalLift+dt*.15);player.mode=dog.mode='wave';
       }
@@ -2097,6 +2359,7 @@
     for(const b of batches.values()){
       const group=new T.InstancedMesh(b.g,b.m,b.ms.length);
       b.ms.forEach((mx,i)=>{group.setMatrixAt(i,mx);group.setColorAt(i,color.set(b.cs[i]));});
+      if(b.m===puffPaint){group.castShadow=false;group.receiveShadow=false;group.userData.noOutline=true;group.name='cloud-deck-puffs';}
       group.computeBoundingSphere();root.add(group);
     }
     const tasks=[false,false,false],status={tasks,active:null,finished:false,ride:'ready',route:null,routeCalls:0,activatedFans:0,kiteLaunched:false,gustFlights:0,gustTugs:0,harpNotes:bellNotes,organAwake:false,shipX:dockA,gardenGoals,journey,journeySolved,finalePhase:'idle',finaleComplete:false,endingDelay:5.8,endingPhotoDelay:1.5,cue:''};
@@ -2227,7 +2490,9 @@
       if(!f)return false;
       f.pulse=1;
       if(f.on)return false;
-      f.on=true;f.turned=fanTurns;cheer();status.activatedFans++;M.sfx('ring');M.celebrate(f.x,f.y);
+      f.on=true;f.turned=fanTurns;cheer();status.activatedFans++;
+      burstAt(f.x,f.y,0,0x58f6ee,18);puffAt(f.x,f.y,0,0xffe8f6,5);ringWaveAt(f.x,f.y,0,0xffdc64);
+      M.sfx('ring');M.celebrate(f.x,f.y);
       if(status.activatedFans===3){tasks[0]=true;M.sfx('complete');M.notify('Rüzgâr bahçesi uyandı!');}
       return true;
     }
@@ -2273,18 +2538,20 @@
     function positionShip(t){
       const moving=ride.phase==='flying'||ride.phase==='choice'||ride.phase==='stop';
       const base=moving?travelY(ride.u):ground(ride.x)+.12;
-      ship.position.set(ride.x,base+Math.sin(t*1.46)*.052,0);
-      ship.rotation.z=(moving?.023:.011)*Math.sin(t*1.6);
+      const hop=Math.sin(airHop*Math.PI)*.42;
+      ship.position.set(ride.x,base+Math.sin(t*1.46)*.052+hop,0);
+      ship.rotation.z=(moving?.023:.011)*Math.sin(t*1.6)+airHop*.08*ride.dir;
     }
     function startRide(){
       if(tasks[1]||ride.phase!=='ready')return false;
       clearDrag();
       ride.from=ride.x;ride.to=ride.onward??(ride.x>250?311:ride.x<(dockA+dockB)*.5?dockB:dockA);ride.onward=null;ride.dir=Math.sign(ride.to-ride.from)||1;
       ride.u=0;ride.route=0;ride.phase='board';ride.elapsed=0;status.route=null;ship.scale.x=ride.dir;
+      airHoops.forEach(h=>{h.hit=false;h.pop=0;h.group.visible=false;});airHop=0;
       // A short late hop still floats for at least 18 s, so boarding is never a quick on/off.
       ride.cruise=Math.max(18,Math.abs(ride.to-ride.from)/4.0);journey.index=-1;journey.completed.fill(false);journey.kind='';journey.reply=0;
       ride.duration=clamp(Math.max(Math.abs(player.x-ride.x),Math.abs(dog.x-ride.x))*.15,.85,2);
-      markActors();M.sfx('wake');return true;
+      markActors();puffAt(ride.x,ground(ride.x)+.6,0,0xffe8f6,6);M.sfx('wake');return true;
     }
     function chooseRoute(i){
       if(ride.phase!=='choice')return false;
@@ -2312,7 +2579,7 @@
         a.mode=t>.92&&boarding?'ride':'jump';a.grounded=t===1;a.vy=2*Math.cos(p*Math.PI);
       });
       if(t===1){
-        if(boarding)ride.phase='flying';else{ride.phase='ready';if(journey.completed.every(Boolean)){tasks[1]=true;M.sfx('complete');}releaseActors();}
+        if(boarding)ride.phase='flying';else{ride.phase='ready';airHoops.forEach(h=>{h.group.visible=false;});if(journey.completed.every(Boolean)){tasks[1]=true;burstAt(ride.x,ground(ride.x)+2.2,0,0xffdc64,28);puffAt(ride.x,ground(ride.x)+1.0,0,0xffe4f5,6);ringWaveAt(ride.x,ground(ride.x)+2.0,0,0x58f6ee);M.celebrate(ride.x,ground(ride.x)+2.2);M.sfx('complete');}releaseActors();}
       }
     }
     function forkPositions(t){
@@ -2360,6 +2627,34 @@
           else if(ride.route){const next=journey.completed.findIndex(v=>!v);const stopU=next===0&&ride.route>0?sunMirrorStopU:journeyStops[next];if(next>=0&&ride.u>=stopU){ride.u=stopU;beginJourneyStop(next);}}
         }
         ride.x=mix(ride.from,ride.to,ride.u);positionShip(t);seat(player,0);seat(dog,1);
+        // Update & fly through glowing Rainbow Wind-Hoops during Bilbo Airship Flight!
+        airHop=Math.max(0,airHop-dt*1.9);
+        const showHoops=ride.phase==='flying'&&ride.route!==0;
+        if(showHoops){
+          shipPuffT+=dt;if(shipPuffT>.26){shipPuffT=0;puffAt(ride.x-ride.dir*2.6,ship.position.y+1.0,0,0xfff2fb,2);}
+        }
+        for(const h of airHoops){
+          if(!showHoops){if(h.pop<=0)h.group.visible=false;continue;}
+          const hx=mix(ride.from,ride.to,h.u);
+          const sep=h.u<=.17?0:Math.sin(Math.PI*clamp((h.u-.17)/.83,0,1));
+          const hy=ground(hx)+.12+1.62*Math.sin(h.u*Math.PI)+(ride.route>0?2.7:ride.route<0?-1.02:0)*sep+2.05;
+          if(h.hit){
+            if(h.pop>0){
+              h.pop=Math.max(0,h.pop-dt*2.4);const pu=1-h.pop;
+              h.group.scale.setScalar(1+pu*.85);h.outer.material.opacity=h.pop*.86;h.inner.material.opacity=h.pop*.92;
+              h.group.visible=h.pop>.02;
+            }else h.group.visible=false;
+          }else{
+            const nearHoop=Math.abs(hx-ride.x)<26;
+            h.group.visible=nearHoop;
+            if(nearHoop){
+              h.group.position.set(hx,hy+.18*Math.sin(t*2.4+h.idx),0);
+              h.group.scale.setScalar(1+.06*Math.sin(t*3.2+h.idx));
+              h.topStar.rotation.y=t*2.8+h.idx;h.outer.material.opacity=.86;h.inner.material.opacity=.92;
+              if(Math.abs(ride.u-h.u)<.018)popAirHoop(h);
+            }
+          }
+        }
         M.setCameraTarget(ride.x+ride.dir*1.7,ship.position.y+(ride.phase==='choice'?3.5:2.0),.85,1);
         if(ride.phase==='choice'){
           forkPositions(t);if(helpElapsed>1.2){const q=choices[Math.floor(helpElapsed/2)%2];setGuide(q.position.x,q.position.y);}
@@ -2436,6 +2731,10 @@
       if(ride.phase==='choice'){
         for(let i=0;i<2;i++){const v=choices[i].position;if(hit(p,v.x,v.y,1.50,1.18))return chooseRoute(i);}return false;
       }
+      if(ride.phase==='flying'&&ride.route!==0){
+        for(const h of airHoops){if(h.group.visible&&!h.hit&&hit(p,h.group.position.x,h.group.position.y,2.3,2.3)){popAirHoop(h);return true;}}
+        if(touchedFlock(p))return true;
+      }
       if(pump.phase==='work'){
         pump.handle.getWorldPosition(start);
         if(!hit(p,start.x,start.y,1.25,1.1))return false;
@@ -2449,13 +2748,27 @@
         if(prop===pump&&pump.phase==='idle'&&hit(p,prop.x-1.62,prop.y+.35,1.15,.95)){drag={scope:'pumpPress',y0:Math.max(p.y,prop.y+.35)};dragPointer=id;helpElapsed=0;return true;}
       }
       if(!tasks[0]&&near(finale,14))for(let i=0;i<3;i++)if(!fans[i].on&&hit(p,arrivalFans[i].x,arrivalFans[i].y,1.25,1.25))return grabFan(fans[i],arrivalFans[i].x,arrivalFans[i].y,p,id,.22);
-      for(let i=0;i<bells.length;i++){const b=bells[i];if(!bellNotes[i]&&near(b.x,10)&&hit(p,b.x,b.y-.30,1.0,1.05)){drag={scope:'bell',i,x0:p.x};dragPointer=id;helpElapsed=0;return true;}}
-            for(const f of fans)if(!f.on&&near(f.x,10)&&hit(p,f.x,f.y,1.6,1.6))return grabFan(f,f.x,f.y,p,id);
+      for(let i=0;i<bells.length;i++){const b=bells[i];if(!bellNotes[i]&&near(b.x,10)&&hit(p,b.x,b.y-.30,1.35,1.35)){drag={scope:'bell',i,x0:p.x};dragPointer=id;helpElapsed=0;return true;}}
+            for(const f of fans)if(!f.on&&near(f.x,10)&&hit(p,f.x,f.y,1.75,1.75))return grabFan(f,f.x,f.y,p,id);
       if(!kiteLoose&&near(kiteX+1,9)&&(hit(p,kiteX,kiteFloor+1.34,1.35,1.20)||hit(p,kite.position.x,kite.position.y,1.9,1.1))){drag={scope:'kite'};dragPointer=id;kiteHold={x:kite.position.x,y:kite.position.y};helpElapsed=0;M.sfx('wind-tug');return true;}
       if(!tasks[1]&&near(finale,12)&&hit(p,lateBoatBell.position.x,finaleY+1.3,.95,1.1)){drag={scope:'callBell',y0:p.y,act:callFinalBoat};dragPointer=id;helpElapsed=0;return true;}
       if(canStartFinale()&&near(finale,11)&&hit(p,finale,finaleY+1.4,1.5,1.5))return beginFinale();
       if(!tasks[1]&&near(ride.x,10)&&hit(p,ride.x,ship.position.y+1.5,3.1,2.15)){helpElapsed=0;return startRide();}
       for(const dx of [dockA,dockB,forwardDock])if(!tasks[1]&&Math.abs(ride.x-dx)>1&&near(dx,9)&&hit(p,dx+2.7,ground(dx)+1.2,1.0,1.15)){drag={scope:'callBell',y0:p.y,act:()=>recall(dx)};dragPointer=id;helpElapsed=0;return true;}
+      // Tap any floating Pastel Cosmic Jellyfish or Smiling Cloud for a joyful bubble-pop reaction!
+      const camPos=M.camera?.position;
+      for(const j of jellies){
+        if(!j.group.visible)continue;
+        const k=camPos?(j.group.position.z-camPos.z)/(0-camPos.z):1;
+        const tx=camPos?camPos.x+(p.x-camPos.x)*k:p.x,ty=camPos?camPos.y+(p.y-camPos.y)*k:p.y;
+        if(Math.abs(tx-j.group.position.x)<1.6&&Math.abs(ty-j.group.position.y)<1.6){popJelly(j);return true;}
+      }
+      for(const c of smilingClouds){
+        if(!c.group.visible)continue;
+        const k=camPos?(c.group.position.z-camPos.z)/(0-camPos.z):1;
+        const tx=camPos?camPos.x+(p.x-camPos.x)*k:p.x,ty=camPos?camPos.y+(p.y-camPos.y)*k:p.y;
+        if(Math.abs(tx-c.group.position.x)<2.2&&Math.abs(ty-c.group.position.y)<1.8){cheerCloud(c);return true;}
+      }
       return false;
     }
     function keyDown(code){
@@ -2497,6 +2810,34 @@
     const winBalloon=drifting[drifting.length-1];let gardenLift=0;
     function worldUpdate(dt,t,state){
       const px=state?.player?.x??8;spaceSky?.update(dt);cloudWind.value=t;followSun(px);updateWhales(dt,t,px);
+      // Animate big bright storybook Rainbow Arc, Smiling Clouds, Pastel Cosmic Jellyfish & FX pools!
+      rainbowUniforms.uTime.value=t;rainbowArc.position.x=px+Math.sin(px*.02)*4;
+      for(const c of smilingClouds){
+        const nearC=Math.abs(px-c.x)<42;c.group.visible=nearC;if(!nearC)continue;
+        if(c.cool>0)c.cool-=dt;
+        if(c.bounce>0)c.bounce=Math.max(0,c.bounce-dt*2.2);
+        const sq=c.bounce?Math.sin(c.bounce*Math.PI*3)*c.bounce*.24:0;
+        c.group.position.set(c.x+Math.sin(t*.32+c.i)*.48,c.y+Math.sin(t*.85+c.i)*.22+Math.sin(c.bounce*Math.PI)*.4,c.z);
+        c.group.scale.set(c.scale*(1+sq),c.scale*(1-sq*.52),c.scale*(1+sq));
+        c.group.rotation.z=.04*Math.sin(t*.7+c.i);
+        c.face?.userData?.updateEyes?.(t,c.bounce>0?'happy':'idle');
+      }
+      for(const j of jellies){
+        const nearJ=Math.abs(px-j.x)<34;j.group.visible=nearJ;if(!nearJ)continue;
+        if(j.cool>0)j.cool-=dt;
+        if(j.bounce>0)j.bounce=Math.max(0,j.bounce-dt*2.0);
+        const pulse=Math.sin(t*2.2+j.i*1.4),sq=j.bounce?Math.sin(j.bounce*Math.PI*3)*j.bounce*.30:0;
+        j.group.position.set(j.x+Math.sin(t*.55+j.i)*.65,j.y+pulse*.30+Math.sin(j.bounce*Math.PI)*.55,j.z+.25*Math.cos(t*.6+j.i));
+        j.group.scale.set(1+.08*pulse+sq,1-.06*pulse-sq*.5,1+.08*pulse+sq);
+        j.group.rotation.z=.08*Math.sin(t*.9+j.i);j.group.rotation.y=j.bounce*TAU;
+        j.aura.scale.setScalar(2.1+.25*pulse+j.bounce*.6);
+        j.face?.userData?.updateEyes?.(t,j.bounce>0?'happy':'idle');
+        for(let k=0;k<j.tentacles.length;k++){
+          j.tentacles[k].rotation.z=.22*Math.sin(t*2.8+j.i+k*1.1);
+          j.tentacles[k].rotation.x=.16*Math.cos(t*2.4+j.i+k*.9);
+        }
+      }
+      updateNeptuneFx(dt);
       {const cz=M.camera?.position.z||16;haze.near=cz+5;haze.far=cz+140;}
       // Keep an undistorted pan across the wide plate in landscape and portrait.
       const aspect=innerWidth/innerHeight,wide=1.92;

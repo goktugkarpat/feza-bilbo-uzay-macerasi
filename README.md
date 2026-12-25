@@ -1,10 +1,10 @@
-# Feza ve Bilbo’nun Uzay Macerası 🚀🐾
+# Feza Bilbo Uzay 🚀🐾
 
 Astronot Feza ve çikolata Labrador'u Bilbo, Dünya yörüngesindeki üsten beş gezegene uçar.
 5 yaşındaki Feza için yapılmış, Türkçe seslendirmeli, üç boyutlu bir keşif oyunudur. Yazı okumak gerekmez.
 Gerçek nesnelere dokunarak, onları sürükleyip çevirerek oynanır. Süre baskısı ve ceza yoktur.
 
-**Oyna:** https://goktugkarpat.github.io/feza-bilbo-uzay-macerasi/
+**Oyna:** https://goktugkarpat.github.io/feza-uzay/
 
 ![Uzay üssü ve gezegen düğmeleri](ekran/us.jpg)
 
@@ -26,7 +26,7 @@ Gözlem balonlarını hazırla; topladıkların son gözlemevini canlandırır.
 
 ## Nasıl açılır
 
-- **İnternette:** https://goktugkarpat.github.io/feza-bilbo-uzay-macerasi/
+- **İnternette:** https://goktugkarpat.github.io/feza-uzay/
 - **iPad'de uygulama gibi (önerilen):**
   1. iPad'de **Safari**'yi aç ve yukarıdaki adrese git.
   2. **Paylaş** düğmesine dokun (kutudan yukarı çıkan ok).

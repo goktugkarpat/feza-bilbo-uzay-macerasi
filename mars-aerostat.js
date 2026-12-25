@@ -7,8 +7,8 @@
     const root=new T.Group(); root.name='Rüzgâr postası · bağlı keşif gemisi';
     root.position.set(centre,level,-.56); scene.add(root);
     const paint=(color,metalness=.15)=>new T.MeshStandardMaterial({color,metalness,roughness:.64});
-    const enamel=paint(0xf3e4bd),night=paint(0x244a59,.42),brass=paint(0xb97b43,.53),mint=paint(0x67d6c4);
-    const light=new T.MeshBasicMaterial({color:0xffffc4});
+    const enamel=paint(0xfff6e2),night=paint(0x32204d,.35),brass=paint(0xffb44c,.45),mint=paint(0x3ee6d2);
+    const light=new T.MeshBasicMaterial({color:0xfff68a});
     const sphere=new T.SphereGeometry(1,16,12),cylinder=new T.CylinderGeometry(1,1,1,12),box=new T.BoxGeometry();
     const axis=new T.Vector3(0,1,0),dir=new T.Vector3();
     function part(parent,geometry,material,x,y,z,sx=1,sy=1,sz=1) {
@@ -40,27 +40,26 @@
       for(const [name,arr] of [['position',pos],['normal',norm],['color',col]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,3));
       geo.computeBoundingSphere();g.add(new T.Mesh(geo,bakedMat));
     }
-    // Painted gores follow the contour of a fabric aerostat, including the
-    // reinforced nose, stitched hem, small observation roundels and threadwork.
+    // Painted gores follow the contour of a joyful candy-striped storybook aerostat!
     const cv=document.createElement('canvas');cv.width=768;cv.height=384;
     const pen=cv.getContext('2d'),w=cv.width,h=cv.height;
-    pen.fillStyle='#f4dfa9';pen.fillRect(0,0,w,h);
+    const candy=['#ff6f91','#ffe055','#3be6d2','#ff9a52','#fff6df','#c78cff'];
     for(let i=0;i<12;i++){
       const y=i*h/12,ph=h/12;
-      pen.fillStyle=i%2?'#f3e3bc':'#ecd29d';pen.fillRect(0,y,w,ph);
-      const ribbon=pen.createLinearGradient(0,y,0,y+ph);ribbon.addColorStop(0,'rgba(117,63,30,.17)');ribbon.addColorStop(.18,'rgba(255,245,203,0)');ribbon.addColorStop(1,'rgba(147,98,56,.09)');
+      pen.fillStyle=candy[i%candy.length];pen.fillRect(0,y,w,ph+1);
+      const ribbon=pen.createLinearGradient(0,y,0,y+ph);ribbon.addColorStop(0,'rgba(255,255,255,.26)');ribbon.addColorStop(.35,'rgba(255,255,255,0)');ribbon.addColorStop(1,'rgba(43,21,64,.14)');
       pen.fillStyle=ribbon;pen.fillRect(0,y,w,ph);
-      pen.fillStyle='#c57c4c';pen.fillRect(0,y,w,1.35);
+      pen.fillStyle='#2b1540';pen.fillRect(0,y,w,2);
     }
-    for(const [x,ww,c] of [[0,132,'#38a797'],[124,9,'#153e50'],[137,6,'#f6bb55'],[495,15,'#df7350'],[516,57,'#c95739'],[578,12,'#df7350'],[676,87,'#398d85']]){
+    for(const [x,ww,c] of [[0,132,'#34e0cc'],[124,10,'#2b1540'],[137,8,'#ffe055'],[495,15,'#ff6f91'],[516,57,'#ff944d'],[578,12,'#ff6f91'],[676,92,'#34e0cc']]){
       pen.fillStyle=c;pen.fillRect(x,0,ww,h);
     }
     for(const v of [0,h*.5,h]){
-      const u=338;pen.fillStyle='#244959';pen.beginPath();pen.ellipse(u,v,53,38,0,0,tau);pen.fill();
-      pen.strokeStyle='#efc772';pen.lineWidth=3;pen.stroke();
-      // A little wind rose in both broadside fabric patches.
-      pen.fillStyle='#f2dfb0';pen.beginPath();
-      for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,r=k%2?7:25;const xx=u+Math.cos(a)*r*1.35,yy=v+Math.sin(a)*r;if(k)pen.lineTo(xx,yy);else pen.moveTo(xx,yy);}pen.closePath();pen.fill();
+      const u=338;pen.fillStyle='#32204d';pen.beginPath();pen.ellipse(u,v,54,39,0,0,tau);pen.fill();
+      pen.strokeStyle='#ffe055';pen.lineWidth=4;pen.stroke();
+      // A golden comic star emblem in both broadside patches.
+      pen.fillStyle='#fff6b8';pen.beginPath();
+      for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,r=k%2?11:27;const xx=u+Math.cos(a)*r*1.28,yy=v+Math.sin(a)*r;if(k)pen.lineTo(xx,yy);else pen.moveTo(xx,yy);}pen.closePath();pen.fill();
     }
     const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2;
     const cloth=new T.MeshStandardMaterial({map:tex,roughness:.83});
@@ -79,6 +78,25 @@
     const skin=new T.BufferGeometry();skin.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     skin.setAttribute('uv',new T.Float32BufferAttribute(uv,2));skin.setIndex(indices);skin.computeVertexNormals();
     const craft=new T.Group();craft.name='Ölçüm zeplini';root.add(craft);part(craft,skin,cloth,0,1.18,0);
+    // Cute smiling comic face on the aerostat's camera-facing side!
+    const faceGroup=new T.Group();faceGroup.position.set(.42,1.22,.85);craft.add(faceGroup);
+    const eyeWhite=new T.MeshBasicMaterial({color:0xffffff}),eyeInk=new T.MeshBasicMaterial({color:0x2b1540}),cheekMat=new T.MeshBasicMaterial({color:0xff6f96});
+    const aeroEyes=[];let aeroCuteEyes=null;
+    if(M.toon?.makeCuteEyes){
+      aeroCuteEyes=M.toon.makeCuteEyes(.78,{spacing:.34,mouth:true,blush:true,phase:.6});aeroCuteEyes.position.set(0,.02,.04);faceGroup.add(aeroCuteEyes);
+    }else{
+      for(const s of [-1,1]){
+        const eg=new T.Group();eg.position.set(s*.22,.08,.02);faceGroup.add(eg);
+        part(eg,sphere,eyeWhite,0,0,0,.145,.175,.07);
+        part(eg,sphere,eyeInk,.02,-.01,.055,.085,.105,.045);
+        part(eg,sphere,eyeWhite,-.03,.05,.09,.036,.036,.025);
+        part(eg,sphere,eyeWhite,.04,-.04,.088,.018,.018,.02);
+        aeroEyes.push(eg);
+      }
+      for(const s of [-1,1])part(faceGroup,sphere,cheekMat,s*.38,-.06,-.02,.105,.068,.04);
+      const smileCurve=new T.CatmullRomCurve3([new T.Vector3(-.18,-.10,.03),new T.Vector3(0,-.21,.07),new T.Vector3(.18,-.10,.03)]);
+      const smile=new T.Mesh(new T.TubeGeometry(smileCurve,12,.028,6,false),eyeInk);faceGroup.add(smile);
+    }
     const frame=new T.Group();craft.add(frame);
     function fin(p,y,z,angle) {
       const shape=new T.Shape();
@@ -104,12 +122,13 @@
     const wheel=new T.Group();wheel.position.set(1.81,1.2,0);craft.add(wheel);
     for(let i=0;i<3;i++){const a=tau*i/3;const blade=part(wheel,sphere,mint,0,.18*Math.cos(a),.18*Math.sin(a),.04,.20,.068);blade.rotation.x=a;}
     joinRigid(wheel);
+    if(M.toon?.stylizeObject)M.toon.stylizeObject(craft,{outline:true});
     const panel=new T.Group(),fasteners=[],ropes=[];root.add(panel);
-    const fixColours=[paint(0xf8b94d),paint(0x45cdb4),paint(0xe37a52)];
+    const fixColours=[paint(0xffe055),paint(0x3be6d2),paint(0xff7496)];
     const circle=new T.TorusGeometry(.24,.079,8,24);
     const tempA=new T.Vector3(),tempB=new T.Vector3(),tempC=new T.Vector3();
     const y0=world.ground(44)-level+1.55;
-    let clock=0,opened=0,releasedAt=-1,pressAt=-5,bob=0,watching=0,motor=4,lean=0;
+    let clock=0,opened=0,releasedAt=-1,pressAt=-5,bob=0,watching=0,motor=4,lean=0,balloonBounce=0;
     for(const [i,x] of [40,44,48].entries()){
       const cap=world.platforms.find(q=>q.x===x);
       const y=cap.y-level,dx=x-centre;
@@ -136,18 +155,19 @@
     joinRigid(panel);
     function openOne(i){
       const q=fasteners[i];if(q.at>=0||clock-pressAt<.24)return false;
-      pressAt=q.at=clock;opened++;lights[opened-1].material=light;
-      if(opened===3){releasedAt=clock;if(world.marsMission){if(world.marsMission.signal)world.marsMission.signal('balloon',centre);else world.marsMission.balloon=true;}M.sfx('aerostat-away');}
-      else M.sfx('aerostat-clasp');
+      pressAt=q.at=clock;opened++;lights[opened-1].material=light;balloonBounce=1;
+      M.burst?.(q.x,level+q.y+.5,{count:16,palette:'rainbow',z:-.2});M.puff?.(q.x,level+q.y+.4,0);
+      if(opened===3){releasedAt=clock;if(world.marsMission){if(world.marsMission.signal)world.marsMission.signal('balloon',centre);else world.marsMission.balloon=true;}M.sfx('aerostat-away');M.sfx?.('star-pop');M.burst?.(centre+craft.position.x,level+craft.position.y+1,{count:30,palette:'rainbow',spread:1.4,vy:2.2});M.celebrate?.(centre,level+3.2);}
+      else{M.sfx('aerostat-clasp');M.sfx?.('star-pop');}
       if(M.captions)M.setHint(opened===3?'Rüzgâr postası göğe yükseldi!':'Renkli halkalar çözülünce rüzgâr postası uçacak.');
       return true;
     }
     function near(){return Math.abs(player.x-centre)<13&&!player.locked;}
     function ringHit(p,q){
-      if(M.touchPlayPart(p,q.handle,.18))return true;
-      // Keep even the zoomed-out ring's centre easy to touch with a small finger.
+      if(M.touchPlayPart(p,q.handle,.28))return true;
+      // Keep even the zoomed-out ring's centre super easy to touch for a 5-year-old's finger.
       q.handle.localToWorld(tempA.set(0,.28,0)).project(M.camera);tempB.set(p.x,p.y,0).project(M.camera);
-      return Math.hypot((tempA.x-tempB.x)*innerWidth*.5,(tempA.y-tempB.y)*innerHeight*.5)<=22;
+      return Math.hypot((tempA.x-tempB.x)*innerWidth*.5,(tempA.y-tempB.y)*innerHeight*.5)<=36;
     }
     function touch(p){
       if(!near()||opened===3)return false;
@@ -196,6 +216,11 @@
       const age=releasedAt<0?0:Math.max(0,t-releasedAt),flightAge=age-.65*(1-Math.exp(-age/.65)),ascent=age?1-Math.exp(-flightAge*.21):0;
       const free=Math.min(1,age/2.2);bob=M.damp(bob,opened/3,2,dt);
       const first=fasteners[0],last=fasteners[2];lean=M.damp(lean,(first.at>=0?1:0)-(last.at>=0?1:0),7.5,dt);
+      balloonBounce=Math.max(0,balloonBounce-dt*2.4);
+      const squash=Math.sin(balloonBounce*Math.PI*3)*balloonBounce*.16;
+      craft.scale.set(1+squash*.65,1-squash,1+squash*.65);
+      if(aeroCuteEyes?.userData?.updateEyes){aeroCuteEyes.userData.updateEyes(t,balloonBounce>.1||releasedAt>=0?'happy':'idle');}
+      else{const blinkT=t%3.8,blink=blinkT<.14?Math.sin(Math.PI*blinkT/.14):0;for(let e=0;e<aeroEyes.length;e++)aeroEyes[e].scale.y=1-blink*.85;}
       craft.position.set(.36*Math.sin(t*.7)+.48*lean*(1-free)+ascent*18,
         y0+.98+bob*.7+.10*Math.sin(t*1.24)+ascent*9.8,-.55-ascent*3.8);
       craft.rotation.z=.035*Math.sin(t*.85)+.13*lean*(1-free)+.04*ascent;

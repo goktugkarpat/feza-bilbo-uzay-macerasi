@@ -1,8 +1,10 @@
 (function(M){
  'use strict';
  const T=THREE,$=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
- const canvas=$('game'), scene=new T.Scene(),camera=new T.PerspectiveCamera(34,innerWidth/innerHeight,.15,1500);
+ const canvas=$('game'),trailCanvas=$('touch-trail'),trailCtx=trailCanvas?trailCanvas.getContext('2d'):null;
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,innerWidth/innerHeight,.15,1500);
  let renderer,world,actors,activities,footprints,discoveries,guide,planetDetails,phase='loading',time=0,prev=0,renderSlot=0,lastDisplayTick=0,displayPeriod=0,perfT=0,perfVisible=Q.has('fps')||Q.has('perf'),frameAvg=0,jumpBuffer=0,coyote=0,jumpHeld=false;
+ let airJumps=1,jetFuel=.52,jetPuffClock=0,runPuffClock=0,isBoosting=false,didDoubleJump=false,hopTrailTimer=0,hopTrailClock=0;
  // Last 120 drawn frames in fixed buffers: MARS.perf() and the ?perf corner meter read them without allocating per frame.
  const PERF_N=120,perfGap=new Float32Array(PERF_N),perfCpu=new Float32Array(PERF_N);let perfIdx=0,perfCount=0;
  // ?perf also splits our CPU time per part (activities, world, characters, guide, render submit).
@@ -12,6 +14,7 @@
  const player={x:8,y:0,vx:0,vy:0,grounded:true,facing:1,mode:'idle',locked:false},dog={x:5.4,y:0,vx:0,vy:0,grounded:true,facing:1,mode:'idle',locked:false};
  const state={player,dog,celebrate:0,rover:false,activity:null},pathActors=[player,dog];
  Object.assign(M,{scene,camera,player,dog,state});
+
  M.frameActivity=function(minX,maxX,y,maxZoom=.94,includeMarker=true){
   if(workshop.life>0){
    minX=Math.min(minX,workshop.x-1.15,player.x-1.15);
@@ -21,48 +24,461 @@
     maxX=Math.max(maxX,workshop.dogX+1.3,dog.x+1.3);
    }
   }
-  // Portrait is narrow: frame the game itself tightly (the flag may sit at the edge) so the
-  // objects a child touches stay large. Landscape keeps the flag and wider margins.
   const portrait=innerWidth<innerHeight,marker=portrait||!includeMarker?null:M.guide?.frameBounds();if(marker){minX=Math.min(minX,marker.minX);maxX=Math.max(maxX,marker.maxX);}
   const width=portrait?Math.max(6,maxX-minX+1.1):Math.max(8,maxX-minX+1.8);
   const visible=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)*camera.aspect;
   M.setCameraTarget((minX+maxX)/2,y,Math.min(portrait?maxZoom*1.3:maxZoom,visible/width),1);
  };
+
  const keys=new Set(),pointers=new Map(),raycaster=new T.Raycaster(),ndc=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,0,1),0),hit=new T.Vector3();
  let viewportWidth=0,viewportHeight=0,displayDensity=0,densityQuery=null;
- // Tablets start sharp: about 2.4 million drawn pixels (1.55× on an 11-inch iPad Pro, 1.3× on
- // the 12.9-inch), never above 1.6×. A tablet that cannot keep 60 FPS falls back at once to the
- // former 1.45-million budget, then in small steps (checkTabletPacing).
  const TABLET_START_PIXELS=2400000,TABLET_SAFE_PIXELS=1450000,TABLET_DENSITY_CAP=1.6;
  let tabletPixels=TABLET_START_PIXELS,windowTime=0,windowFrames=0,lateFrames=0,timelyFrames=0,slowWindows=0;
  let steer=0,activeWalk=null,jumpWalkId=null,jumpWalkAt=0,cameraX=11,cameraY=2.2,lookX=11,lookY=2.2,cameraZoom=1,resizeNeeded=true,landedAt=-10,headBob=0,endingShown=false,endingDelay=0,endingDuration=0;
  const workshop={life:0,x:0,dogX:null,z:1.45,facing:1};
- // A quiet step to the side keeps the actual child and the touched object visible.
- // Normal walking and jumping immediately take precedence over the suggestion.
+
  M.parkForActivity=function(x,dogX=null,facing=1){
   if(phase!=='play'||player.locked||!player.grounded||activeWalk!==null||
      keys.has('ArrowLeft')||keys.has('ArrowRight')||keys.has('KeyA')||keys.has('KeyD')||
      Math.abs(x-player.x)>3.8)return;
-  // Passing a workshop must never pull the child back across its equipment.
   workshop.x=x;workshop.dogX=dogX;workshop.facing=facing;workshop.life=.18;
  };
- const particles=[],particleGeo=new T.BufferGeometry(),particlePos=new Float32Array(128*3),particleCol=new Float32Array(128*3),particleSizes=new Float32Array(128);
- particleGeo.setAttribute('position',new T.BufferAttribute(particlePos,3));particleGeo.setAttribute('color',new T.BufferAttribute(particleCol,3));particleGeo.setAttribute('aSize',new T.BufferAttribute(particleSizes,1));
- const starPalette=({mars:[0xffd291,0xa8e7db,0xfff1ce],saturn:[0xf5deac,0xc8c5f2,0xabe1e6],neptune:[0xbdece4,0xd9cbf5,0xffe2aa],jupiter:[0xffd0a0,0xaedcde,0xffedc6],venus:[0xf1d296,0xc9ded6,0xffe5c0]})[M.planet]||[0xffd291,0xa8e7db,0xfff1ce];
- const starTints=starPalette.map(hex=>new T.Color(hex));
- for(let i=0;i<128;i++){const c=starTints[i%3];particles.push({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,max:1,size:1,r:c.r,g:c.g,b:c.b});}
- const particleMat=new T.ShaderMaterial({vertexColors:true,transparent:true,depthWrite:false,uniforms:{uRatio:{value:1}},vertexShader:'attribute float aSize; varying vec3 vColor; uniform float uRatio; void main(){vColor=color;vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uRatio*(160./max(1.,-v.z));gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 vColor;void main(){vec2 p=abs(gl_PointCoord-.5);float d=p.x+p.y+min(p.x,p.y)*1.65;float a=1.-smoothstep(.30,.49,d);if(a<.01)discard;gl_FragColor=vec4(vColor,a*.86);}',blending:T.AdditiveBlending});
- const points=new T.Points(particleGeo,particleMat);points.frustumCulled=false;points.visible=false;scene.add(points);
- function starsAt(x,y,amount,spread=1){points.visible=true;let count=0;for(const p of particles){if(p.life>0)continue;p.x=x;p.y=y;p.z=.5;p.max=p.life=1.05+Math.random()*.65;p.size=1.05+Math.random()*.75;const a=Math.random()*Math.PI*2,s=(.5+Math.random()*1.8)*spread;p.vx=Math.cos(a)*s;p.vy=(.8+Math.random()*2.6)*spread;p.vz=(Math.random()-.5)*.5;if(++count>=amount)break;}}
- M.celebrate=function(x,y){if(!Number.isFinite(x))x=player.x;if(!Number.isFinite(y))y=player.y+1;starsAt(x,y,24);state.celebrate=1;};
- function rewardDiscovery(event){const result=event.detail;if(phase!=='play'||!result?.complete||state.celebrate>.25)return;starsAt(result.x,result.y,9,.65);}
+
+ // --- Gentle Playful Screen Micro-Bounce ---
+ let shakeStrength=0,shakeDuration=0,shakeTimer=0,shakePhase=0;
+ M.screenShake=function(strength=.08,duration=.16){
+  const s=M.clamp(Number(strength)||0,0,.22);
+  const d=M.clamp(Number(duration)||.14,.05,.45);
+  if(s>=shakeStrength||shakeTimer<=0){shakeStrength=s;shakeDuration=d;shakeTimer=d;shakePhase=Math.random()*6.28;}
+ };
+
+ // --- Pooled Comic 3D Particle & Juice System (ZERO per-frame allocations!) ---
+ // Shapes: 0 = bright 5-point comic star with dark-purple ink rim, 1 = fluffy comic dust puff, 2 = spinning comic confetti!
+ const PARTICLE_MAX=220;
+ const particles=[],particleGeo=new T.BufferGeometry();
+ const particlePos=new Float32Array(PARTICLE_MAX*3),particleCol=new Float32Array(PARTICLE_MAX*3);
+ const particleSizes=new Float32Array(PARTICLE_MAX),particleShapes=new Float32Array(PARTICLE_MAX);
+ particleGeo.setAttribute('position',new T.BufferAttribute(particlePos,3));
+ particleGeo.setAttribute('color',new T.BufferAttribute(particleCol,3));
+ particleGeo.setAttribute('aSize',new T.BufferAttribute(particleSizes,1));
+ particleGeo.setAttribute('aShape',new T.BufferAttribute(particleShapes,1));
+
+ const PALETTES={
+  rainbow:[0xff5e6c,0xff9a3c,0xffe04a,0x5fd668,0x42d4e8,0xa864f0,0xff85c0].map(h=>new T.Color(h)),
+  pastel:[0xff85b8,0xffbe73,0xfff07a,0x8ef5a8,0x7eeeff,0xc99eff].map(h=>new T.Color(h)),
+  pinkGold:[0xff6fb5,0xff9fd0,0xffe04a,0xfff3a3,0xffb347].map(h=>new T.Color(h)),
+  gold:[0xffe04a,0xfff39e,0xffaa3b,0xffffff,0x5ce8f2].map(h=>new T.Color(h)),
+  puff:[0xfff8ea,0xffe9c8,0xffffff,0xf4e8ff].map(h=>new T.Color(h)),
+  planet:({
+   mars:[0xffd84a,0xff7a45,0x5ce8f2,0xfff4c2],
+   saturn:[0xffe066,0xc298ff,0x5ce8f2,0xfff3c4],
+   neptune:[0x5ce8f2,0x8ef5b0,0xffe066,0xd4b5ff],
+   jupiter:[0xffb84d,0xff7054,0x5ce8f2,0xfff2b8],
+   venus:[0xffe066,0xff9662,0x8ef0b2,0xfff5c9]
+  }[M.planet]||[0xffd84a,0x5ce8f2,0xff8562,0xfff3c4]).map(h=>new T.Color(h))
+ };
+ const DOUBLE_HOP_BURST={count:6,spread:.78,palette:'pastel',vy:.25,size:.88,shape:0,z:.2};
+ const SPARKLE_TRAIL_OPTS={count:3,spread:.46,palette:'pastel',vy:-.25,size:.72,shape:0,z:.2};
+ const LAND_STAR_SHOWER={count:12,spread:1.05,palette:'gold',vy:1.95,size:1.02,shape:0,z:.45};
+
+ for(let i=0;i<PARTICLE_MAX;i++){
+  particles.push({life:0,max:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,grav:1.6,drag:0,size:1,shape:0,r:1,g:1,b:1});
+ }
+ const particleMat=new T.ShaderMaterial({
+  vertexColors:true,transparent:true,depthWrite:false,
+  uniforms:{uRatio:{value:1}},
+  vertexShader:
+   'attribute float aSize; attribute float aShape; varying vec3 vColor; varying float vShape; uniform float uRatio;'+
+   'void main(){vColor=color;vShape=aShape;vec4 v=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(aSize*uRatio*(175./max(1.,-v.z)),1.,92.);gl_Position=projectionMatrix*v;}',
+  fragmentShader:
+   'varying vec3 vColor; varying float vShape;'+
+   'void main(){'+
+   ' vec2 p=gl_PointCoord*2.-1.;'+
+   ' if(vShape<.5){'+ // 0: crisp 4/5-point comic sparkle star with ink rim
+   '  vec2 q=abs(p); float d=q.x+q.y+min(q.x,q.y)*1.55;'+
+   '  if(d>.95)discard;'+
+   '  float rim=smoothstep(.68,.90,d);'+
+   '  vec3 col=mix(vColor,vec3(.17,.08,.25),rim*.82);'+
+   '  float a=(1.-smoothstep(.84,.95,d))*.96;'+
+   '  gl_FragColor=vec4(col,a);'+
+   ' }else if(vShape<1.5){'+ // 1: fluffy comic dust puff circle
+   '  float d=length(p); if(d>1.)discard;'+
+   '  float rim=smoothstep(.72,.94,d);'+
+   '  vec3 col=mix(vColor,vec3(.24,.13,.32),rim*.42);'+
+   '  float a=(1.-smoothstep(.82,1.,d))*.78;'+
+   '  gl_FragColor=vec4(col,a);'+
+   ' }else{'+ // 2: crisp comic confetti rectangle
+   '  vec2 q=abs(p); if(q.x>.78||q.y>.46)discard;'+
+   '  float rim=step(.62,q.x)+step(.32,q.y);'+
+   '  vec3 col=mix(vColor,vec3(.17,.08,.25),min(1.,rim)*.78);'+
+   '  gl_FragColor=vec4(col,.95);'+
+   ' }'+
+   '}'
+ });
+ const points=new T.Points(particleGeo,particleMat);points.frustumCulled=false;points.renderOrder=18;points.visible=false;scene.add(points);
+
+ let particleCursor=0;
+ function spawnParticle(x,y,z,vx,vy,vz,life,size,shape,grav,drag,color){
+  points.visible=true;
+  let slot=null;
+  for(let k=0;k<PARTICLE_MAX;k++){
+   const idx=(particleCursor+k)%PARTICLE_MAX;
+   if(particles[idx].life<=0){slot=particles[idx];particleCursor=(idx+1)%PARTICLE_MAX;break;}
+  }
+  if(!slot){slot=particles[particleCursor];particleCursor=(particleCursor+1)%PARTICLE_MAX;}
+  slot.x=x;slot.y=y;slot.z=z;slot.vx=vx;slot.vy=vy;slot.vz=vz;
+  slot.max=slot.life=life;slot.size=size;slot.shape=shape;slot.grav=grav;slot.drag=drag;
+  slot.r=color.r;slot.g=color.g;slot.b=color.b;
+ }
+
+ M.burst=function(x,y,opts){
+  if(!Number.isFinite(x))x=player.x;
+  if(!Number.isFinite(y))y=player.y+1;
+  const o=opts||{},count=o.count||16,spread=o.spread||1.15,baseVy=o.vy??1.6,z=o.z??.65,sizeScale=o.size||1;
+  const pal=PALETTES[o.palette]||PALETTES.rainbow;
+  for(let i=0;i<count;i++){
+   const a=(i/count)*Math.PI*2+(Math.random()-.5)*.45;
+   const spd=(.8+Math.random()*2.3)*spread;
+   const shape=o.shape!==undefined?o.shape:(i%3===0?2:0);
+   const col=pal[i%pal.length];
+   spawnParticle(
+    x+(Math.random()-.5)*.22,y+(Math.random()-.5)*.22,z+(Math.random()-.5)*.25,
+    Math.cos(a)*spd,Math.sin(a)*spd*.75+baseVy+Math.random()*1.4,(Math.random()-.5)*.7,
+    .72+Math.random()*.55,(shape===2?1.05:1.25+Math.random()*.65)*sizeScale,shape,2.4,.5,col
+   );
+  }
+ };
+
+ M.puff=function(x,y,dir=0){
+  if(!Number.isFinite(x))x=player.x;
+  if(!Number.isFinite(y))y=player.y;
+  const pal=PALETTES.puff;
+  const count=dir===0?6:3;
+  for(let i=0;i<count;i++){
+   const side=dir===0?(i%2?1:-1):dir;
+   const vx=side*(.55+Math.random()*1.05)+(Math.random()-.5)*.4;
+   const vy=.35+Math.random()*.65;
+   spawnParticle(
+    x+(Math.random()-.5)*.24,y+.08+Math.random()*.1,(player.z||0)+.35,
+    vx,vy,(Math.random()-.5)*.3,.38+Math.random()*.22,1.1+Math.random()*.65,1,.25,2.2,pal[i%pal.length]
+   );
+  }
+ };
+
+ M.celebrate=function(x,y){
+  if(!Number.isFinite(x))x=player.x;
+  if(!Number.isFinite(y))y=player.y+1.1;
+  M.burst(x,y,{count:28,spread:1.35,palette:'rainbow',vy:2.2,size:1.15});
+  M.screenShake(.12,.22);
+  state.celebrate=1;
+ };
+
+ // --- Top Progress Bar & Star Counter API ---
+ const progressFillEl=$('progress-fill'),progressMarkerEl=$('progress-marker'),progressWrapEl=$('planet-progress');
+ const milestoneEls=Array.from(document.querySelectorAll('#progress-milestones .m-star'));
+ const starBadgeEl=$('star-badge'),starCountEl=$('star-count');
+ let progressDone=-1,progressTotal=1,starsCollected=0,progressSyncClock=0;
+
+ function pulseClass(el,cls){
+  if(!el)return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+ }
+
+ M.progressBar={
+  get stars(){return starsCollected;},
+  set(done,total){
+   const t=Math.max(1,Number(total)||1);
+   const d=M.clamp(Number(done)||0,0,t);
+   const increased=progressDone>=0&&d>progressDone;
+   progressDone=d;progressTotal=t;
+   const ratio=M.clamp(d/t,0,1);
+   if(progressFillEl)progressFillEl.style.transform='scaleX('+Math.max(.04,ratio).toFixed(4)+')';
+   if(progressMarkerEl)progressMarkerEl.style.left=(ratio*100).toFixed(2)+'%';
+   if(milestoneEls.length){
+    const litCount=Math.round(ratio*milestoneEls.length);
+    for(let i=0;i<milestoneEls.length;i++){
+     const m=milestoneEls[i],wasLit=m.classList.contains('lit'),nowLit=i<litCount;
+     m.classList.toggle('lit',nowLit);
+     if(nowLit&&!wasLit)pulseClass(m,'just');
+    }
+   }
+   if(increased)pulseClass(progressWrapEl,'pulse');
+  },
+  addStar(n=1){
+   starsCollected+=Math.max(1,Number(n)||1);
+   if(starCountEl)starCountEl.textContent=String(starsCollected);
+   pulseClass(starBadgeEl,'pop');
+  }
+ };
+
+ function syncProgressFromWorld(){
+  let done=0,total=0;
+  const lessons=guide?.lessons||activities?.lessons||[];
+  if(lessons.length){
+   for(let i=0;i<lessons.length;i++){
+    const l=lessons[i];
+    if(!l)continue;
+    total++;
+    if(l.completed?.())done++;
+   }
+  }else if(activities?.state){
+   const st=activities.state();
+   if(Array.isArray(st?.tasks)&&st.tasks.length){
+    total=st.tasks.length;
+    for(let i=0;i<total;i++)if(st.tasks[i])done++;
+   }
+  }
+  if(activities?.state?.().finished&&total>0)done=total;
+  if(total>0)M.progressBar.set(done,total);
+ }
+
+ function rewardDiscovery(event){
+  const result=event.detail;
+  if(phase!=='play')return;
+  syncProgressFromWorld();
+  if(result?.complete){
+   M.burst(result.x,result.y,{count:22,spread:1.2,palette:'rainbow',vy:1.9});
+   M.screenShake(.09,.16);
+   if(state.celebrate<.25)state.celebrate=.7;
+  }else if(result){
+   M.burst(result.x,result.y,{count:10,spread:.85,palette:'gold',vy:1.4});
+   M.sfx('activity-step');
+  }
+ }
  M.events.addEventListener('activity-success',rewardDiscovery);
- function clearInput(){guide?.clearContact();keys.clear();discoveries?.pointer?.('cancel',hit,null);if(activities)activities.pointer('cancel',hit,null);for(const id of pointers.keys()){try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch(_){}}pointers.clear();activeWalk=null;steer=0;jumpWalkId=null;jumpHeld=false;jumpBuffer=0;$('jump-button').classList.remove('pressed');}
+
+ // --- 2D Rainbow Finger Trail Overlay (pre-allocated, ZERO per-frame allocations!) ---
+ const TRAIL_N=44,TRAIL_SPARK_N=28;
+ const trailX=new Float32Array(TRAIL_N),trailY=new Float32Array(TRAIL_N),trailLife=new Float32Array(TRAIL_N);
+ let trailHead=0,trailActive=0;
+ const sparkX=new Float32Array(TRAIL_SPARK_N),sparkY=new Float32Array(TRAIL_SPARK_N),sparkVx=new Float32Array(TRAIL_SPARK_N),sparkVy=new Float32Array(TRAIL_SPARK_N),sparkLife=new Float32Array(TRAIL_SPARK_N),sparkCol=new Uint8Array(TRAIL_SPARK_N);
+ let sparkHead=0;
+ const RAINBOW_HEX=['#ff5e6c','#ff9a3c','#ffe04a','#5fd668','#42d4e8','#a864f0','#ff85c0'];
+ let trailDpr=1,trailLastX=-999,trailLastY=-999,trailCleared=true;
+
+ function resizeTrailCanvas(){
+  if(!trailCanvas)return;
+  trailDpr=Math.min(devicePixelRatio||1,1.5);
+  trailCanvas.width=Math.max(1,Math.round(innerWidth*trailDpr));
+  trailCanvas.height=Math.max(1,Math.round(innerHeight*trailDpr));
+ }
+
+ function pushTrailPoint(cx,cy,burstSparks=false){
+  if(!trailCtx)return;
+  const dx=cx-trailLastX,dy=cy-trailLastY;
+  if(!burstSparks&&dx*dx+dy*dy<36)return;
+  trailLastX=cx;trailLastY=cy;
+  trailX[trailHead]=cx;trailY[trailHead]=cy;trailLife[trailHead]=.34;
+  trailHead=(trailHead+1)%TRAIL_N;
+  trailActive=1;
+  const n=burstSparks?5:1;
+  for(let i=0;i<n;i++){
+   const a=Math.random()*6.283,s=burstSparks?(45+Math.random()*85):(18+Math.random()*42);
+   sparkX[sparkHead]=cx+(Math.random()-.5)*10;sparkY[sparkHead]=cy+(Math.random()-.5)*10;
+   sparkVx[sparkHead]=Math.cos(a)*s;sparkVy[sparkHead]=Math.sin(a)*s-20;
+   sparkLife[sparkHead]=.38+Math.random()*.22;
+   sparkCol[sparkHead]=(sparkHead+i)%RAINBOW_HEX.length;
+   sparkHead=(sparkHead+1)%TRAIL_SPARK_N;
+  }
+ }
+
+ function updateTrail(dt){
+  if(!trailCtx||dt<=0)return;
+  if(!trailActive){
+   if(!trailCleared){trailCtx.clearRect(0,0,trailCanvas.width,trailCanvas.height);trailCleared=true;}
+   return;
+  }
+  trailCleared=false;
+  trailCtx.setTransform(trailDpr,0,0,trailDpr,0,0);
+  trailCtx.clearRect(0,0,innerWidth,innerHeight);
+  let alive=0;
+  // Draw pastel rainbow ribbon segments from oldest to newest
+  trailCtx.lineCap='round';trailCtx.lineJoin='round';
+  let prevValid=false,px=0,py=0;
+  for(let k=0;k<TRAIL_N;k++){
+   const idx=(trailHead+k)%TRAIL_N;
+   const l=trailLife[idx]-dt;
+   trailLife[idx]=l>0?l:0;
+   if(l>0){
+    alive++;
+    const x=trailX[idx],y=trailY[idx],u=l/.34;
+    if(prevValid&&(x-px)*(x-px)+(y-py)*(y-py)<14400){
+     trailCtx.strokeStyle=RAINBOW_HEX[idx%RAINBOW_HEX.length];
+     trailCtx.globalAlpha=u*.62;
+     trailCtx.lineWidth=4+u*14;
+     trailCtx.beginPath();trailCtx.moveTo(px,py);trailCtx.lineTo(x,y);trailCtx.stroke();
+    }
+    px=x;py=y;prevValid=true;
+   }else{
+    prevValid=false;
+   }
+  }
+  // Draw twinkling comic 4-point sparkle stars
+  for(let i=0;i<TRAIL_SPARK_N;i++){
+   const l=sparkLife[i]-dt;
+   sparkLife[i]=l>0?l:0;
+   if(l<=0)continue;
+   alive++;
+   sparkX[i]+=sparkVx[i]*dt;sparkY[i]+=sparkVy[i]*dt;sparkVy[i]+=90*dt;
+   const u=M.clamp(l/.48,0,1),r=3.5+u*7.5,x=sparkX[i],y=sparkY[i];
+   trailCtx.globalAlpha=u*.92;
+   trailCtx.fillStyle=RAINBOW_HEX[sparkCol[i]];
+   trailCtx.strokeStyle='#2b1540';trailCtx.lineWidth=1.8;
+   trailCtx.beginPath();
+   trailCtx.moveTo(x,y-r);trailCtx.lineTo(x+r*.36,y-r*.36);
+   trailCtx.lineTo(x+r,y);trailCtx.lineTo(x+r*.36,y+r*.36);
+   trailCtx.lineTo(x,y+r);trailCtx.lineTo(x-r*.36,y+r*.36);
+   trailCtx.lineTo(x-r,y);trailCtx.lineTo(x-r*.36,y-r*.36);
+   trailCtx.closePath();trailCtx.fill();trailCtx.stroke();
+  }
+  trailCtx.globalAlpha=1;
+  if(!alive)trailActive=0;
+ }
+
+ // --- Floating Collectible 3D Space Stars along EVERY planet ---
+ const spaceStars=[];let starGroup=null,fallbackStarGeo=null,fallbackStarMat=null,fallbackOutlineMat=null,fallbackHaloMat=null;
+
+ function buildFallbackStarGeo(){
+  const shape=new T.Shape();
+  for(let i=0;i<10;i++){
+   const a=Math.PI/2+i*Math.PI/5,r=i%2?.19:.42;
+   if(i===0)shape.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+   else shape.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  shape.closePath();
+  const g=new T.ExtrudeGeometry(shape,{depth:.14,bevelEnabled:true,bevelThickness:.05,bevelSize:.045,bevelSegments:2});
+  g.center();return g;
+ }
+
+ function createFallbackStarMesh(colorHex){
+  if(!fallbackStarGeo){
+   fallbackStarGeo=buildFallbackStarGeo();
+   fallbackOutlineMat=new T.MeshBasicMaterial({color:0x2b1540,side:T.BackSide});
+   const cv=document.createElement('canvas');cv.width=cv.height=64;
+   const c=cv.getContext('2d'),gr=c.createRadialGradient(32,32,4,32,32,30);
+   gr.addColorStop(0,'rgba(255,244,160,.9)');gr.addColorStop(.5,'rgba(255,216,74,.35)');gr.addColorStop(1,'rgba(255,216,74,0)');
+   c.fillStyle=gr;c.fillRect(0,0,64,64);
+   const hMap=new T.CanvasTexture(cv);hMap.colorSpace=T.SRGBColorSpace;
+   fallbackHaloMat=new T.SpriteMaterial({map:hMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  }
+  const grp=new T.Group();
+  const mat=new T.MeshToonMaterial({color:colorHex,emissive:colorHex,emissiveIntensity:.22});
+  const body=new T.Mesh(fallbackStarGeo,mat);
+  const ink=new T.Mesh(fallbackStarGeo,fallbackOutlineMat);ink.scale.setScalar(1.16);
+  const halo=new T.Sprite(fallbackHaloMat);halo.scale.setScalar(1.35);
+  grp.add(halo,ink,body);
+  return grp;
+ }
+
+ const STAR_SCALE=.92;
+ function spawnSpaceStars(){
+  if(!world||!Number.isFinite(world.length))return;
+  starGroup=new T.Group();starGroup.name='Toplanabilir Uzay Yıldızları';scene.add(starGroup);
+  const maxX=Number.isFinite(world.maxX)?Math.min(world.maxX-6,world.length-12):Math.max(30,world.length-14);
+  const restMinX=Math.min(Math.max(Number.isFinite(world.minX)?world.minX+12:20,20.5),Math.max(18,maxX-12));
+  const restCount=14;
+  const totalCount=2+restCount;
+  const starColors=[0xffdc3e,0xffaa38,0x5ce8f2,0xff82b2,0x7ce868];
+  const baseZ=(M.planet==='jupiter'||M.planet==='venus')?.98:.12;
+
+  for(let i=0;i<totalCount;i++){
+   let x,lift;
+   if(i===0){
+    // Very first smiling Space Star right in front of Feza & Bilbo on EVERY planet's opening frame!
+    x=11.4;lift=1.2;
+   }else if(i===1){
+    // Inviting second star at a fun hop height right along the opening path!
+    x=15.2;lift=2.0;
+   }else{
+    const k=i-2,u=(k+.5)/restCount;
+    x=M.lerp(restMinX,maxX,u);
+    const pattern=k%4;
+    lift=pattern===0?1.2:pattern===1?2.05:pattern===2?1.45:2.35;
+   }
+   let y=groundAt(x)+lift;
+   // If there's a platform near this x, perch the star invitingly above the platform!
+   if(world.platforms){
+    for(const q of world.platforms){
+     if(Math.abs(x-q.x)<q.w*.55){y=Math.max(y,q.y+1.15);break;}
+    }
+   }
+   const colorHex=starColors[i%starColors.length];
+   const mesh=typeof M.toon?.makeStarCollectible==='function'?M.toon.makeStarCollectible(colorHex,{face:true,phase:i*.95}):createFallbackStarMesh(colorHex);
+   mesh.scale.setScalar(STAR_SCALE);
+   mesh.position.set(x,y,baseZ);
+   starGroup.add(mesh);
+   spaceStars.push({mesh,x,y,baseY:y,z:baseZ,phase:i*.95,collected:false,popTimer:0});
+  }
+ }
+
+ function updateSpaceStars(dt){
+  if(!spaceStars.length||dt<=0)return;
+  for(let i=0;i<spaceStars.length;i++){
+   const s=spaceStars[i];
+   if(s.collected){
+    if(s.popTimer>0){
+     s.popTimer=Math.max(0,s.popTimer-dt*4.2);
+     const k=1+(1-s.popTimer)*.8;
+     s.mesh.scale.setScalar(STAR_SCALE*s.popTimer*k);
+     s.mesh.position.y+=dt*2.4;
+     s.mesh.rotation.y+=dt*14;
+     if(s.popTimer<=0)s.mesh.visible=false;
+    }
+    continue;
+   }
+   // Only animate stars near camera view for silky iPad FPS
+   if(Math.abs(s.x-player.x)>28)continue;
+   const dpx=player.x-s.x,dpy=(player.y+1.0)-s.y,dpSq=dpx*dpx+dpy*dpy;
+   const ddx=dog.x-s.x,ddy=(dog.y+.7)-s.y,ddSq=ddx*ddx+ddy*ddy;
+   const nearDog=ddSq<dpSq;
+   const tx=nearDog?dog.x:player.x,ty=nearDog?(dog.y+.7):(player.y+1.0);
+   const distSq=nearDog?ddSq:dpSq;
+
+   // Magnetic pull when Feza or Bilbo gets close!
+   if(distSq<7.5){
+    const pull=M.clamp(1-Math.sqrt(distSq)/2.75,0,1);
+    const k=1-Math.exp(-(6+pull*14)*dt);
+    s.x+=(tx-s.x)*k;s.y+=(ty-s.y)*k;
+    s.mesh.rotation.y+=dt*(4+pull*10);
+    s.mesh.position.set(s.x,s.y,s.z);
+    s.mesh.scale.setScalar(STAR_SCALE*(1+pull*.28));
+   }else{
+    if(typeof s.mesh.userData?.updateStar==='function'){
+     s.mesh.position.set(s.x,s.baseY,s.z);
+     s.mesh.scale.setScalar(STAR_SCALE);
+     s.mesh.userData.updateStar(time);
+    }else{
+     const bob=Math.sin(time*2.9+s.phase)*.16;
+     s.y=s.baseY+bob;
+     s.mesh.position.set(s.x,s.y,s.z);
+     s.mesh.rotation.y+=dt*1.9;
+     s.mesh.rotation.z=Math.sin(time*2.1+s.phase)*.12;
+     s.mesh.scale.setScalar(STAR_SCALE*(1+.06*Math.sin(time*3.8+s.phase)));
+    }
+   }
+
+   // Collect!
+   if(distSq<1.18){
+    s.collected=true;s.popTimer=1;
+    M.burst(s.x,s.y,{count:18,spread:1.15,palette:'rainbow',vy:1.8,size:1.1});
+    M.sfx('star-pop');
+    M.screenShake(.05,.10);
+    M.progressBar.addStar(1);
+    state.celebrate=Math.max(state.celebrate,.38);
+    M.events.dispatchEvent(new CustomEvent('star-collected',{detail:{x:s.x,y:s.y}}));
+   }
+  }
+ }
+
+ function clearInput(){guide?.clearContact();keys.clear();discoveries?.pointer?.('cancel',hit,null);if(activities)activities.pointer('cancel',hit,null);for(const id of pointers.keys()){try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch(_){}}pointers.clear();activeWalk=null;steer=0;jumpWalkId=null;jumpHeld=false;jumpBuffer=0;isBoosting=false;$('jump-button').classList.remove('pressed','boosting');}
  function setPhase(p){
   phase=p;prev=renderSlot=lastDisplayTick=displayPeriod=0;resetPacingWindow();perfIdx=perfCount=0;perfT=0;partFrames=0;partMs.fill(0);
   $('hud').classList.toggle('hidden',p!=='play');
   $('pause').classList.toggle('hidden',p!=='pause');
   $('ending').classList.toggle('hidden',p!=='ending');
+  if(p==='ending')M.sfx('fanfare');
   if(p==='pause'||p==='ending')$(p).querySelector('.menu-card').scrollTop=0;
   M.audio?.setPaused(p==='pause');clearInput();
   if(p!=='play')actors?.resetGreeting?.();
@@ -71,19 +487,15 @@
   requestFrame();
  }
  let startedAt=0,disposed=false,photoAt=Infinity,hasPhoto=false,scheduledFrame=0,ready=false,graphicsLost=false,graphicsEpoch=0,familyPhotoHost=null;
- // The postcard is copied once, while the current WebGL frame is valid.
- // It lives only in this expedition and needs neither readPixels nor storage.
  M.keepPhoto=function(source){
-   if(disposed||graphicsLost||hasPhoto||!source?.width||!source.height)return;
-   const target=$('souvenir'),ctx=target.getContext('2d');if(!ctx)return;
-   const ratio=1.56,sw=Math.min(source.width,source.height*ratio),sh=sw/ratio;
-   target.width=Math.min(648,Math.round(sw));target.height=Math.round(target.width/ratio);
-   try{ctx.drawImage(source,(source.width-sw)/2,(source.height-sh)*.47,sw,sh,0,0,target.width,target.height);}catch(_){return;}
-   target.parentElement.hidden=false;hasPhoto=true;photoAt=Infinity;
+  if(disposed||graphicsLost||hasPhoto||!source?.width||!source.height)return;
+  const target=$('souvenir'),ctx=target.getContext('2d');if(!ctx)return;
+  const ratio=1.56,sw=Math.min(source.width,source.height*ratio),sh=sw/ratio;
+  target.width=Math.min(648,Math.round(sw));target.height=Math.round(target.width/ratio);
+  try{ctx.drawImage(source,(source.width-sw)/2,(source.height-sh)*.47,sw,sh,0,0,target.width,target.height);}catch(_){return;}
+  target.parentElement.hidden=false;hasPhoto=true;photoAt=Infinity;
  };
 
- // A child may fly home while the celebration is still framing the souvenir.
- // A WebGL backbuffer can clear between paints, so draw once before copying it.
  function createFamilyPhoto(){
   if(!['mars','neptune','jupiter','venus'].includes(M.planet)||typeof M.createFamilyPostcard!=='function'||typeof M.createFamilyPostcardHost!=='function')return;
   const postcard=M.createFamilyPostcard({scene,getActors:()=>actors,getRenderer:()=>renderer,getWorld:()=>world,onReady:()=>{}});
@@ -91,7 +503,6 @@
  }
  function prepareFamilyPhoto(){
   if(!familyPhotoHost||disposed)return Promise.resolve(false);
-  // A failed or interrupted warm readback must not hold the loader forever.
   return new Promise(resolve=>{let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(!!ok);},timer=setTimeout(()=>finish(false),1800);familyPhotoHost.prepare(renderer).then(finish,()=>finish(false));});
  }
  function captureScheduledPhoto(){
@@ -112,25 +523,37 @@
   if(disposed||graphicsLost)return false;
   renderer.render(scene,camera);M.keepPhoto(canvas);return hasPhoto;
  };
- function start(){setPhase('play');if(navigator.userActivation?.hasBeenActive)M.audio.start();startedAt=time;M.notify(M.destination.welcome,4);M.setHint('Ekranın sağına basılı tut. Birlikte keşfedelim!');canvas.focus();}
- M.shutdown=function(){if(disposed)return;disposed=true;cancelAnimationFrame(scheduledFrame);scheduledFrame=0;clearInput();guide?.dispose();actors?.dispose?.();planetDetails?.dispose();M.events.removeEventListener('activity-success',rewardDiscovery);familyPhotoHost?.dispose();try{activities?.dispose?.();}catch(e){console.warn('Keşif kaynakları bırakılırken',e);}M.audio.close();densityQuery?.removeEventListener('change',onDensityChange);if(renderer){renderer.dispose();renderer.forceContextLoss();}};
+ function start(){setPhase('play');if(navigator.userActivation?.hasBeenActive)M.audio.start();startedAt=time;syncProgressFromWorld();M.notify(M.destination.welcome,4);M.setHint('Ekranın sağına basılı tut. Birlikte keşfedelim!');canvas.focus();}
+ M.shutdown=function(){if(disposed)return;disposed=true;cancelAnimationFrame(scheduledFrame);scheduledFrame=0;clearInput();guide?.dispose();actors?.dispose?.();planetDetails?.dispose();if(fallbackStarGeo)fallbackStarGeo.dispose();if(fallbackOutlineMat)fallbackOutlineMat.dispose();if(fallbackHaloMat){fallbackHaloMat.map?.dispose();fallbackHaloMat.dispose();}M.events.removeEventListener('activity-success',rewardDiscovery);familyPhotoHost?.dispose();try{activities?.dispose?.();}catch(e){console.warn('Keşif kaynakları bırakılırken',e);}M.audio.close();densityQuery?.removeEventListener('change',onDensityChange);if(renderer){renderer.dispose();renderer.forceContextLoss();}};
  function reset(){M.shutdown();location.reload();}
- function pause(){if(disposed||graphicsLost)return;if(phase==='play')setPhase('pause');else if(phase==='pause')setPhase('play');}
- function jump(){if(disposed||phase!=='play'||graphicsLost)return;M.audio.start();if(player.locked){activities?.jump?.();return;}jumpBuffer=.20;jumpHeld=true;}
+ function pause(){if(disposed||graphicsLost)return;M.sfx('tap');if(phase==='play')setPhase('pause');else if(phase==='pause')setPhase('play');}
+ function jump(){
+  if(disposed||phase!=='play'||graphicsLost)return;
+  M.audio.start();
+  if(player.locked){activities?.jump?.();return;}
+  // Joyful mid-air double-hop / jetpack burst if already airborne!
+  if(!player.grounded&&coyote<=0&&airJumps>0){
+   airJumps=0;didDoubleJump=true;hopTrailTimer=.34;hopTrailClock=.08;player.vy=Math.max(player.vy,4.85);jumpHeld=true;learnedJump=true;
+   M.sfx('jetpack');
+   DOUBLE_HOP_BURST.z=(player.z||0)+.18;
+   M.burst(player.x,player.y+.3,DOUBLE_HOP_BURST);
+   if(dog.grounded&&Math.abs(dog.x-player.x)<6){dog.vy=5.2;dog.grounded=false;}
+   return;
+  }
+  jumpBuffer=.24;jumpHeld=true;
+ }
  function uiAction(id,fn){
   const button=$(id);let secondaryUntil=0;
-  // A child can pause with a second finger while the first still holds a part.
-  // Secondary touch pointers do not reliably produce compatibility clicks.
   if(id!=='jump-button')button.addEventListener('pointerdown',e=>{if(e.isPrimary){secondaryUntil=0;return;}if(e.pointerType!=='touch')return;e.preventDefault();e.stopPropagation();secondaryUntil=performance.now()+900;fn(e);});
   button.addEventListener(id==='jump-button'?'pointerdown':'click',e=>{e.preventDefault();e.stopPropagation();if(id!=='jump-button'&&e.detail!==0&&performance.now()<secondaryUntil)return;fn(e);});
  }
- uiAction('pause-button',pause);uiAction('resume',()=>setPhase('play'));uiAction('restart',reset);uiAction('again',reset);uiAction('home-button',M.dock);uiAction('pause-home',M.dock);uiAction('end-home',M.dock);
+ uiAction('pause-button',pause);uiAction('resume',()=>{M.sfx('tap');setPhase('play');});uiAction('restart',reset);uiAction('again',reset);uiAction('home-button',M.dock);uiAction('pause-home',M.dock);uiAction('end-home',M.dock);
  uiAction('jump-button',e=>{jump();jumpWalkId=e.pointerId;jumpWalkAt=performance.now();$('jump-button').classList.add('pressed');try{e.target.setPointerCapture(e.pointerId);}catch(_){};});
- // Keyboard and assistive switches activate buttons through click, without a pointer.
  $('jump-button').addEventListener('click',e=>{if(e.detail===0){jump();jumpHeld=false;}});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])$('jump-button').addEventListener(type,()=>{jumpHeld=false;jumpWalkId=null;if(activeWalk==='jump'){activeWalk=null;steer=0;}$('jump-button').classList.remove('pressed');});
- function soundToggle(){M.audio.setMuted(!M.muted);M.rememberPreference('muted',M.muted);updateSound();}function updateSound(){const toggle=$('sound-toggle');toggle.textContent=M.muted?'Kapalı':'Açık';toggle.setAttribute('aria-pressed',String(!M.muted));}
- uiAction('captions-toggle',()=>M.setCaptions(!M.captions));
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])$('jump-button').addEventListener(type,()=>{jumpHeld=false;jumpWalkId=null;if(activeWalk==='jump'){activeWalk=null;steer=0;}$('jump-button').classList.remove('pressed','boosting');isBoosting=false;});
+ function soundToggle(){M.audio.setMuted(!M.muted);M.rememberPreference('muted',M.muted);updateSound();if(!M.muted)M.sfx('tap');}
+ function updateSound(){const toggle=$('sound-toggle');toggle.textContent=M.muted?'Kapalı':'Açık';toggle.setAttribute('aria-pressed',String(!M.muted));}
+ uiAction('captions-toggle',()=>{M.sfx('tap');M.setCaptions(!M.captions);});
  uiAction('sound-toggle',soundToggle);updateSound();
 
  addEventListener('keydown',e=>{if(disposed||graphicsLost)return;
@@ -146,11 +569,39 @@
   if(!e.repeat&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code))M.audio.start();if(!e.repeat&&(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'))jump();if(!e.repeat&&e.code==='KeyE'){M.audio.start();if(!discoveries?.interact())activities?.interact();}keys.add(e.code);});
  addEventListener('keyup',e=>{keys.delete(e.code);if(['Space','ArrowUp','KeyW'].includes(e.code))jumpHeld=false;});
  function worldPoint(e){const r=canvas.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(ndc,camera);raycaster.ray.intersectPlane(plane,hit);return hit;}
- canvas.addEventListener('pointerdown',e=>{if(disposed||phase!=='play'||graphicsLost||e.button>0)return;e.preventDefault();M.audio.start();const p=worldPoint(e);guide?.noticeInput();const discovery=discoveries?.pointer?discoveries.pointer('down',p,e):discoveries?.touch(p);const activity=!discovery&&activities?.pointer('down',p,e);const teaching=!discovery&&!activity&&guide?.pointer('down',p);const used=discovery||activity||teaching;if(discovery||activity)guide?.feedback(p,e.pointerId);pointers.set(e.pointerId,{used,activity,discovery});try{canvas.setPointerCapture(e.pointerId);}catch(_){}if(!used&&activeWalk===null){activeWalk=e.pointerId;steer=p.x>=player.x?1:-1;}});
- canvas.addEventListener('pointermove',e=>{if(disposed||phase!=='play'||graphicsLost)return;const q=pointers.get(e.pointerId);if(!q)return;if(q.discovery||q.activity)guide?.moveContact(worldPoint(e),e.pointerId);if(q.discovery)discoveries?.pointer?.('move',worldPoint(e),e);else if(q.activity)activities?.pointer('move',worldPoint(e),e);else if(activeWalk===e.pointerId){const p=worldPoint(e),dx=p.x-player.x;steer=Math.abs(dx)<.3?0:Math.sign(dx);}});
- // Automatic help after a long pause: one gentle touch along the demo path, like a parent's finger.
+ canvas.addEventListener('pointerdown',e=>{
+  if(disposed||phase!=='play'||graphicsLost||e.button>0)return;
+  e.preventDefault();M.audio.start();
+  pushTrailPoint(e.clientX,e.clientY,true);
+  const p=worldPoint(e);guide?.noticeInput();
+  const discovery=discoveries?.pointer?discoveries.pointer('down',p,e):discoveries?.touch(p);
+  const activity=!discovery&&activities?.pointer('down',p,e);
+  const teaching=!discovery&&!activity&&guide?.pointer('down',p);
+  const greeted=!discovery&&!activity&&!teaching&&actors?.greet?.(p);
+  const used=discovery||activity||teaching||greeted;
+  if(discovery||activity)guide?.feedback(p,e.pointerId);
+  pointers.set(e.pointerId,{used,activity,discovery,startX:e.clientX,startY:e.clientY,startT:performance.now(),flicked:false});
+  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+  if(!used&&activeWalk===null){activeWalk=e.pointerId;steer=p.x>=player.x?1:-1;}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(disposed||phase!=='play'||graphicsLost)return;
+  const q=pointers.get(e.pointerId);if(!q)return;
+  pushTrailPoint(e.clientX,e.clientY,false);
+  if(q.discovery||q.activity)guide?.moveContact(worldPoint(e),e.pointerId);
+  if(q.discovery)discoveries?.pointer?.('move',worldPoint(e),e);
+  else if(q.activity)activities?.pointer('move',worldPoint(e),e);
+  else if(activeWalk===e.pointerId){
+   // Joyful quick upward flick anywhere on the canvas triggers a bouncy jump!
+   if(!q.flicked&&performance.now()-q.startT<280){
+    const dy=e.clientY-q.startY,dx=e.clientX-q.startX;
+    if(dy<-44&&Math.abs(dy)>Math.abs(dx)*1.15){q.flicked=true;jump();}
+   }
+   const p=worldPoint(e),dx=p.x-player.x;steer=Math.abs(dx)<.28?0:Math.sign(dx);
+  }
+ });
  function autoTouch(points){if(disposed||phase!=='play'||!points.length)return false;const e={pointerId:-77,pointerType:'touch',button:0,isPrimary:true,clientX:0,clientY:0,preventDefault(){},stopPropagation(){}},first=points[0],last=points[points.length-1];const d=discoveries?.pointer?discoveries.pointer('down',first,e):discoveries?.touch?.(first);const a=!d&&activities?.pointer('down',first,e);if(!d&&!a)return false;for(let i=1;i<points.length;i++){if(d)discoveries?.pointer?.('move',points[i],e);else activities.pointer('move',points[i],e);}if(d)discoveries?.pointer?.('up',last,e);else activities.pointer('up',last,e);return true;}
- function pointerEnd(e,type){const q=pointers.get(e.pointerId);if(q?.discovery||q?.activity)guide?.releaseContact(worldPoint(e),e.pointerId,type==='cancel');if(q?.discovery)discoveries?.pointer?.(type,worldPoint(e),e);else if(q?.activity)activities?.pointer(type,worldPoint(e),e);pointers.delete(e.pointerId);if(activeWalk===e.pointerId){activeWalk=null;steer=0;}}
+ function pointerEnd(e,type){const q=pointers.get(e.pointerId);if(q?.discovery||q?.activity)guide?.releaseContact(worldPoint(e),e.pointerId,type==='cancel');if(q?.discovery)discoveries?.pointer?.(type,worldPoint(e),e);else if(q?.activity)activities?.pointer(type,worldPoint(e),e);pointers.delete(e.pointerId);if(activeWalk===e.pointerId){activeWalk=null;steer=0;jumpHeld=false;}}
  canvas.addEventListener('pointerup',e=>pointerEnd(e,'up'));canvas.addEventListener('pointercancel',e=>pointerEnd(e,'cancel'));canvas.addEventListener('lostpointercapture',e=>{if(pointers.has(e.pointerId))pointerEnd(e,'cancel');});canvas.addEventListener('contextmenu',e=>e.preventDefault());
  addEventListener('blur',clearInput);document.addEventListener('visibilitychange',()=>{clearInput();prev=renderSlot=lastDisplayTick=displayPeriod=0;resetPacingWindow();if(!document.hidden)requestFrame();});addEventListener('resize',queueResize);
  function queueResize(){
@@ -166,8 +617,7 @@
   densityQuery.addEventListener('change',onDensityChange);
  }
  watchDisplayDensity();
- // The tablet budget is expressed in physical pixels, including larger iPad Pro screens.
- // DOM controls and the keepsake photo keep their own native resolutions.
+
  function resize(force=false){
   const width=Math.max(1,innerWidth),height=Math.max(1,innerHeight);
   const maxDensity=M.device.tablet?Math.min(TABLET_DENSITY_CAP,Math.sqrt(tabletPixels/(width*height))):1.75;
@@ -178,12 +628,12 @@
   viewportWidth=width;viewportHeight=height;
   resetPacingWindow();
   renderer.setDrawingBufferSize(width,height,dpr);
+  resizeTrailCanvas();
   camera.aspect=width/height;applyViewShift(width,height);camera.updateProjectionMatrix();
   particleMat.uniforms.uRatio.value=dpr;
   return true;
  }
- // A tablet may temporarily reclaim its graphics context when another app opens.
- // Keep the mission and both explorers still until their current view is back.
+
  function onGraphicsLost(event){
   event.preventDefault();
   if(disposed)return;
@@ -199,9 +649,7 @@
   if(!ready){location.reload();return;}
   const restoredEpoch=graphicsEpoch;
   resize(true);cameraUpdate(0);
-  // Let activity/photo context-restored listeners invalidate their former targets first.
   await Promise.resolve();if(disposed||restoredEpoch!==graphicsEpoch)return;
-  // The new context has no programs. Cover hidden activity materials before play resumes.
   try{await renderer.compileAsync(scene,camera);renderer.compile(points,camera,scene);}catch(e){console.warn('Yenilenen ışıklar hazırlanamadı',e);}
   if(disposed||restoredEpoch!==graphicsEpoch)return;
   guide?.prepare(renderer);
@@ -217,91 +665,186 @@
   if(phase==='play')canvas.focus({preventScroll:true});
   requestFrame();
  }
+
  function groundAt(x){return world.ground(M.clamp(x,1,world.length-1));}
- // A quick tap clears every 2.1 m optional ledge; holding adds a gentle extra float.
- // Analytic vertical integration keeps the arc consistent at 60, 120 and 200 Hz.
+
+ // Snappy, joyful, bouncy low-gravity movement with coyote time, double-hop, & jetpack flutter!
  function physics(dt){
   workshop.life=Math.max(0,workshop.life-dt);
   const input=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)||steer;
-  jumpBuffer=Math.max(0,jumpBuffer-dt);coyote=player.grounded?.17:Math.max(0,coyote-dt);
+  jumpBuffer=Math.max(0,jumpBuffer-dt);
+  coyote=player.grounded?.22:Math.max(0,coyote-dt);
+  let boostingNow=false;
+
   if(!player.locked){
-   const ice=world.isIce&&world.isIce(player.x),speed=ice?4.9:4.25;
+   const ice=world.isIce&&world.isIce(player.x),speed=ice?5.35:4.75;
    const parked=workshop.life>0&&!input&&player.grounded;
-   const walking=parked?M.clamp((workshop.x-player.x)*4,-2.75,2.75):input*speed;
-   player.vx=M.damp(player.vx,walking,player.grounded?(ice&&!parked?3.4:14):4.5,dt);
+   const walking=parked?M.clamp((workshop.x-player.x)*4.5,-2.9,2.9):input*speed;
+   // Crisp snappy response on ground, lively control in air!
+   player.vx=M.damp(player.vx,walking,player.grounded?(ice&&!parked?5.2:18):7.5,dt);
    if(input)player.facing=input>0?1:-1;else if(parked)player.facing=Math.abs(workshop.x-player.x)>.05?Math.sign(workshop.x-player.x):workshop.facing;
-   if(jumpBuffer>0&&coyote>0){player.vy=6.1;player.grounded=false;jumpBuffer=coyote=0;learnedJump=true;M.sfx('jump');}
-   const wasY=player.y,wasGrounded=player.grounded;player.x=M.clamp(player.x+player.vx*dt,2,world.length-3);const gravity=player.vy>0&&!jumpHeld?6.2:5.3;player.y+=player.vy*dt-.5*gravity*dt*dt;player.vy-=gravity*dt;
+
+   if(jumpBuffer>0&&coyote>0){
+    player.vy=6.35;player.grounded=false;jumpBuffer=coyote=0;airJumps=1;jetFuel=.52;learnedJump=true;
+    M.sfx('jump');
+    M.puff(player.x,player.y,-player.facing);
+   }
+
+   // Brief pastel rainbow sparkle mini-trail after a double-hop!
+   if(!player.grounded&&hopTrailTimer>0){
+    hopTrailTimer=Math.max(0,hopTrailTimer-dt);
+    hopTrailClock+=dt;
+    if(hopTrailClock>=.095){
+     hopTrailClock=0;
+     SPARKLE_TRAIL_OPTS.z=(player.z||0)+.18;
+     M.burst(player.x-player.facing*.18,player.y+.38,SPARKLE_TRAIL_OPTS);
+    }
+   }
+
+   // Gentle jetpack-flutter hover while holding jump in mid-air
+   if(!player.grounded&&jumpHeld&&jetFuel>0&&player.vy<1.6){
+    boostingNow=true;
+    jetFuel=Math.max(0,jetFuel-dt);
+    player.vy+=3.75*dt;
+    jetPuffClock+=dt;
+    if(jetPuffClock>=.085){
+     jetPuffClock=0;
+     SPARKLE_TRAIL_OPTS.z=(player.z||0)+.18;
+     M.burst(player.x-player.facing*.22,player.y+.42,SPARKLE_TRAIL_OPTS);
+    }
+   }else{
+    jetPuffClock=0;
+   }
+
+   const wasY=player.y,wasGrounded=player.grounded;
+   player.x=M.clamp(player.x+player.vx*dt,2,world.length-3);
+   const gravity=player.vy>0&&!jumpHeld?6.4:5.0;
+   player.y+=player.vy*dt-.5*gravity*dt*dt;player.vy-=gravity*dt;
    let floor=groundAt(player.x);
-   if(player.vy<=0&&world.platforms)for(const q of world.platforms){if(Math.abs(player.x-q.x)<q.w*.5+.18&&wasY>=q.y-.015&&player.y<=q.y)floor=Math.max(floor,q.y);}
-   if(player.vy<=0&&(player.y<=floor||(wasGrounded&&Math.abs(wasY-floor)<.28))){const falling=player.vy;if(!player.grounded&&falling<-2.1){landedAt=time;M.sfx('land');}player.y=floor;player.vy=0;player.grounded=true;}else player.grounded=false;
-   player.mode=!player.grounded?'jump':Math.abs(player.vx)>.18?'walk':'idle';
+   if(player.vy<=0&&world.platforms)for(const q of world.platforms){if(Math.abs(player.x-q.x)<q.w*.5+.20&&wasY>=q.y-.015&&player.y<=q.y)floor=Math.max(floor,q.y);}
+   if(player.vy<=0&&(player.y<=floor||(wasGrounded&&Math.abs(wasY-floor)<.28))){
+    const falling=player.vy;
+    if(!player.grounded&&falling<-1.8){
+     landedAt=time;M.sfx('land');M.puff(player.x,floor,0);
+     if(didDoubleJump){
+      LAND_STAR_SHOWER.z=(player.z||0)+.32;
+      M.burst(player.x,floor+.52,LAND_STAR_SHOWER);
+      state.celebrate=Math.max(state.celebrate,.32);
+     }
+     if(falling<-4.6)M.screenShake(.07,.12);
+    }
+    player.y=floor;player.vy=0;player.grounded=true;airJumps=1;jetFuel=.52;didDoubleJump=false;hopTrailTimer=0;
+   }else player.grounded=false;
+
+   // Periodic tiny comic dust puffs when running energetically on planets without footprints
+   if(player.grounded&&Math.abs(player.vx)>2.2){
+    runPuffClock+=dt;
+    if(runPuffClock>=.28){runPuffClock=0;if(!footprints)M.puff(player.x-player.facing*.18,player.y,-player.facing);}
+   }else runPuffClock=0;
+
+   player.mode=!player.grounded?'jump':Math.abs(player.vx)>.16?'walk':'idle';
   }
+
+  if(boostingNow!==isBoosting){
+   isBoosting=boostingNow;
+   $('jump-button').classList.toggle('boosting',isBoosting);
+  }
+
   if(!dog.locked){
    const parked=workshop.life>0&&Number.isFinite(workshop.dogX);
-   let target=parked?workshop.dogX:Number.isFinite(dog.activityTargetX)?dog.activityTargetX:player.x-player.facing*2.2,stopRadius=parked?.12:.6;
+   let target=parked?workshop.dogX:Number.isFinite(dog.activityTargetX)?dog.activityTargetX:player.x-player.facing*2.15,stopRadius=parked?.12:.55;
    if(!Number.isFinite(dog.activityTargetX)&&player.grounded&&world.platforms)for(const q of world.platforms){if(Math.abs(player.x-q.x)<q.w*.5&&Math.abs(player.y-q.y)<.12&&dog.y>q.y-.22){target=M.clamp(target,q.x-q.w*.5+.65,q.x+q.w*.5-.65);stopRadius=.12;break;}}
    const dx=target-dog.x,doing=Number.isFinite(dog.activityTargetX)&&Math.abs(dx)<.55;
-   dog.vx=M.damp(dog.vx,Math.abs(dx)>stopRadius?M.clamp(dx*2.2,-6.2,6.2):0,8,dt);dog.x=M.clamp(dog.x+dog.vx*dt,1,world.length-1);if(Math.abs(dog.vx)>.1)dog.facing=Math.sign(dog.vx);if(parked&&Math.abs(dx)<.3&&Math.abs(dog.vx)<.4)dog.facing=workshop.facing;
-   let floor=groundAt(dog.x);const oldDogY=dog.y;if(player.vy>3&&dog.grounded&&!doing&&Math.abs(dx)<5){dog.vy=5.45;dog.grounded=false;}dog.y+=dog.vy*dt-.5*5.3*dt*dt;dog.vy-=5.3*dt;if(dog.vy<=0&&world.platforms)for(const q of world.platforms){if(Math.abs(dog.x-q.x)<q.w*.5+.12&&oldDogY>=q.y-.015&&dog.y<=q.y)floor=Math.max(floor,q.y);}if(dog.vy<=0&&dog.y<=floor){dog.y=floor;dog.vy=0;dog.grounded=true;}else dog.grounded=false;
+   dog.vx=M.damp(dog.vx,Math.abs(dx)>stopRadius?M.clamp(dx*2.5,-6.6,6.6):0,9.5,dt);dog.x=M.clamp(dog.x+dog.vx*dt,1,world.length-1);if(Math.abs(dog.vx)>.1)dog.facing=Math.sign(dog.vx);if(parked&&Math.abs(dx)<.3&&Math.abs(dog.vx)<.4)dog.facing=workshop.facing;
+   let floor=groundAt(dog.x);const oldDogY=dog.y;if(player.vy>3&&dog.grounded&&!doing&&Math.abs(dx)<5.5){dog.vy=5.65;dog.grounded=false;}dog.y+=dog.vy*dt-.5*5.1*dt*dt;dog.vy-=5.1*dt;if(dog.vy<=0&&world.platforms)for(const q of world.platforms){if(Math.abs(dog.x-q.x)<q.w*.5+.14&&oldDogY>=q.y-.015&&dog.y<=q.y)floor=Math.max(floor,q.y);}if(dog.vy<=0&&dog.y<=floor){dog.y=floor;dog.vy=0;dog.grounded=true;}else dog.grounded=false;
    dog.mode=doing?(dog.activityMode||'dig'):!dog.grounded?'jump':Math.abs(dog.vx)>.2?'walk':'idle';
   }
  }
- // The walking bypass passes in front of the thin overhanging hop ledges.
- // A jump moves back over the actual cap before landing; x/y physics stay exact.
+
  function pathDepth(dt){
   if(!world.platforms)return;
   for(const a of pathActors){if(a.locked)continue;let under=false,supported=false;for(const q of world.platforms){const dx=Math.abs(a.x-q.x);if(dx<q.w*.5+.18&&a.y>=q.y-.08&&a.y<q.y+.3)supported=true;if(dx<q.w*.5+2.1&&a.y<q.y-.16)under=true;}
-   // The two moon outposts have working benches behind a clear front walkway.
    const frontWalk=M.planet==='jupiter'||M.planet==='venus',baseDepth=frontWalk?(a===dog?1.05:.95):(a===dog?.3:0);
    const target=workshop.life>0?workshop.z:under&&!supported?Math.max(1.15,baseDepth):baseDepth;a.z=M.damp(a.z??baseDepth,target,13,dt);
   }
  }
- function particlesUpdate(dt){if(!points.visible||dt<=0)return;let active=0;for(let i=0;i<particles.length;i++){const p=particles[i];p.life=Math.max(0,p.life-dt);if(p.life){active++;p.vy-=1.1*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;particlePos[i*3]=p.x;particlePos[i*3+1]=p.y;particlePos[i*3+2]=p.z;const a=p.life/p.max;particleCol[i*3]=p.r*a;particleCol[i*3+1]=p.g*a;particleCol[i*3+2]=p.b*a;particleSizes[i]=p.size*Math.min(1,a*4)*Math.min(1,(1-a)*10);}else particleSizes[i]=0;}points.visible=active>0;if(!active)return;particleGeo.attributes.position.needsUpdate=true;particleGeo.attributes.color.needsUpdate=true;particleGeo.attributes.aSize.needsUpdate=true;}
- // Portrait iPad: the walking view is zoomed in so the children stay large. Planet-specific
- // camera requests keep their tuned zoom; activity framing still fits the game's width.
+
+ function particlesUpdate(dt){
+  if(!points.visible||dt<=0)return;
+  let active=0;
+  for(let i=0;i<PARTICLE_MAX;i++){
+   const p=particles[i];
+   if(p.life<=0){particleSizes[i]=0;continue;}
+   p.life=Math.max(0,p.life-dt);
+   if(p.life>0){
+    active++;
+    p.vy-=p.grav*dt;
+    if(p.drag>0){const damp=Math.exp(-p.drag*dt);p.vx*=damp;p.vy*=damp;}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+    particlePos[i*3]=p.x;particlePos[i*3+1]=p.y;particlePos[i*3+2]=p.z;
+    const a=p.life/p.max;
+    particleCol[i*3]=p.r;particleCol[i*3+1]=p.g;particleCol[i*3+2]=p.b;
+    const grow=p.shape===1?(1+(1-a)*.85):1;
+    particleSizes[i]=p.size*grow*Math.min(1,a*3.6)*Math.min(1,(1-a)*12+.2);
+    particleShapes[i]=p.shape;
+   }else particleSizes[i]=0;
+  }
+  points.visible=active>0;
+  if(!active)return;
+  particleGeo.attributes.position.needsUpdate=true;
+  particleGeo.attributes.color.needsUpdate=true;
+  particleGeo.attributes.aSize.needsUpdate=true;
+  particleGeo.attributes.aShape.needsUpdate=true;
+ }
+
  const PORTRAIT_ZOOM=1.38;
- // Portrait screens are tall: a small lens shift lowers the ground line so the sky and
- // the activity get the room, instead of a wide empty strip of ground under the explorers.
  const PORTRAIT_LIFT=.1;
  function applyViewShift(width,height){if(width<height)camera.setViewOffset(width,height,0,-Math.round(height*PORTRAIT_LIFT),width,height);else if(camera.view&&camera.view.enabled)camera.clearViewOffset();}
- // Shared, allocation-free visibility test for planet scripts: skip animating props that are
- // off-screen. x range on the walking plane (z≈0); margin in metres covers depth and motion.
+
  M.inView=function(minX,maxX=minX,margin=3){
   const half=camera.position.z*Math.tan(camera.fov*Math.PI/360)*camera.aspect/Math.max(.2,camera.zoom);
   return maxX>=camera.position.x-half-margin&&minX<=camera.position.x+half+margin;
  };
- // Usable width (metres on the walking plane) of the view at zoom 1, keeping 5% clear each side.
  function viewWidth(portrait){return 2*(portrait?28:16)*Math.tan(camera.fov*Math.PI/360)*(innerWidth/innerHeight)*.9;}
+
  function cameraUpdate(dt){
   const portrait=innerWidth<innerHeight;
-  let tx=portrait?M.clamp((player.x+dog.x)*.5+player.facing*.95,player.x-2,player.x+2):player.x+2+M.clamp(player.vx*.5,-1.5,1.5),ty=groundAt(player.x)+2.2+Math.max(0,player.y-groundAt(player.x))*.28;
+  let tx=portrait?M.clamp((player.x+dog.x)*.5+player.facing*.95,player.x-2,player.x+2):player.x+2+M.clamp(player.vx*.48,-1.5,1.5),ty=groundAt(player.x)+2.2+Math.max(0,player.y-groundAt(player.x))*.28;
   const walkIntent=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0)+(activeWalk!==null?steer:0);
-  const rq=M.cameraRequest;if(rq.life>0){rq.life-=dt;tx=M.lerp(tx,rq.x,M.clamp(rq.weight,0,1));ty=M.lerp(ty,rq.y,M.clamp(rq.weight,0,1));cameraZoom=M.damp(cameraZoom,rq.zoom,3,dt);}
+  const rq=M.cameraRequest;if(rq.life>0){rq.life-=dt;tx=M.lerp(tx,rq.x,M.clamp(rq.weight,0,1));ty=M.lerp(ty,rq.y,M.clamp(rq.weight,0,1));cameraZoom=M.damp(cameraZoom,rq.zoom,3.2,dt);}
   else{
    let walkZoom=portrait?PORTRAIT_ZOOM:1;
-   // Standing still by a game the planet does not frame itself: keep the real object to touch
-   // and its goal in view together with Feza. A small pan first, then at most a gentle zoom-out;
-   // a game farther away than that is left alone. Walking always has the camera to itself.
    const focus=phase==='play'&&!player.locked&&walkIntent===0&&Math.abs(player.vx)<.6?guide?.focus?.():null;
    if(focus){
     const minX=Math.min(player.x-1.3,dog.x-1.1,focus.from.x-.85,focus.to.x-.85),maxX=Math.max(player.x+1.3,dog.x+1.1,focus.from.x+.85,focus.to.x+.85);
     const usable=viewWidth(portrait),zoom=Math.min(walkZoom,usable/(maxX-minX));
     if(zoom>=walkZoom*.74){walkZoom=zoom;const half=usable/zoom*.5;tx=M.clamp(tx,maxX-half,minX+half);}
    }
-   cameraZoom=M.damp(cameraZoom,walkZoom,3,dt);
+   cameraZoom=M.damp(cameraZoom,walkZoom,3.2,dt);
   }
   if(phase==='play'&&!player.locked&&walkIntent*player.vx>.01)tx=walkIntent>0?Math.max(tx,cameraX):Math.min(tx,cameraX);
-  // Feza herself never leaves the picture while she walks freely, whatever a planet frames.
   if(phase==='play'&&!player.locked){const half=viewWidth(portrait)/Math.max(.2,cameraZoom)*.5;tx=M.clamp(tx,player.x-half,player.x+half);}
-  cameraX=M.damp(cameraX,tx,3.5,dt);cameraY=M.damp(cameraY,ty,3.6,dt);camera.position.set(cameraX,cameraY+2.8,portrait?28:16);if(Math.abs(camera.zoom-cameraZoom)>.00001){camera.zoom=cameraZoom;camera.updateProjectionMatrix();}camera.lookAt(cameraX,cameraY,0);
+  cameraX=M.damp(cameraX,tx,4.2,dt);cameraY=M.damp(cameraY,ty,4.2,dt);
+
+  // Subtle playful spring micro-bounce offset
+  let sx=0,sy=0;
+  if(shakeTimer>0&&dt>0){
+   shakeTimer=Math.max(0,shakeTimer-dt);
+   const decay=shakeTimer/Math.max(.001,shakeDuration);
+   const amp=shakeStrength*decay*decay;
+   shakePhase+=dt*42;
+   sx=Math.sin(shakePhase)*amp;
+   sy=Math.cos(shakePhase*1.3)*amp;
+  }
+
+  camera.position.set(cameraX+sx,cameraY+2.8+sy,portrait?28:16);
+  if(Math.abs(camera.zoom-cameraZoom)>.00001){camera.zoom=cameraZoom;camera.updateProjectionMatrix();}
+  camera.lookAt(cameraX+sx*.4,cameraY+sy*.4,0);
  }
+
  let showFirstSteps=M.device.tablet||matchMedia('(pointer:coarse)').matches;
  const walkGuide=$('walk-guide'),walkGuidePoint=new T.Vector3();
  let learnedWalk=false,walkStartX=NaN,walkGuideX=NaN,walkGuideY=NaN;
- // The "hold here" finger presses on the walkway itself, just right of Feza at her feet
- // line: a press there really walks her, and it never covers a game object, the sky props
- // or the jump button. Only a transform changes, and only when it moves a pixel.
  function placeWalkGuide(){
   if(walkGuide.hidden)return;
   const portrait=innerWidth<innerHeight;
@@ -311,44 +854,41 @@
   if(x===walkGuideX&&y===walkGuideY)return;
   walkGuideX=x;walkGuideY=y;walkGuide.style.transform='translate('+x+'px,'+y+'px) translate(-30.6%,-27.9%)';
  }
+
  let hintClock=0,zoneLast='',learnedJump=false,jumpPrompt=false;
  const obsoleteSpokenHints=new Set(['robot','ringsScout','windRide','windChoice','observatory']);
  const welcomeCue=M.destination.welcomeCue||(M.planet==='mars'?'arrival':M.planet==='saturn'?'ringsHello':'windHello');
  function narratorCue(activity){
-   // A richer expedition owns its current physical instruction; old coordinates
-   // must not announce the wrong game after the route has been extended.
-   if(typeof activity.cue==='string')return activity.cue;
-   const x=player.x,entry=time-startedAt<7||(x<12&&!M.audio.hasSpoken(welcomeCue));
-   if(M.planet!=='mars'&&x<12&&!learnedWalk){
-     return entry?welcomeCue:'walk';
-   }
-   if(M.planet==='saturn'){
-     if(entry&&x<22)return 'ringsHello';
-     if(!activity.tasks[0]&&Math.abs(x-34)<9)return 'ringsHarp';
-     if(!activity.tasks[1]&&Math.abs(x-88)<10)return 'ringsScout';
-     if(activity.tasks[0]&&activity.tasks[1]&&!activity.finished&&Math.abs(x-132)<9)return 'ringsPhoto';
-     return '';
-   }
-   if(M.planet==='neptune'){
-     if(entry&&x<22)return 'windHello';
-     if(activity.ride==='choice')return 'windChoice';
-     if(!activity.tasks[0]&&x>19&&x<42)return 'windGarden';
-     if(!activity.tasks[1]&&activity.ride==='ready'&&Math.abs(x-64)<9)return 'windRide';
-     return '';
-   }
-   if(activity.finished)return 'finale';
-   if(entry&&x<26)return 'arrival';
-   if(x<18)return 'walk';
-   if(x<55)return 'jump';
-   if(Math.abs(x-70)<17&&activity.robot==='search')return M.audio.hasSpoken('radar')?'dig':'radar';
-   if(Math.abs(x-182)<17)return activity.rover==='build'?'build':activity.rover==='ready'?'drive':'';
-   if(Math.abs(x-300)<17)return 'slide';
-   if(x>430&&activity.tasks.every(Boolean))return 'observatory';
+  if(typeof activity.cue==='string')return activity.cue;
+  const x=player.x,entry=time-startedAt<7||(x<12&&!M.audio.hasSpoken(welcomeCue));
+  if(M.planet!=='mars'&&x<12&&!learnedWalk){return entry?welcomeCue:'walk';}
+  if(M.planet==='saturn'){
+   if(entry&&x<22)return 'ringsHello';
+   if(!activity.tasks[0]&&Math.abs(x-34)<9)return 'ringsHarp';
+   if(!activity.tasks[1]&&Math.abs(x-88)<10)return 'ringsScout';
+   if(activity.tasks[0]&&activity.tasks[1]&&!activity.finished&&Math.abs(x-132)<9)return 'ringsPhoto';
    return '';
+  }
+  if(M.planet==='neptune'){
+   if(entry&&x<22)return 'windHello';
+   if(activity.ride==='choice')return 'windChoice';
+   if(!activity.tasks[0]&&x>19&&x<42)return 'windGarden';
+   if(!activity.tasks[1]&&activity.ride==='ready'&&Math.abs(x-64)<9)return 'windRide';
+   return '';
+  }
+  if(activity.finished)return 'finale';
+  if(entry&&x<26)return 'arrival';
+  if(x<18)return 'walk';
+  if(x<55)return 'jump';
+  if(Math.abs(x-70)<17&&activity.robot==='search')return M.audio.hasSpoken('radar')?'dig':'radar';
+  if(Math.abs(x-182)<17)return activity.rover==='build'?'build':activity.rover==='ready'?'drive':'';
+  if(Math.abs(x-300)<17)return 'slide';
+  if(x>430&&activity.tasks.every(Boolean))return 'observatory';
+  return '';
  }
+
  function update(dt){
   if(phase==='play')time+=dt;
-  // A child holding the big jump button in the bottom-right corner wants to go right: jump once, then walk.
   if(phase==='play'&&jumpWalkId!==null&&activeWalk===null&&performance.now()-jumpWalkAt>350){activeWalk='jump';steer=1;}
   if(phase==='play'){
    const n=Math.max(1,Math.ceil(dt/.012));for(let i=0;i<n;i++)physics(dt/n);
@@ -362,7 +902,6 @@
      if(walkGuide.hidden!==shouldHide)walkGuide.hidden=shouldHide;
     }
    }else{
-    // After a finished game, a still child sees the same "hold right" picture again.
     const wantWalk=!!guide?.state?.().walkHint;
     if(walkGuide.hidden===wantWalk)walkGuide.hidden=!wantWalk;
    }
@@ -370,26 +909,21 @@
    const spokenCue=narratorCue(activityState);M.audio.setCue(obsoleteSpokenHints.has(spokenCue)?'':spokenCue);M.audio.update();
    const zone=world.zone?world.zone(player.x):M.destination.label;if(zone!==zoneLast){$('zone-name').textContent=({kamp:'İniş kampı',kanyon:'Kızıl kanyon',kumlar:'Rüzgâr vadisi',buz:'Mavi buz mağarası',geçit:'Kanyon geçidi',gözlemevi:'Yıldız gözlemevi'})[zone]||zone;zoneLast=zone;}
    hintClock+=dt;if(M.planet==='mars'&&hintClock>3){hintClock=0;if(player.x<30)M.setHint(player.x<15?'Sağa doğru basılı tut. Bilbo peşinden gelir!':'Büyük oka dokun: Mars’ta daha yükseğe zıpla!');}
-   if(!endingShown&&activityState.finished){endingShown=true;endingDuration=Number.isFinite(activityState.endingDelay)?M.clamp(activityState.endingDelay,2,16):(M.planet==='mars'?7:M.planet==='neptune'?6.8:3.5);endingDelay=endingDuration;if(!hasPhoto)photoAt=time+(Number.isFinite(activityState.endingPhotoDelay)?M.clamp(activityState.endingPhotoDelay,.5,endingDuration-.2):(M.planet==='mars'?1.65:1.9));}if(endingDelay>0){
-     if(M.planet==='neptune'&&!activityState.finaleComplete){
-       // Open the framing with the rising balloon so the children and the
-       // unfurling pennant stay in the same shot.
-       const u=1-endingDelay/endingDuration,lift=u*u*(3-2*u);
-       M.setCameraTarget((player.x+world.finaleX)*.5,groundAt(world.finaleX)+2.8+3.1*lift,1-.30*lift,.93);
-     }
-     endingDelay=Math.max(0,endingDelay-dt);
+   progressSyncClock+=dt;if(progressSyncClock>=.35){progressSyncClock=0;syncProgressFromWorld();}
+   if(!endingShown&&activityState.finished){endingShown=true;syncProgressFromWorld();endingDuration=Number.isFinite(activityState.endingDelay)?M.clamp(activityState.endingDelay,2,16):(M.planet==='mars'?7:M.planet==='neptune'?6.8:3.5);endingDelay=endingDuration;if(!hasPhoto)photoAt=time+(Number.isFinite(activityState.endingPhotoDelay)?M.clamp(activityState.endingPhotoDelay,.5,endingDuration-.2):(M.planet==='mars'?1.65:1.9));}if(endingDelay>0){
+    if(M.planet==='neptune'&&!activityState.finaleComplete){
+     const u=1-endingDelay/endingDuration,lift=u*u*(3-2*u);
+     M.setCameraTarget((player.x+world.finaleX)*.5,groundAt(world.finaleX)+2.8+3.1*lift,1-.30*lift,.93);
+    }
+    endingDelay=Math.max(0,endingDelay-dt);
    }
    maybeShowEnding();
   }
   const animDt=phase==='play'?dt:0;
-  let pt=perfParts?performance.now():0;world.update(animDt,time,state);planetDetails?.update(animDt,time);if(perfParts){const n=performance.now();partMs[1]+=n-pt;pt=n;}player.wind=dog.wind=world.weather?world.weather.intensity:0;M.audio.setWeather(player.wind);actors.feza.root.position.set(player.x,player.y,player.z||0);actors.bilbo.root.position.set(dog.x,dog.y,dog.z??.3);actors.update(animDt,time,state);if(perfParts){const n=performance.now();partMs[2]+=n-pt;pt=n;}activities.afterActors?.();if(footprints)footprints.update(animDt,time,state);particlesUpdate(animDt);cameraUpdate(animDt);if(phase==='play'){if(perfParts)pt=performance.now();guide?.update(animDt,time);if(perfParts)partMs[3]+=performance.now()-pt;if(!showFirstSteps){const hideWalk=endingShown||!guide?.state().walkHint;if(walkGuide.hidden!==hideWalk)walkGuide.hidden=hideWalk;}placeWalkGuide();}
+  let pt=perfParts?performance.now():0;world.update(animDt,time,state);planetDetails?.update(animDt,time);if(perfParts){const n=performance.now();partMs[1]+=n-pt;pt=n;}player.wind=dog.wind=world.weather?world.weather.intensity:0;M.audio.setWeather(player.wind);actors.feza.root.position.set(player.x,player.y,player.z||0);actors.bilbo.root.position.set(dog.x,dog.y,dog.z??.3);actors.update(animDt,time,state);if(perfParts){const n=performance.now();partMs[2]+=n-pt;pt=n;}activities.afterActors?.();if(footprints)footprints.update(animDt,time,state);updateSpaceStars(animDt);particlesUpdate(animDt);updateTrail(animDt);cameraUpdate(animDt);if(phase==='play'){if(perfParts)pt=performance.now();guide?.update(animDt,time);if(perfParts)partMs[3]+=performance.now()-pt;if(!showFirstSteps){const hideWalk=endingShown||!guide?.state().walkHint;if(walkGuide.hidden!==hideWalk)walkGuide.hidden=hideWalk;}placeWalkGuide();}
  }
- function resetPacingWindow(){
-  windowTime=0;windowFrames=0;lateFrames=0;timelyFrames=0;slowWindows=0;
- }
- // Two consecutive slow windows can lower just the 3D pixel workload. A lone
- // hitch, a resize or an OS-limited 30 Hz callback must not soften the picture.
- // Keep this budget for the rest of the visit to avoid repeated reallocations.
+
+ function resetPacingWindow(){windowTime=0;windowFrames=0;lateFrames=0;timelyFrames=0;slowWindows=0;}
  function checkTabletPacing(elapsed){
   const minimumPixels=1020000;
   if(tabletPixels<=minimumPixels||time-startedAt<2)return;
@@ -404,22 +938,14 @@
   if(slowWindows<2)return;
   slowWindows=0;
   const currentPixels=canvas.width*canvas.height;
-  // Above the former budget, return to it in one step; below it, soften gently.
   const nextBudget=currentPixels>TABLET_SAFE_PIXELS*1.1?TABLET_SAFE_PIXELS:Math.max(minimumPixels,Math.round(Math.min(tabletPixels,currentPixels)*.84));
-  if(currentPixels>nextBudget*1.025){
-   tabletPixels=nextBudget;resizeNeeded=true;
-  }
+  if(currentPixels>nextBudget*1.025){tabletPixels=nextBudget;resizeNeeded=true;}
  }
- function requestFrame(){
-  if(ready&&!scheduledFrame&&!disposed&&!graphicsLost&&!document.hidden)scheduledFrame=requestAnimationFrame(frame);
- }
+ function requestFrame(){if(ready&&!scheduledFrame&&!disposed&&!graphicsLost&&!document.hidden)scheduledFrame=requestAnimationFrame(frame);}
  function frame(stamp){
   scheduledFrame=0;
   if(disposed||graphicsLost||document.hidden){prev=renderSlot=lastDisplayTick=displayPeriod=0;return;}
-  if(phase!=='play'){
-   if(resizeNeeded&&resize()){cameraUpdate(0);renderer.render(scene,camera);}
-   return;
-  }
+  if(phase!=='play'){if(resizeNeeded&&resize()){cameraUpdate(0);renderer.render(scene,camera);}return;}
   requestFrame();
   if(M.device.frameRate){
    const period=1000/M.device.frameRate;
@@ -427,24 +953,16 @@
    lastDisplayTick=stamp;
    if(displayDelta>0&&displayDelta<100)displayPeriod=displayPeriod?displayPeriod+(displayDelta-displayPeriod)*.08:displayDelta;
    const ticksPerFrame=Math.round(period/displayDelta);
-   // Safari can round a 60 Hz clock to uneven 13–19 ms callbacks. When the
-   // display itself is already near or below the cap, draw every offered frame.
-   // Keep the averaged display clock separate from the simulation/render clock.
-   if(displayPeriod>=period-.8){
-    renderSlot=stamp+period;
-   }else{
-   // Follow the display clock at 60/120/180/240 Hz. A separate ideal clock
-   // occasionally fits two or four ticks into a frame on a 179.8 Hz panel.
-   if(ticksPerFrame>=1&&ticksPerFrame<=4&&Math.abs(displayDelta*ticksPerFrame-period)<.34){
-    if(prev&&stamp-prev<period-.8)return;
-    renderSlot=stamp+period;
-   }else{
-    // At non-divisible refresh rates, alternate tick counts to average 60.
-    if(!renderSlot)renderSlot=stamp;
-    if(stamp+1<renderSlot)return;
-    renderSlot+=period;
-    if(renderSlot<stamp-period)renderSlot=stamp+period;
-   }
+   if(displayPeriod>=period-.8){renderSlot=stamp+period;}else{
+    if(ticksPerFrame>=1&&ticksPerFrame<=4&&Math.abs(displayDelta*ticksPerFrame-period)<.34){
+     if(prev&&stamp-prev<period-.8)return;
+     renderSlot=stamp+period;
+    }else{
+     if(!renderSlot)renderSlot=stamp;
+     if(stamp+1<renderSlot)return;
+     renderSlot+=period;
+     if(renderSlot<stamp-period)renderSlot=stamp+period;
+    }
    }
   }
   const start=performance.now();
@@ -459,7 +977,7 @@
   perfGap[perfIdx]=elapsed*1000;perfCpu[perfIdx]=cpu;perfIdx=(perfIdx+1)%PERF_N;if(perfCount<PERF_N)perfCount++;
   if(perfVisible){perfT+=elapsed;if(perfT>=.5){perfT=0;updateMeter();}}
  }
- // Test-only measurement: MARS.perf() in the console, or ?perf for a small corner meter.
+
  function perfStats(){
   let gap=0,gapMax=0,cpu=0,cpuMax=0;
   for(let i=0;i<perfCount;i++){gap+=perfGap[i];cpu+=perfCpu[i];if(perfGap[i]>gapMax)gapMax=perfGap[i];if(perfCpu[i]>cpuMax)cpuMax=perfCpu[i];}
@@ -473,11 +991,9 @@
    frameMs:{avg:r(f.avg),worst:r(f.worst),fps:f.avg>0?Math.round(1000/f.avg):0,cpuAvg:r(f.cpuAvg),cpuWorst:r(f.cpuWorst),frames:f.frames},
    pixelRatio:r(renderer.getPixelRatio()),canvas:canvas.width+'x'+canvas.height,css:innerWidth+'x'+innerHeight,
    cpuParts:perfParts&&partFrames?{activities:r(partMs[0]/partFrames),world:r(partMs[1]/partFrames),actors:r(partMs[2]/partFrames),guide:r(partMs[3]/partFrames),renderSubmit:r(partMs[4]/partFrames)}:'(?perf ile)',
-   tablet:!!M.device.tablet,shadows:renderer.shadowMap.enabled,planet:M.planet,phase};
- }
- // Test-only fill estimate for tile GPUs (iPad): opaque overdraw is mostly removed by
- // the GPU, transparent layers are not. MARS.overdraw() renders a small off-screen
- // count of transparent layers per pixel and lists the most covering objects.
+   tablet:!!M.device.tablet,shadows:renderer.shadowMap.enabled,planet:M.planet,phase,stars:starsCollected};
+ };
+
  M.overdraw=function(opts={}){
   if(!renderer||!ready)return null;
   const scale=opts.scale||.25,w=Math.max(16,Math.round(innerWidth*scale)),h=Math.max(16,Math.round(innerHeight*scale));
@@ -501,7 +1017,6 @@
    for(const o of list){o.visible=true;const m=saved.get(o).m,src=Array.isArray(m)?m[0]:m;o.material=o.isSprite?countSprite:variant(src.side,src.depthTest);}
    renderer.render(scene,camera);renderer.autoClear=prevClear;
    for(const o of list){o.visible=false;}
-   // An async photo readback may still own the pack buffer; read into memory without disturbing it.
    const gl=renderer.getContext(),pack=gl.PIXEL_PACK_BUFFER?gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING):null;if(pack)gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
    renderer.readRenderTargetPixels(target,0,0,w,h,buf);if(pack)gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pack);
    let sum=0,max=0,deep=0;for(let i=0;i<buf.length;i+=4){const n=buf[i];sum+=n;if(n>max)max=n;if(n>=3)deep++;}
@@ -521,6 +1036,7 @@
   }
   return result;
  };
+
  function updateMeter(){
   const f=perfStats(),info=renderer.info;
   meter.textContent=(f.avg>0?Math.round(1000/f.avg):0)+' FPS · ort '+f.avg.toFixed(1)+' ms · en kötü '+f.worst.toFixed(1)+' ms\n'+
@@ -535,37 +1051,41 @@
    for(const m of list){if(!m)continue;for(const k of SURFACE_MAPS){const t=m[k];if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.anisotropy<aniso)t.anisotropy=aniso;}}});
  }
  const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+
  async function init(){try{
-  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;M.renderer=renderer;
+  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;M.renderer=renderer;
   canvas.addEventListener('webglcontextlost',onGraphicsLost);
   canvas.addEventListener('webglcontextrestored',onGraphicsRestored);
   resize();progress(10,'Keşif rotası hazırlanıyor');await tick();
   const mars=M.planet==='mars';
   if(mars){
-    if(M.worldAssets?.ready)await M.worldAssets.ready;
-    world=M.createWorld(scene);
+   if(M.worldAssets?.ready)await M.worldAssets.ready;
+   world=M.createWorld(scene);
   }else{
-    const createExpedition={saturn:M.createSaturn,neptune:M.createNeptune,jupiter:M.createJupiter,venus:M.createVenus}[M.planet];
-    if(typeof createExpedition!=='function')throw new Error('Gezegen kurulumu bulunamadi');
-    const expedition=createExpedition({scene,player,dog});
-    world=expedition.world;activities=expedition.activities;
+   const createExpedition={saturn:M.createSaturn,neptune:M.createNeptune,jupiter:M.createJupiter,venus:M.createVenus}[M.planet];
+   if(typeof createExpedition!=='function')throw new Error('Gezegen kurulumu bulunamadi');
+   const expedition=createExpedition({scene,player,dog});
+   world=expedition.world;activities=expedition.activities;
   }
   M.world=world;planetDetails=M.createPlanetDetails({scene,world,player});M.planetDetails=planetDetails;progress(40,'Keşif kıyafetleri giyiliyor');await tick();
   actors=M.createCharacters(scene);M.actors=actors;player.y=groundAt(player.x);dog.y=groundAt(dog.x);
   if(M.planet==='jupiter'||M.planet==='venus'){player.z=.95;dog.z=1.05;}
-  progress(66,'Bilbo keşfe hazırlanıyor');await tick();
+  progress(64,'Bilbo keşfe hazırlanıyor');await tick();
   if(mars){
-    activities=M.createActivities({scene,world,actors,player,dog});
-    footprints=M.createFootprints(scene,world);
-    discoveries=M.createMarsDiscoveries({scene,world,player,dog});
+   activities=M.createActivities({scene,world,actors,player,dog});
+   footprints=M.createFootprints(scene,world);
+   discoveries=M.createMarsDiscoveries({scene,world,player,dog});
   }
-  M.activities=activities;M.discoveries=discoveries;guide=M.createPlayGuide({scene,world,player,dog,autoTouch,lessons:[...(activities.lessons||[]),...(discoveries?.lessons||[])]});M.guide=guide;M.playGuideActive=guide.lessons.length>0;guide.prepare(renderer);createFamilyPhoto();progress(84,'Işıklar ve gölgeler hazırlanıyor');await tick();
+  M.activities=activities;M.discoveries=discoveries;
+  guide=M.createPlayGuide({scene,world,player,dog,autoTouch,lessons:[...(activities.lessons||[]),...(discoveries?.lessons||[])]});
+  M.guide=guide;M.playGuideActive=guide.lessons.length>0;guide.prepare(renderer);createFamilyPhoto();
+  // Scatter glowing collectible Space Stars along the planet path!
+  spawnSpaceStars();
+  // Apply storybook comic cel-shading & ink outlines across the entire world, actors, activities, discoveries, and details!
+  M.toon?.stylizeScene?.(scene,renderer,M.planet);
+  progress(82,'Işıklar ve gölgeler hazırlanıyor');await tick();
   actors.feza.root.position.set(player.x,player.y,player.z||0);actors.bilbo.root.position.set(dog.x,dog.y,dog.z??.3);cameraUpdate(1);actors.update(0,0,state);footprints?.warm(true);
-  // The side camera sees floors, decks and walls at a low angle: anisotropic filtering keeps
-  // their surface detail crisp instead of smearing it. Set once, before anything is uploaded.
   sharpenTextures();
-  // Compile against the initial lighting, then upload the different scenery behind
-  // the loading screen. A small viewport exercises the same programs and textures.
   world.update(0,0,state);
   await renderer.compileAsync(scene,camera);renderer.compile(points,camera,scene);
   if(disposed||graphicsLost)return;
@@ -579,7 +1099,6 @@
    const began=performance.now(),programs=renderer.info.programs.length;
    world.update(.2,0,warmState);
    camera.position.set(x,y+5,16);camera.lookAt(x,y+2.2,0);
-   // The first Mars stop repeats the landing draw above, including its shadows.
    if(mars&&i===0)continue;
    renderer.render(scene,camera);
    if(mars&&x===210){
@@ -587,14 +1106,10 @@
     renderer.compile(points,camera,scene);
    }
    progress(84+Math.round((i+1)/warmPositions.length*15),'Keşif rotasının ışıkları hazırlanıyor');
-   // Let input and paint through between stops. Give the browser a second tick
-   // after linking a new program or uploading an expensive group of scenery.
    if(renderer.info.programs.length!==programs||performance.now()-began>6)await tick();
    else await new Promise(next=>requestAnimationFrame(next));
   }
   if(disposed||graphicsLost)return;
-  // Prepare optional one-off activity renders while the landing screen is still
-  // visible. Activities release their own pending GPU work before context loss.
   try{await activities.prepare?.(renderer,camera);}catch(e){console.warn('Hatıra hazırlığı tamamlanamadı',e);}
   if(disposed||graphicsLost)return;
   await prepareFamilyPhoto();
@@ -604,9 +1119,8 @@
   M.audio.prepare();
   if(M.waitForLanding)await M.waitForLanding;
   if(disposed||graphicsLost)return;
-  // Landing fades in softly while the sky lights its stars; the cover never takes touches.
   {const cover=$('loading');cover.classList.add('fading');setTimeout(()=>{if(!graphicsLost)cover.classList.add('hidden');cover.classList.remove('fading');},650);}ready=true;start();
-  M.debug={get phase(){return phase;},get time(){return time;},get frameMs(){return frameAvg;},get audioContexts(){return M.audio.contexts;},get errors(){return errors;},warp(x){if(!Q.has('atla')&&!Q.has('test'))return false;player.x=x;player.y=world.ground(x);player.vx=player.vy=0;dog.x=x-2;dog.y=world.ground(dog.x);dog.vx=dog.vy=0;cameraX=x+2;cameraY=player.y+2.2;return true;},state:()=>({phase,player:{...player},dog:{...dog},activities:activities.state(),weatherPost:discoveries?.weatherPost(),guide:guide?.state(),draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixelRatio:Math.round(renderer.getPixelRatio()*1000)/1000,canvas:canvas.width+'x'+canvas.height})};
+  M.debug={get phase(){return phase;},get time(){return time;},get frameMs(){return frameAvg;},get audioContexts(){return M.audio.contexts;},get errors(){return errors;},warp(x){if(!Q.has('atla')&&!Q.has('test'))return false;player.x=x;player.y=world.ground(x);player.vx=player.vy=0;dog.x=x-2;dog.y=world.ground(dog.x);dog.vx=dog.vy=0;cameraX=x+2;cameraY=player.y+2.2;return true;},state:()=>({phase,player:{...player},dog:{...dog},stars:starsCollected,activities:activities.state(),weatherPost:discoveries?.weatherPost(),guide:guide?.state(),draws:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,pixelRatio:Math.round(renderer.getPixelRatio()*1000)/1000,canvas:canvas.width+'x'+canvas.height})};
  }catch(e){console.error(e);$('loading-label').textContent='Bu gezegen hazırlanamadı. Üsse dönüp yeniden deneyebilirsin.';$('loading').classList.add('error');}}
  const errors=[];addEventListener('error',e=>{errors.push(e.message);});addEventListener('unhandledrejection',e=>{errors.push(String(e.reason));});
  init();

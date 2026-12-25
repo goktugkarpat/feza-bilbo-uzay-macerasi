@@ -1,0 +1,36 @@
+/* Keşif defteri. Sahibi: defter */
+#defter{position:fixed;inset:0;z-index:40;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity .25s,visibility 0s .3s;background:#43308e}
+#defter.acik{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .25s}
+#defter canvas{display:block}#defter *{-webkit-tap-highlight-color:transparent}
+.df-kabin{position:absolute;inset:0;width:100%;height:100%}
+.df-kitap{position:absolute;--s:1}.df-kitap.gel{animation:df-gel .55s cubic-bezier(.3,1.4,.5,1)}.df-kitap.sars{animation:df-sars .3s}
+.df-kapak,.df-cevir{position:absolute;pointer-events:none}.df-kapak{z-index:1}.df-cevir{z-index:6;visibility:hidden}
+.cevriliyor .df-cevir{visibility:visible}.cevriliyor .df-sayfa,.cevriliyor .df-kose{visibility:hidden}
+.df-sekme{position:absolute;transition:top .18s;transform-origin:50% 100%}.df-sekme.bas{transform:scale(.94)}
+.df-sayfa{position:absolute;top:0;height:100%;z-index:3}.df-sayfa>*{position:absolute}.df-kagit{left:0;top:0;width:100%;height:100%}
+.df-gez,.df-hlk,.df-roket{transform:translate(-50%,-50%)}
+.df-c,.df-kova,.df-parca{transform:translate(-50%,-50%) rotate(var(--d,0deg));transition:transform .28s cubic-bezier(.3,1.8,.5,1)}
+.df-c.bas,.df-kova.bas,.df-parca.bas{transform:translate(-50%,-50%) rotate(var(--d,0deg)) scale(.93)}
+.df-c.konus{transform:translate(-50%,-52%) rotate(0deg) scale(1.13);z-index:5}
+.df-c.ucan{transition:none;z-index:9}.df-c.yapis{animation:df-yapis .45s}.df-c.salla{animation:df-salla .55s}
+.df-kova.sec{transform:translate(-50%,-58%) scale(1.13)}.df-kova.zip,.df-parca.zip{animation:df-zip .4s}.df-gez.zip{animation:df-gzip .75s}
+.df-kose{position:absolute;bottom:0;width:calc(92px*var(--s));height:calc(92px*var(--s));min-width:52px;min-height:52px;z-index:5;transform-origin:100% 100%}.df-kose svg{width:100%;height:100%;display:block}
+.df-kose.ileri{right:0;animation:df-kose 3.2s infinite}.df-kose.geri{left:0;transform:scaleX(-1);transform-origin:50% 100%}
+.df-kapat{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(40px,calc(env(safe-area-inset-top) + 8px));width:clamp(58px,8.200vmin,86px);z-index:8;transition:transform .15s}.df-kapat.bas{transform:scale(.9)}.df-kapat svg{display:block;width:100%}
+.df-yld{position:absolute;left:-11px;top:-11px;width:22px;height:22px;z-index:9;pointer-events:none;clip-path:polygon(50% 0,63% 34%,100% 38%,72% 62%,80% 100%,50% 79%,20% 100%,28% 62%,0 38%,37% 34%)}
+@keyframes df-gel{0%{transform:translateY(60vh) rotate(-8deg) scale(.7)}}
+@keyframes df-sars{30%{transform:translateY(5px) scale(.994)}}
+@keyframes df-yapis{0%{transform:translate(-50%,-50%) rotate(var(--d)) scale(1.12,.84)}35%{transform:translate(-50%,-50%) rotate(var(--d)) scale(.93,1.08)}65%{transform:translate(-50%,-50%) rotate(var(--d)) scale(1.04,.97)}}
+@keyframes df-salla{20%{transform:translate(-54%,-50%) rotate(calc(var(--d) - 7deg))}45%{transform:translate(-46%,-50%) rotate(calc(var(--d) + 6deg))}70%{transform:translate(-52%,-50%) rotate(calc(var(--d) - 3deg))}}
+@keyframes df-zip{35%{transform:translate(-50%,-64%) scale(1.08,1.2)}70%{transform:translate(-50%,-50%) scale(1.16,1.02)}}
+@keyframes df-gzip{15%{transform:translate(-50%,-46%) scale(1.12,.86)}42%{transform:translate(-50%,-68%) scale(.95,1.1)}70%{transform:translate(-50%,-48%) scale(1.1,.9)}86%{transform:translate(-50%,-53%) scale(.98,1.03)}}
+@keyframes df-kose{0%,72%,100%{transform:none}80%{transform:scale(1.24)}88%{transform:scale(1.04)}94%{transform:scale(1.14)}}
+.df-yol,.df-ucur{transform:translate(-50%,-50%)}.df-ucur{z-index:4;animation:df-suz 2.6s ease-in-out infinite;filter:drop-shadow(0 0 7px #ffd23a)}.df-ucur.cagir{animation:df-cagir .8s 3}.df-ucur.gitti{animation:df-git .75s forwards}
+.df-parca.sirada{animation:df-sira 1.3s ease-in-out infinite;filter:drop-shadow(0 0 9px #ffb52e);z-index:4}.df-roket.cagir{animation:df-rsal .8s}
+@keyframes df-suz{50%{transform:translate(-50%,-58%) rotate(5deg)}}
+@keyframes df-cagir{25%{transform:translate(-50%,-78%) scale(1.22) rotate(-9deg)}60%{transform:translate(-50%,-46%) scale(1.18,.96) rotate(7deg)}}
+@keyframes df-git{25%{transform:translate(-62%,-36%) scale(1.1)}100%{transform:translate(50vw,-85vh) scale(1.7)}}
+@keyframes df-sira{50%{transform:translate(-50%,-54%) scale(1.14)}}
+@keyframes df-rsal{20%{transform:translate(-50%,-50%) rotate(-7deg)}45%{transform:translate(-50%,-53%) rotate(7deg) scale(1.05)}70%{transform:translate(-50%,-50%) rotate(-4deg)}}
+.df-el{position:absolute;width:clamp(72px,11vmin,116px);z-index:10;pointer-events:none;opacity:0;transition:opacity .25s}.df-el.var{opacity:1}.df-el i{display:block;transform-origin:30% 0;animation:df-el 1.5s ease-in-out infinite}.df-el img,.df-el svg{display:block;width:100%}
+@keyframes df-el{0%,100%{transform:translate(-14%,26%)}45%,58%{transform:translate(-36%,-4%) scale(.9)}}

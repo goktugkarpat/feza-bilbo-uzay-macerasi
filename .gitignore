@@ -1,6 +1,13 @@
 .DS_Store
+Thumbs.db
+desktop.ini
 __pycache__/
 *.pyc
-.voice-cache/
-node_modules/
 *.log
+*.yeni
+araclar/
+gecici/
+# deneme sayfaları ve ses/müzik üretim malzemesi: oyun bunlar olmadan çalışır, yalnız Dropbox'ta durur
+deneme/
+uretim/
+.anlatici_ornek.flac

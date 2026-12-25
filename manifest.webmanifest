@@ -1,23 +1,17 @@
 {
-  "name": "Feza Bilbo Uzay",
-  "short_name": "Feza Bilbo Uzay",
+  "name": "Feza Uzay",
+  "short_name": "Feza Uzay",
+  "description": "Feza roketiyle güneş sisteminde uçar, her gezegende bambaşka bir oyun oynar",
   "lang": "tr",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#26215c",
-  "theme_color": "#26215c",
+  "background_color": "#1b1147",
+  "theme_color": "#1b1147",
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
